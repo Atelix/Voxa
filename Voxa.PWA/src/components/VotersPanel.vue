@@ -22,7 +22,18 @@
 					<div class="text-h5 text-primary">{{ list.codesSent }}</div>
 					<div class="text-body-small">{{ $t("board.voters.sent") }}</div>
 				</div>
+				<div v-if="list.deliveryTracking && list.codesSent">
+					<div class="text-h5 text-primary">{{ delivered }}</div>
+					<div class="text-body-small">{{ $t("board.voters.delivered") }}</div>
+				</div>
 			</div>
+
+			<v-alert v-if="list.undelivered" type="warning" variant="tonal" class="mb-4">
+				{{ $t("board.voters.undelivered", { n: list.undelivered }, list.undelivered) }}
+			</v-alert>
+			<p v-if="list.codesResent" class="text-body-small text-medium-emphasis mb-4">
+				{{ $t("board.voters.codesResent", { n: list.codesResent }, list.codesResent) }}
+			</p>
 
 			<div v-if="!list.codesSent" class="d-flex flex-wrap ga-2 mb-2">
 				<v-btn
@@ -69,19 +80,38 @@
 						<v-table density="compact">
 							<tbody>
 								<tr v-for="voter in list.voters" :key="voter.id">
-									<td>{{ voter.name }}</td>
-									<td class="text-medium-emphasis">
-										{{ voter.email ?? $t("board.voters.noEmail") }}
-										<span v-if="voter.guardianName">
-											({{ $t("board.voters.guardian", { name: voter.guardianName }) }})</span
-										>
+									<td class="py-1">
+										<div>{{ voter.name }}</div>
+										<div class="text-body-small text-medium-emphasis text-break">
+											{{ voter.email ?? $t("board.voters.noEmail") }}
+											<span v-if="voter.guardianName">
+												({{ $t("board.voters.guardian", { name: voter.guardianName }) }})</span
+											>
+										</div>
 									</td>
-									<td class="text-right">
-										<v-icon
-											v-if="voter.codeSent"
-											icon="mdi-check"
-											color="success"
-											:aria-label="$t('board.voters.sent')" />
+									<td class="text-right text-no-wrap">
+										<template v-if="voter.codeSent">
+											<v-tooltip :text="deliveryLook(voter).label" location="start">
+												<template #activator="{ props: tip }">
+													<v-icon
+														v-bind="tip"
+														:icon="deliveryLook(voter).icon"
+														:color="deliveryLook(voter).color"
+														:aria-label="deliveryLook(voter).label"
+														role="img" />
+												</template>
+											</v-tooltip>
+											<v-btn
+												v-if="voter.mailDelivery === MailDelivery.Failed"
+												size="small"
+												variant="tonal"
+												color="error"
+												class="ml-2"
+												prepend-icon="mdi-email-sync-outline"
+												@click="openResend(voter)"
+												>{{ $t("board.voters.resend") }}</v-btn
+											>
+										</template>
 										<v-btn
 											v-else
 											icon="mdi-delete-outline"
@@ -191,6 +221,30 @@
 				</v-card-actions>
 			</v-card>
 		</v-dialog>
+		<v-dialog v-model="resendDialog" max-width="520">
+			<v-card v-if="resendVoter" :title="$t('board.voters.resendTitle')">
+				<v-card-text>
+					<p class="mb-2">{{ $t("board.voters.resendFailed", { name: resendVoter.name }) }}</p>
+					<p v-if="resendVoter.mailError" class="text-body-small text-medium-emphasis mb-4">
+						{{ $t("board.voters.resendReason", { reason: resendVoter.mailError }) }}
+					</p>
+					<p class="text-body-medium mb-4">{{ $t("board.voters.resendText") }}</p>
+					<v-text-field
+						v-model="resendEmail"
+						type="email"
+						:label="$t('board.voters.resendEmail')"
+						:hint="$t('board.voters.resendEmailHint')"
+						persistent-hint />
+				</v-card-text>
+				<v-card-actions>
+					<v-spacer />
+					<v-btn variant="text" @click="resendDialog = false">{{ $t("common.cancel") }}</v-btn>
+					<v-btn color="primary" variant="flat" :disabled="!resendEmail" :loading="busy === 'resend'" @click="resend">{{
+						$t("board.voters.resendNow")
+					}}</v-btn>
+				</v-card-actions>
+			</v-card>
+		</v-dialog>
 		<v-snackbar v-model="snackbar" timeout="5000">{{ snackbarText }}</v-snackbar>
 	</v-card>
 </template>
@@ -199,7 +253,8 @@
 import { computed, onMounted, reactive, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import ConfirmDialog from "@/components/ConfirmDialog.vue"
-import type { MeetingModel, SendCodesResultModel, VoterImportResultModel } from "@/logic/api"
+import { MailDelivery } from "@/logic/api"
+import type { MeetingModel, SendCodesResultModel, VoterImportResultModel, VoterModel } from "@/logic/api"
 import { normalizeApiError } from "@/logic/ApiError"
 import { useApi } from "@/services/useApi"
 import { useLoader } from "@/services/useLoader"
@@ -213,6 +268,9 @@ const list = computed(() => loader.data.value)
 const pending = computed(() => list.value?.voters.filter((v) => !v.codeSent && v.email).length ?? 0)
 /** One code per member: slips only for members without an email address who have no code yet. */
 const paperAvailable = computed(() => list.value?.voters.filter((v) => !v.codeSent && !v.email).length ?? 0)
+const delivered = computed(
+	() => list.value?.voters.filter((v) => v.mailDelivery === MailDelivery.Delivered).length ?? 0
+)
 const busy = ref<string | null>(null)
 const fileInput = ref<HTMLInputElement>()
 const importResult = ref<VoterImportResultModel | null>(null)
@@ -226,6 +284,28 @@ const paperCodes = ref<string[]>([])
 const snackbar = ref(false)
 const snackbarText = ref("")
 const origin = window.location.host
+const resendDialog = ref(false)
+const resendVoter = ref<VoterModel | null>(null)
+const resendEmail = ref("")
+
+/** How a voter's code mail is doing, as the mail provider reported it. */
+function deliveryLook(voter: VoterModel): { icon: string; color: string | undefined; label: string } {
+	switch (voter.mailDelivery) {
+		case MailDelivery.Delivered:
+			return { icon: "mdi-email-check-outline", color: "success", label: t("board.voters.deliveryDelivered") }
+		case MailDelivery.Deferred:
+			return { icon: "mdi-email-alert-outline", color: "warning", label: t("board.voters.deliveryDeferred") }
+		case MailDelivery.Failed:
+			return { icon: "mdi-email-remove-outline", color: "error", label: t("board.voters.deliveryFailed") }
+		case MailDelivery.Sent:
+			return list.value?.deliveryTracking
+				? { icon: "mdi-email-fast-outline", color: undefined, label: t("board.voters.deliverySent") }
+				: { icon: "mdi-check", color: "success", label: t("board.voters.sent") }
+		default:
+			// A paper code, or a mail sent before delivery was tracked.
+			return { icon: "mdi-check", color: "success", label: t("board.voters.sent") }
+	}
+}
 
 onMounted(async () => {
 	await loader.load()
@@ -295,6 +375,31 @@ async function send(): Promise<void> {
 		sendResult.value = result
 		await loader.load()
 		emit("changed")
+	}
+}
+
+function openResend(voter: VoterModel): void {
+	resendVoter.value = voter
+	resendEmail.value = voter.email ?? ""
+	resendDialog.value = true
+}
+
+async function resend(): Promise<void> {
+	const voter = resendVoter.value
+	if (!voter) return
+	const result = await act(
+		"resend",
+		async () =>
+			(
+				await api.admin.adminMeetingsVotersResendCreate(voter.id, String(props.meeting.id), {
+					email: resendEmail.value,
+				})
+			).data,
+		t("board.voters.resendDone")
+	)
+	if (result) {
+		resendDialog.value = false
+		await loader.load()
 	}
 }
 

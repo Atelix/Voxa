@@ -20,13 +20,14 @@ public sealed class VoterLogic(
     ClubSettingsStore club,
     ICodeService codes,
     IMailSender mail,
-    IOptions<AppOptions> app) : IVoterLogic
+    IOptions<AppOptions> app,
+    IOptions<MailOptions> mailOptions) : IVoterLogic
 {
     private const int SaveEvery = 25;
 
     public async Task<VoterListModel> ListAsync(Guid meetingId, CancellationToken cancellationToken)
     {
-        await EnsureMeetingAsync(meetingId, cancellationToken);
+        var meeting = await EnsureMeetingAsync(meetingId, cancellationToken);
         var voters = await context.Voters.AsNoTracking().Where(v => v.MeetingId == meetingId).OrderBy(static v => v.Name).ToListAsync(cancellationToken);
         return new VoterListModel
         {
@@ -34,6 +35,9 @@ public sealed class VoterLogic(
             ViaGuardian = voters.Count(static v => v.GuardianName is not null),
             WithoutEmail = voters.Count(static v => v.Email is null),
             CodesSent = voters.Count(static v => v.CodeSent),
+            DeliveryTracking = mailOptions.Value.TracksDelivery,
+            Undelivered = voters.Count(static v => v.MailDelivery == MailDelivery.Failed),
+            CodesResent = meeting.CodesResent,
             Voters = [.. voters.Select(ToModel)],
         };
     }
@@ -134,19 +138,10 @@ public sealed class VoterLogic(
         int sent = 0, failed = 0, unsaved = 0;
         foreach (var batch in batches)
         {
-            var mailed = batch.Select(v => new MailedCode(v, codes.Generate())).ToArray();
-            var message = CodeMail.Build(meeting, settings, mailed, batch[0].Email!, app.Value);
-            if (!await mail.SendAsync(message, cancellationToken))
+            if (!await MailCodesAsync(meeting, settings, batch, batch[0].Email!, resent: false, cancellationToken))
             {
                 failed += batch.Count;
                 continue;
-            }
-
-            RandomNumberGenerator.Shuffle(mailed.AsSpan());
-            foreach (var (voter, code) in mailed)
-            {
-                Issue(meeting, code);
-                voter!.CodeSent = true;
             }
 
             sent += batch.Count;
@@ -160,6 +155,40 @@ public sealed class VoterLogic(
 
         _ = await context.SaveChangesAsync(cancellationToken);
         return new SendCodesResultModel { Sent = sent, Failed = failed, WithoutEmail = withoutEmail };
+    }
+
+    public async Task<VoterModel> ResendCodeAsync(Guid voterId, ResendCodeRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var voter = await context.Voters.FirstOrDefaultAsync(v => v.Id == voterId, cancellationToken)
+                    ?? throw new ObjectNotFoundException(nameof(Voter), voterId);
+        var meeting = await EnsureMeetingAsync(voter.MeetingId, cancellationToken);
+        // Only a failure the provider reported (through a signed event) allows a new code, so the board cannot make
+        // extra codes at will: one new code per undelivered one.
+        if (voter.MailDelivery != MailDelivery.Failed || voter.MailReference is null)
+        {
+            throw new DomainConflictException(Texts.Get("Error.ResendNotFailed"));
+        }
+
+        var settings = await club.GetAsync(cancellationToken);
+        EnsureSender(settings);
+        // Everyone in the undelivered mail (a shared address) gets a new code in one new mail.
+        var batch = await context.Voters.Where(v => v.MeetingId == voter.MeetingId && v.MailReference == voter.MailReference)
+                                 .OrderBy(static v => v.Name).ToListAsync(cancellationToken);
+        var to = Mapping.Clean(request.Email) ?? voter.Email
+                 ?? throw new DomainValidationException(Texts.Get("Error.ResendNoEmail"));
+        if (!await MailCodesAsync(meeting, settings, batch, to, resent: true, cancellationToken))
+        {
+            throw new DomainValidationException(Texts.Get("Error.ResendRefused"));
+        }
+
+        foreach (var member in batch)
+        {
+            member.Email = to;
+        }
+
+        _ = await context.SaveChangesAsync(cancellationToken);
+        return ToModel(voter);
     }
 
     public async Task<PaperCodesModel> CreatePaperCodesAsync(Guid meetingId, PaperCodesRequest request, CancellationToken cancellationToken)
@@ -293,10 +322,51 @@ public sealed class VoterLogic(
     private static bool SameVoter(Voter a, Voter b) =>
         string.Equals(a.Name, b.Name, StringComparison.OrdinalIgnoreCase) && string.Equals(a.Email, b.Email, StringComparison.OrdinalIgnoreCase);
 
-    private void Issue(Meeting meeting, string code)
+    /// <summary>
+    /// Mails a fresh code to each voter of one address and, once the provider took the mail, stores the hashes. The
+    /// mail carries a new random reference for the delivery events; the codes are shuffled before they are stored.
+    /// </summary>
+    /// <returns>False when the provider refused the mail; nothing is stored then.</returns>
+    private async Task<bool> MailCodesAsync(Meeting meeting, ClubSettings settings, IReadOnlyList<Voter> batch, string to, bool resent, CancellationToken cancellationToken)
+    {
+        var reference = Guid.NewGuid();
+        var mailed = batch.Select(v => new MailedCode(v, codes.Generate())).ToArray();
+        var message = CodeMail.Build(meeting, settings, mailed, to, app.Value) with { Reference = reference };
+        if (!await mail.SendAsync(message, cancellationToken))
+        {
+            return false;
+        }
+
+        RandomNumberGenerator.Shuffle(mailed.AsSpan());
+        foreach (var (voter, code) in mailed)
+        {
+            Issue(meeting, code, resent);
+            voter!.CodeSent = true;
+            voter.MailReference = reference;
+            // The test mailbox has nobody to bounce, so its mail counts as delivered at once.
+            voter.MailDelivery = mail.IsTrial ? MailDelivery.Delivered : MailDelivery.Sent;
+            voter.MailError = null;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Stores a code's hash. A code sent again after a failed delivery is not a new voter, so it does not count as
+    /// issued (the turnout's base) but as resent.
+    /// </summary>
+    private void Issue(Meeting meeting, string code, bool resent = false)
     {
         _ = context.VotingCodes.Add(new VotingCode { Id = Guid.NewGuid(), MeetingId = meeting.Id, Hash = codes.Hash(codes.Normalize(code)!) });
-        meeting.CodesIssued++;
+        if (resent)
+        {
+            meeting.CodesResent++;
+        }
+        else
+        {
+            meeting.CodesIssued++;
+        }
+
         meeting.Status = MeetingStatus.Ready;
     }
 
@@ -323,5 +393,7 @@ public sealed class VoterLogic(
         Email = voter.Email,
         GuardianName = voter.GuardianName,
         CodeSent = voter.CodeSent,
+        MailDelivery = voter.MailDelivery,
+        MailError = voter.MailError,
     };
 }

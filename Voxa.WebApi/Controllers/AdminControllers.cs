@@ -137,6 +137,11 @@ public class AdminVotersController(IVoterLogic voterLogic) : ControllerBase
     public async Task<ActionResult<SendCodesResultModel>> Send(Guid meetingId, CancellationToken cancellationToken) =>
         await voterLogic.SendCodesAsync(meetingId, cancellationToken);
 
+    /// <summary>A new code for a voter whose code mail could not be delivered, optionally to a corrected address.</summary>
+    [HttpPost("{voterId:guid}/resend")]
+    public async Task<ActionResult<VoterModel>> Resend(Guid voterId, ResendCodeRequest request, CancellationToken cancellationToken) =>
+        await voterLogic.ResendCodeAsync(voterId, request, cancellationToken);
+
     /// <summary>Codes for paper slips, shown once.</summary>
     [HttpPost("paper")]
     public async Task<ActionResult<PaperCodesModel>> Paper(Guid meetingId, PaperCodesRequest request, CancellationToken cancellationToken) =>

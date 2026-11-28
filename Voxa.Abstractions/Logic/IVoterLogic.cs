@@ -35,6 +35,15 @@ public interface IVoterLogic
     /// </summary>
     Task<SendCodesResultModel> SendCodesAsync(Guid meetingId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Mails a new code to a voter whose code mail could not be delivered, together with the other voters in that mail
+    /// (a shared address), optionally to a corrected address. The undelivered code cannot be found among the hashes,
+    /// so it stays valid; the meeting counts the codes sent again.
+    /// </summary>
+    /// <exception cref="DomainConflictException">The provider did not report this voter's mail as failed.</exception>
+    /// <exception cref="DomainValidationException">The provider refused the new mail.</exception>
+    Task<VoterModel> ResendCodeAsync(Guid voterId, ResendCodeRequest request, CancellationToken cancellationToken);
+
     /// <summary>Creates codes for paper slips, marking that many voters without an address as served.</summary>
     Task<PaperCodesModel> CreatePaperCodesAsync(Guid meetingId, PaperCodesRequest request, CancellationToken cancellationToken);
 

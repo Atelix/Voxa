@@ -18,6 +18,8 @@ sender and statute rules are settings in the app, so the same code runs for ever
 5. **Codes**: send a test mail to yourself, then send the codes. Members without an email address get a printed code
    (**Papieren codes**). Voters who share an address, such as a parent of several youth members, get one mail with a
    code per member and one link that opens the voting page with all of those codes.
+   With Mailgun webhooks set up ([Delivery confirmation](#delivery-confirmation)) the member list shows per member
+   whether the mail arrived; a mail that bounced can be sent again with a new code, to a corrected address if needed.
 6. **Meeting night** (`/admin/meeting/<id>/live`): open the hall screen (`/hall/<id>`) on the projector; it shows
    the QR code to the voting page. Open an item, let people vote, close it. Only then the result appears; add paper
    votes on the result page and show it on the hall screen.
@@ -53,6 +55,9 @@ sender and statute rules are settings in the app, so the same code runs for ever
 - The board login allows 5 wrong passwords per address and 100 from all addresses together per 10 minutes; the
   password must be at least 16 characters. Paper codes are only made for members without an email address who have
   no code yet, so there is never more than one code per member.
+- Delivery confirmation is kept per voter (by address), never per code: the mail carries a random reference that
+  names the mail, not the code, and only the latest state is stored, without a time, so it says nothing about the
+  order in which mails and codes went out. It is deleted with the voter list.
 - Archiving deletes the codes and the voter list. **Alles wissen** deletes everything except the settings.
 - Mailgun keeps its own logs of sent mails (recipient, subject, delivery) for its retention period; open and click
   tracking is switched off. Mailgun can also keep the message itself, including the code, for a few days, so it
@@ -72,6 +77,7 @@ Set these as environment variables (in `.env.api` next to `docker-compose-produc
 | `App__PublicUrl` | yes for mail | The app's public address, used for the link in the code mail. |
 | `Mail__Mode` | no | `Outbox` (default, trial: nothing leaves the server) or `Mailgun`. |
 | `Mail__Mailgun__Domain`, `Mail__Mailgun__ApiKey` | with Mailgun | Sending domain and API key. `Mail__Mailgun__BaseUrl` defaults to the EU region. |
+| `Mail__Mailgun__WebhookSigningKey` | no | Mailgun's HTTP webhook signing key. With it the board sees whether each code mail arrived; see [Delivery confirmation](#delivery-confirmation). |
 | `Mail__RedirectTo` | no | Sends every mail to this address instead, for a dress rehearsal. |
 | `Import__ApiKey` | for the import API | The club's key for the [member import API](import-api.md), at least 32 characters (`openssl rand -hex 32`). Not set: the import API refuses every request. |
 
@@ -80,6 +86,42 @@ The sender address in the club settings must belong to the Mailgun domain.
 For rate limiting the API takes the client address that Traefik writes into `X-Forwarded-For`. Traefik trusts no
 forwarded headers from clients, so nobody can choose their own address. Headers a client can set itself, such as a
 device id, are not used.
+
+## Delivery confirmation
+
+Mailgun reports for every mail whether the receiving server accepted it. Voxa takes those reports at
+`POST /api/mail/mailgun` and shows them in the member list: **sent** (no report yet), **delayed** (refused for now;
+Mailgun tries again for some hours), **delivered** (accepted by the member's mail server) or **did not arrive** (a
+bounce, an unknown address or a refused message, with the reason).
+
+- Every event must carry Mailgun's signature (HMAC-SHA256 with the webhook signing key); others get 403. Without
+  `Mail__Mailgun__WebhookSigningKey` every event is refused and the list only says that the code was sent.
+- An event finds its mail through the `v:voxa-mail` variable that goes out with every code mail: a random reference
+  for that mail, renewed when it is sent again. Test mails have none, and events for unknown mails get 200 and are
+  ignored, so Mailgun does not retry them.
+- A state only moves forward (sent, delayed, then delivered or did not arrive), so an event that comes twice or late
+  changes nothing. A replayed genuine event is therefore harmless.
+- Opens are not tracked: open tracking stays off, because it would tell the board who read the mail and adds a
+  tracking pixel to it.
+- **Opnieuw** on a member whose mail did not arrive sends one new mail with a new code for every member in that
+  mail (a shared address), to the address on the list or a corrected one. Only a failure Mailgun reported allows it,
+  once per failure. The undelivered code cannot be found among the hashes (nothing links it to the member), so it
+  stays valid: it exists only in Mailgun's copy of the message. The member list shows how many codes were sent
+  again; they do not count towards the turnout.
+- In the test mailbox every code mail counts as delivered at once.
+
+### Setting it up in Mailgun
+
+1. In Mailgun, open **Send → Sending → Webhooks** for the sending domain (the EU region if Voxa uses
+   `api.eu.mailgun.net`).
+2. Add a webhook with URL `https://<the Voxa host>/api/mail/mailgun` for each of these events: **Delivered
+   messages**, **Permanent failure** and **Temporary failure**. Leave opens, clicks, complaints and unsubscribes off.
+3. Copy the **HTTP webhook signing key** from the same page (it is not the API key) into
+   `Mail__Mailgun__WebhookSigningKey` in `.env.api`, and restart the API.
+4. Use **Test webhook** in Mailgun: Voxa answers 200 (the test mail is unknown to Voxa, so nothing changes). A 403
+   means the signing key does not match.
+5. Send the codes. Within minutes the member list shows which mails were delivered. (A test mail from the meeting
+   page has no reference, so it shows up only in Mailgun's logs.)
 
 ## Trial mode
 

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Voxa.Persistence.Entity;
 
 namespace Voxa.Abstractions.Models;
 
@@ -13,6 +14,12 @@ public sealed record VoterModel
     public required string? GuardianName { get; init; }
 
     public required bool CodeSent { get; init; }
+
+    /// <summary>What the mail provider reported about the code mail.</summary>
+    public required MailDelivery MailDelivery { get; init; }
+
+    /// <summary>Why the code mail could not be delivered, when <see cref="MailDelivery"/> is Failed.</summary>
+    public required string? MailError { get; init; }
 }
 
 public sealed record VoterListModel
@@ -24,6 +31,18 @@ public sealed record VoterListModel
     public required int WithoutEmail { get; init; }
 
     public required int CodesSent { get; init; }
+
+    /// <summary>
+    /// True when delivery is reported: Mailgun with a webhook signing key, or the test mailbox. Otherwise every mailed
+    /// code stays at Sent.
+    /// </summary>
+    public required bool DeliveryTracking { get; init; }
+
+    /// <summary>Voters whose code mail could not be delivered and can be sent again.</summary>
+    public required int Undelivered { get; init; }
+
+    /// <summary>Codes mailed again after a failed delivery; the undelivered codes stay valid.</summary>
+    public required int CodesResent { get; init; }
 
     public required IReadOnlyList<VoterModel> Voters { get; init; }
 }
@@ -86,6 +105,15 @@ public sealed record SendCodesResultModel
 
     /// <summary>Voters without an e-mail address; they need a paper code.</summary>
     public required int WithoutEmail { get; init; }
+}
+
+/// <summary>Sends a new code to a voter whose code mail could not be delivered, optionally to a corrected address.</summary>
+public sealed class ResendCodeRequest
+{
+    /// <summary>The corrected address. Empty: the address on the list.</summary>
+    [StringLength(320)]
+    [EmailAddress]
+    public string? Email { get; init; }
 }
 
 public sealed class PaperCodesRequest

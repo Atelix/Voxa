@@ -64,6 +64,14 @@ export enum MajorityRule {
   TwoThirds = "TwoThirds",
 }
 
+export enum MailDelivery {
+  None = "None",
+  Sent = "Sent",
+  Deferred = "Deferred",
+  Delivered = "Delivered",
+  Failed = "Failed",
+}
+
 /** An item from the voter's point of view. */
 export enum BallotItemStatus {
   Pending = "Pending",
@@ -525,6 +533,17 @@ export interface PaperVotesRequest {
   options: PaperOptionCount[];
 }
 
+/** Sends a new code to a voter whose code mail could not be delivered, optionally to a corrected address. */
+export interface ResendCodeRequest {
+  /**
+   * The corrected address. Empty: the address on the list.
+   * @format email
+   * @minLength 0
+   * @maxLength 320
+   */
+  email?: string | null;
+}
+
 /** The totals of a closed item. */
 export interface ResultModel {
   /** @format uuid */
@@ -665,6 +684,21 @@ export interface VoterListModel {
   withoutEmail: number;
   /** @format int32 */
   codesSent: number;
+  /**
+   * True when delivery is reported: Mailgun with a webhook signing key, or the test mailbox. Otherwise every mailed
+   * code stays at Sent.
+   */
+  deliveryTracking: boolean;
+  /**
+   * Voters whose code mail could not be delivered and can be sent again.
+   * @format int32
+   */
+  undelivered: number;
+  /**
+   * Codes mailed again after a failed delivery; the undelivered codes stay valid.
+   * @format int32
+   */
+  codesResent: number;
   voters: VoterModel[];
 }
 
@@ -675,6 +709,9 @@ export interface VoterModel {
   email: string | null;
   guardianName: string | null;
   codeSent: boolean;
+  mailDelivery: MailDelivery;
+  /** Why the code mail could not be delivered, when Voxa.Abstractions.Models.VoterModel.MailDelivery is Failed. */
+  mailError: string | null;
 }
 
 export interface VoterRequest {
@@ -1494,6 +1531,29 @@ export class Api<
       this.request<SendCodesResultModel, any>({
         path: `/api/admin/meetings/${meetingId}/voters/send`,
         method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AdminVoters
+     * @name AdminMeetingsVotersResendCreate
+     * @summary A new code for a voter whose code mail could not be delivered, optionally to a corrected address.
+     * @request POST:/api/admin/meetings/{meetingId}/voters/{voterId}/resend
+     */
+    adminMeetingsVotersResendCreate: (
+      voterId: string,
+      meetingId: string,
+      data: ResendCodeRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<VoterModel, any>({
+        path: `/api/admin/meetings/${meetingId}/voters/${voterId}/resend`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
         format: "json",
         ...params,
       }),

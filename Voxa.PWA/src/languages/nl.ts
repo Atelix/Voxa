@@ -322,6 +322,25 @@ export default {
 			paperCount: "Aantal codes",
 			paperOnce: "Druk de codes nu af. Ze worden niet bewaard en zijn later niet meer te zien.",
 			paperCreate: "Codes maken",
+			delivered: "afgeleverd",
+			undelivered:
+				"Eén codemail is niet aangekomen. Stuur hem opnieuw vanuit de ledenlijst, zo nodig naar een verbeterd adres. | {n} codemails zijn niet aangekomen. Stuur ze opnieuw vanuit de ledenlijst, zo nodig naar een verbeterd adres.",
+			codesResent:
+				"Eén code opnieuw verstuurd na een onbestelbare mail. De oude code is nooit aangekomen maar blijft geldig. | {n} codes opnieuw verstuurd na een onbestelbare mail. De oude codes zijn nooit aangekomen maar blijven geldig.",
+			deliverySent: "Verstuurd, nog geen ontvangstbevestiging",
+			deliveryDeferred: "Vertraagd: de ontvangende server weigert nu, Mailgun probeert het opnieuw",
+			deliveryDelivered: "Afgeleverd bij de mailserver van het lid",
+			deliveryFailed: "Niet aangekomen",
+			resend: "Opnieuw",
+			resendTitle: "Code opnieuw versturen",
+			resendFailed: "De codemail voor {name} is niet aangekomen.",
+			resendReason: "Reden: {reason}",
+			resendText:
+				"Iedereen die in deze mail zat krijgt een nieuwe code. De oude code is nooit aangekomen, maar blijft geldig omdat Voxa niet weet welke code het was.",
+			resendEmail: "E-mailadres",
+			resendEmailHint: "Verbeter het adres als het verkeerd was.",
+			resendNow: "Nieuwe code sturen",
+			resendDone: "Nieuwe code verstuurd.",
 		},
 		live: {
 			title: "Live beheer",

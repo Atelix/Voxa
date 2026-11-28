@@ -318,6 +318,25 @@ export default {
 			paperCount: "Number of codes",
 			paperOnce: "Print the codes now. They are not stored and cannot be shown again.",
 			paperCreate: "Create codes",
+			delivered: "delivered",
+			undelivered:
+				"One code mail did not arrive. Send it again from the member list, to a corrected address if needed. | {n} code mails did not arrive. Send them again from the member list, to a corrected address if needed.",
+			codesResent:
+				"One code sent again after an undeliverable mail. The old code never arrived but stays valid. | {n} codes sent again after an undeliverable mail. The old codes never arrived but stay valid.",
+			deliverySent: "Sent, no delivery confirmation yet",
+			deliveryDeferred: "Delayed: the receiving server refuses for now, Mailgun tries again",
+			deliveryDelivered: "Delivered to the member's mail server",
+			deliveryFailed: "Did not arrive",
+			resend: "Resend",
+			resendTitle: "Send the code again",
+			resendFailed: "The code mail for {name} did not arrive.",
+			resendReason: "Reason: {reason}",
+			resendText:
+				"Everyone in this mail gets a new code. The old code never arrived, but stays valid because Voxa does not know which code it was.",
+			resendEmail: "Email address",
+			resendEmailHint: "Correct the address if it was wrong.",
+			resendNow: "Send new code",
+			resendDone: "New code sent.",
 		},
 		live: {
 			title: "Live control",

@@ -14,6 +14,9 @@ public sealed class MailOptions
     public MailgunOptions Mailgun { get; set; } = new();
 
     public bool IsMailgun => string.Equals(Mode, "Mailgun", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>True when the board can see whether code mails arrived: the test mailbox, or Mailgun with webhooks.</summary>
+    public bool TracksDelivery => !IsMailgun || !string.IsNullOrWhiteSpace(Mailgun.WebhookSigningKey);
 }
 
 public sealed class MailgunOptions
@@ -23,6 +26,12 @@ public sealed class MailgunOptions
     public string? Domain { get; set; }
 
     public string? ApiKey { get; set; }
+
+    /// <summary>
+    /// The HTTP webhook signing key (Mailgun: Sending, Webhooks). With it Voxa accepts delivery events at
+    /// <c>/api/mail/mailgun</c>; without it every event is refused and the board sees no delivery status.
+    /// </summary>
+    public string? WebhookSigningKey { get; set; }
 }
 
 /// <summary>
