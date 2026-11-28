@@ -17,7 +17,7 @@ ENV VITE_APP_VERSION=$VITE_APP_VERSION VITE_API_URL=$VITE_API_URL
 RUN pnpm run build
 
 # Runs as a non-root user and listens on 8080, like the API image.
-FROM nginxinc/nginx-unprivileged:1.30-alpine AS final
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS final
 ARG APP_VERSION=development
 # API_ORIGIN: the API's origin (for example http://localhost:5000) when the image was built with a VITE_API_URL on
 # another host, so the Content-Security-Policy allows it. Only those two variables are filled into the config.
