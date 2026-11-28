@@ -8,7 +8,7 @@
 			$t("board.nav.meetings")
 		}}</v-btn>
 		<div class="d-flex flex-wrap align-center ga-2 mb-6">
-			<h1 class="voxa-heading text-primary" style="font-size: 1.8rem">{{ meeting.name }}</h1>
+			<h1 class="voxa-heading text-primary text-headline-medium">{{ meeting.name }}</h1>
 			<status-chip :tone="meetingTone(meeting.status)">{{ $t(`board.status.${meeting.status}`) }}</status-chip>
 			<v-spacer />
 			<v-btn
@@ -22,7 +22,7 @@
 
 		<v-card class="pa-5 mb-6">
 			<div class="d-flex align-center mb-3">
-				<h2 class="voxa-heading" style="font-size: 1.1rem">1. {{ $t("board.meeting.section") }}</h2>
+				<h2 class="text-title-medium font-weight-bold">1. {{ $t("board.meeting.section") }}</h2>
 				<v-spacer />
 				<v-btn v-if="!archived" variant="text" prepend-icon="mdi-pencil" @click="meetingDialog = true">{{
 					$t("common.edit")
@@ -32,7 +32,10 @@
 				{{ formatDateTime(meeting.startsAt) }}<span v-if="meeting.location"> · {{ meeting.location }}</span>
 			</p>
 			<p class="text-body-medium text-medium-emphasis">{{ $t(`board.meeting.kind${meeting.kind}`) }}</p>
-			<h2 class="voxa-heading mt-5 mb-2" style="font-size: 1.1rem">2. {{ $t("board.meeting.advanceSection") }}</h2>
+		</v-card>
+
+		<v-card class="pa-5 mb-6">
+			<h2 class="text-title-medium font-weight-bold mb-3">2. {{ $t("board.meeting.advanceSection") }}</h2>
 			<p v-if="meeting.advanceVoting && meeting.advanceOpensAt">
 				{{
 					$t("board.meeting.advanceWindow", {
@@ -49,7 +52,7 @@
 
 		<v-card class="pa-5 mb-6">
 			<div class="d-flex flex-wrap align-center ga-2 mb-3">
-				<h2 class="voxa-heading" style="font-size: 1.1rem">3. {{ $t("board.item.section") }}</h2>
+				<h2 class="text-title-medium font-weight-bold">3. {{ $t("board.item.section") }}</h2>
 				<v-spacer />
 				<template v-if="!archived">
 					<v-btn variant="tonal" color="primary" prepend-icon="mdi-plus" @click="openItem(null)">{{
@@ -58,10 +61,10 @@
 				</template>
 			</div>
 			<p v-if="!meeting.items.length" class="text-medium-emphasis">{{ $t("board.item.none") }}</p>
-			<v-list v-else lines="two" class="py-0">
+			<v-list v-else lines="two" class="py-0 voxa-wrap">
 				<v-list-item v-for="(item, index) in meeting.items" :key="item.id" class="px-0">
 					<template #prepend>
-						<span class="voxa-heading text-primary mr-4" style="width: 1.5rem">{{ item.position }}</span>
+						<v-avatar variant="tonal" size="32" class="text-title-small">{{ item.position }}</v-avatar>
 					</template>
 					<v-list-item-title class="font-weight-bold">{{ item.title }}</v-list-item-title>
 					<v-list-item-subtitle>
@@ -69,36 +72,39 @@
 						<span v-if="!item.advanceVoting"> · {{ $t("board.item.hallOnly") }}</span>
 					</v-list-item-subtitle>
 					<template #append>
-						<template v-if="!archived">
-							<v-btn
-								icon="mdi-arrow-up"
-								variant="text"
-								size="small"
-								:disabled="index === 0"
-								:aria-label="$t('board.item.up')"
-								@click="move(index, -1)" />
-							<v-btn
-								icon="mdi-arrow-down"
-								variant="text"
-								size="small"
-								:disabled="index === meeting.items.length - 1"
-								:aria-label="$t('board.item.down')"
-								@click="move(index, 1)" />
-							<v-btn
-								icon="mdi-pencil"
-								variant="text"
-								size="small"
-								:disabled="item.locked"
-								:aria-label="$t('common.edit')"
-								@click="openItem(item)" />
-							<v-btn
-								icon="mdi-delete-outline"
-								variant="text"
-								size="small"
-								:disabled="item.locked"
-								:aria-label="$t('common.delete')"
-								@click="removeItem(item)" />
-						</template>
+						<v-menu v-if="!archived" location="bottom end">
+							<template #activator="{ props: menu }">
+								<v-btn
+									v-bind="menu"
+									icon="mdi-dots-vertical"
+									variant="text"
+									size="small"
+									:aria-label="$t('board.item.actions', { title: item.title })" />
+							</template>
+							<v-list density="compact">
+								<v-list-item
+									prepend-icon="mdi-pencil-outline"
+									:title="$t('common.edit')"
+									:disabled="item.locked"
+									@click="openItem(item)" />
+								<v-list-item
+									prepend-icon="mdi-arrow-up"
+									:title="$t('board.item.up')"
+									:disabled="index === 0"
+									@click="move(index, -1)" />
+								<v-list-item
+									prepend-icon="mdi-arrow-down"
+									:title="$t('board.item.down')"
+									:disabled="index === meeting.items.length - 1"
+									@click="move(index, 1)" />
+								<v-list-item
+									prepend-icon="mdi-delete-outline"
+									:title="$t('common.delete')"
+									:disabled="item.locked"
+									base-color="error"
+									@click="removeItem(item)" />
+							</v-list>
+						</v-menu>
 					</template>
 				</v-list-item>
 			</v-list>
@@ -108,7 +114,7 @@
 		<voters-panel v-if="!archived" :meeting="meeting" @changed="loader.load()" />
 
 		<v-card v-if="!archived" class="pa-5 mt-6">
-			<h2 class="voxa-heading mb-2" style="font-size: 1.1rem">{{ $t("board.meeting.endSection") }}</h2>
+			<h2 class="text-title-medium font-weight-bold mb-2">{{ $t("board.meeting.endSection") }}</h2>
 			<p class="text-body-medium mb-4">
 				{{ meeting.status === MeetingStatus.Ready ? $t("board.meeting.archiveText") : $t("board.meeting.deleteText") }}
 			</p>

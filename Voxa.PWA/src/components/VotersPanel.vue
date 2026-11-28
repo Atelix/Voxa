@@ -1,6 +1,6 @@
 <template>
 	<v-card class="pa-5">
-		<h2 class="voxa-heading mb-1" style="font-size: 1.1rem">4. {{ $t("board.voters.section") }}</h2>
+		<h2 class="text-title-medium font-weight-bold mb-1">4. {{ $t("board.voters.section") }}</h2>
 		<p class="text-body-medium text-medium-emphasis mb-4">{{ $t("board.voters.lead") }}</p>
 
 		<v-skeleton-loader v-if="loader.loading.value && !list" type="list-item-two-line@3" />
@@ -97,7 +97,7 @@
 				</v-expansion-panel>
 			</v-expansion-panels>
 
-			<h2 class="voxa-heading mb-1" style="font-size: 1.1rem">5. {{ $t("board.voters.codesSection") }}</h2>
+			<h2 class="text-title-medium font-weight-bold mb-1">5. {{ $t("board.voters.codesSection") }}</h2>
 			<p class="text-body-medium text-medium-emphasis mb-4">{{ $t("board.voters.codesLead") }}</p>
 			<div class="d-flex flex-wrap ga-2 align-center mb-2">
 				<v-text-field

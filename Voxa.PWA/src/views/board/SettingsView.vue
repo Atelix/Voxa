@@ -1,5 +1,5 @@
 <template>
-	<h1 class="voxa-heading text-primary mb-1" style="font-size: 1.8rem">{{ $t("board.settings.title") }}</h1>
+	<h1 class="voxa-heading text-primary text-headline-medium mb-1">{{ $t("board.settings.title") }}</h1>
 	<p class="text-body-medium text-medium-emphasis mb-6">{{ $t("board.settings.lead") }}</p>
 
 	<v-skeleton-loader v-if="loader.loading.value && !settings" type="card@3" />
@@ -10,7 +10,7 @@
 		<v-row>
 			<v-col cols="12" md="7">
 				<v-card class="pa-5 mb-4">
-					<h2 class="voxa-heading mb-3" style="font-size: 1.1rem">{{ $t("board.settings.club") }}</h2>
+					<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.settings.club") }}</h2>
 					<v-text-field v-model="form.clubName" :label="$t('board.settings.clubName')" />
 					<v-text-field
 						v-model="form.contactEmail"
@@ -28,7 +28,7 @@
 				</v-card>
 
 				<v-card class="pa-5 mb-4">
-					<h2 class="voxa-heading mb-3" style="font-size: 1.1rem">{{ $t("board.settings.brand") }}</h2>
+					<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.settings.brand") }}</h2>
 					<div class="d-flex ga-4">
 						<v-text-field v-model="form.primaryColor" :label="$t('board.settings.primary')">
 							<template #append-inner
@@ -75,7 +75,7 @@
 				</v-card>
 
 				<v-card class="pa-5 mb-4">
-					<h2 class="voxa-heading mb-3" style="font-size: 1.1rem">{{ $t("board.settings.mail") }}</h2>
+					<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.settings.mail") }}</h2>
 					<v-text-field v-model="form.mailFromName" :label="$t('board.settings.fromName')" />
 					<v-text-field
 						v-model="form.mailFromAddress"
@@ -87,7 +87,7 @@
 				</v-card>
 
 				<v-card class="pa-5 mb-4">
-					<h2 class="voxa-heading mb-3" style="font-size: 1.1rem">{{ $t("board.settings.rules") }}</h2>
+					<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.settings.rules") }}</h2>
 					<div class="d-flex ga-4">
 						<v-text-field
 							v-model.number="form.advanceVotingMaxDays"
@@ -109,7 +109,7 @@
 				</v-card>
 
 				<v-card class="pa-5 mb-4">
-					<h2 class="voxa-heading mb-3" style="font-size: 1.1rem">{{ $t("board.settings.members") }}</h2>
+					<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.settings.members") }}</h2>
 					<v-alert :type="settings.importApiConfigured ? 'success' : 'info'" variant="tonal" density="compact">
 						{{ settings.importApiConfigured ? $t("board.settings.importApi") : $t("board.settings.importApiOff") }}
 					</v-alert>
@@ -157,7 +157,7 @@
 				</v-card>
 
 				<v-card class="pa-5">
-					<h2 class="voxa-heading mb-2" style="font-size: 1.1rem">{{ $t("board.settings.data") }}</h2>
+					<h2 class="text-title-medium font-weight-bold mb-2">{{ $t("board.settings.data") }}</h2>
 					<p class="text-body-medium mb-4">{{ $t("board.settings.dataText") }}</p>
 					<v-btn
 						variant="tonal"

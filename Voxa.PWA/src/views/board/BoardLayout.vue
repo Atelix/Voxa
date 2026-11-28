@@ -4,9 +4,11 @@
 			<router-link :to="{ name: 'meetings' }" class="d-flex align-center"><club-logo height="40px" /></router-link>
 			<span class="voxa-heading text-primary d-none d-sm-inline" style="font-size: 1rem">{{ $t("board.title") }}</span>
 			<v-spacer />
-			<v-btn variant="text" :to="{ name: 'meetings' }" exact>{{ $t("board.nav.meetings") }}</v-btn>
-			<v-btn variant="text" :to="{ name: 'settings' }">{{ $t("board.nav.settings") }}</v-btn>
-			<v-btn v-if="board.trialMode" variant="text" :to="{ name: 'outbox' }">{{ $t("board.nav.outbox") }}</v-btn>
+			<template v-if="!smAndDown">
+				<v-btn variant="text" :to="{ name: 'meetings' }" exact>{{ $t("board.nav.meetings") }}</v-btn>
+				<v-btn variant="text" :to="{ name: 'settings' }">{{ $t("board.nav.settings") }}</v-btn>
+				<v-btn v-if="board.trialMode" variant="text" :to="{ name: 'outbox' }">{{ $t("board.nav.outbox") }}</v-btn>
+			</template>
 			<language-menu />
 			<v-btn icon="mdi-logout" variant="text" :aria-label="$t('board.nav.signOut')" @click="signOut" />
 		</div>
@@ -25,15 +27,32 @@
 			<router-view />
 		</v-container>
 	</v-main>
+	<!-- On a phone the sections move to a bottom bar, within thumb reach. -->
+	<v-bottom-navigation v-if="smAndDown" grow color="primary" class="voxa-no-print">
+		<v-btn :to="{ name: 'meetings' }" exact>
+			<v-icon icon="mdi-calendar-blank-outline" />
+			<span>{{ $t("board.nav.meetings") }}</span>
+		</v-btn>
+		<v-btn :to="{ name: 'settings' }">
+			<v-icon icon="mdi-cog-outline" />
+			<span>{{ $t("board.nav.settings") }}</span>
+		</v-btn>
+		<v-btn v-if="board.trialMode" :to="{ name: 'outbox' }">
+			<v-icon icon="mdi-email-outline" />
+			<span>{{ $t("board.nav.outbox") }}</span>
+		</v-btn>
+	</v-bottom-navigation>
 </template>
 
 <script setup lang="ts">
 import { useRouter } from "vue-router"
+import { useDisplay } from "vuetify"
 import ClubLogo from "@/components/ClubLogo.vue"
 import LanguageMenu from "@/components/LanguageMenu.vue"
 import { useBoardStore } from "@/store/BoardStore"
 
 const board = useBoardStore()
+const { smAndDown } = useDisplay()
 const router = useRouter()
 
 async function signOut(): Promise<void> {

@@ -1,5 +1,5 @@
 <template>
-	<h1 class="voxa-heading text-primary mb-1" style="font-size: 1.8rem">{{ $t("board.outbox.title") }}</h1>
+	<h1 class="voxa-heading text-primary text-headline-medium mb-1">{{ $t("board.outbox.title") }}</h1>
 	<p class="text-body-medium text-medium-emphasis mb-6">{{ $t("board.outbox.lead") }}</p>
 	<v-skeleton-loader v-if="loader.loading.value && !loader.data.value" type="list-item-three-line@4" />
 	<v-alert v-else-if="loader.error.value" type="error" variant="tonal">{{ $t(loader.error.value.messageKey) }}</v-alert>

@@ -9,7 +9,7 @@
 		}}</v-btn>
 		<p class="voxa-eyebrow text-medium-emphasis">{{ $t("board.result.eyebrow", { n: result.position }) }}</p>
 		<div class="d-flex flex-wrap align-center ga-2 mb-6">
-			<h1 class="voxa-heading text-primary" style="font-size: 1.8rem">{{ result.title }}</h1>
+			<h1 class="voxa-heading text-primary text-headline-medium">{{ result.title }}</h1>
 			<v-spacer />
 			<v-btn variant="tonal" color="primary" prepend-icon="mdi-printer-outline" class="voxa-no-print" @click="print">{{
 				$t("board.result.print")
@@ -50,7 +50,7 @@
 					</div>
 				</v-card>
 				<v-card class="pa-5 voxa-no-print">
-					<h2 class="voxa-heading mb-3" style="font-size: 1.1rem">{{ $t("board.result.paperTitle") }}</h2>
+					<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.result.paperTitle") }}</h2>
 					<v-text-field
 						v-if="result.kind === AgendaItemKind.Election"
 						v-model.number="paperBallots"
