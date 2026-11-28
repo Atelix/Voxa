@@ -190,7 +190,13 @@
     <value>lid</value>
   </data>
   <data name="Mail.Intro" xml:space="preserve">
-    <value>Op {0}{1} houdt {2} de {3}. Je kunt digitaal stemmen met je telefoon, vooraf of in de zaal.</value>
+    <value>Op {0}{1} houdt {2} de {3}.</value>
+  </data>
+  <data name="Mail.HowAdvance" xml:space="preserve">
+    <value>Je kunt digitaal stemmen met je telefoon, vooraf of in de zaal.</value>
+  </data>
+  <data name="Mail.HowHall" xml:space="preserve">
+    <value>Je stemt digitaal met je telefoon, in de zaal.</value>
   </data>
   <data name="Mail.Location" xml:space="preserve">
     <value> in {0}</value>
@@ -223,7 +229,13 @@
     <value>Vooraf stemmen kan vanaf {0} tot het begin van de vergadering.</value>
   </data>
   <data name="Mail.DuringMeeting" xml:space="preserve">
-    <value>Stemmen kan tijdens de vergadering.</value>
+    <value>Stemmen kan alleen tijdens de vergadering.</value>
+  </data>
+  <data name="Mail.BringOne" xml:space="preserve">
+    <value>Je hebt deze code in de zaal nodig. Zorg dat je deze mail op je telefoon kunt openen, of maak een screenshot van de code.</value>
+  </data>
+  <data name="Mail.BringSeveral" xml:space="preserve">
+    <value>Je hebt deze codes in de zaal nodig. Zorg dat je deze mail op je telefoon kunt openen, of maak een screenshot van de codes.</value>
   </data>
   <data name="Mail.Secret" xml:space="preserve">
     <value>Je stem is geheim: niemand, ook het bestuur niet, kan zien wat jij hebt gestemd.</value>

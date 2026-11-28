@@ -58,6 +58,33 @@ public sealed class LanguageTests : IDisposable
     }
 
     [Fact]
+    public void WithoutAdvanceVotingTheMailSaysVotingIsInTheHallOnly()
+    {
+        var mail = CodeMail.Build(Meeting(language: null), Club("nl"), [new MailedCode(new Voter { Name = "Lid" }, "AAAA-BBBB")], "lid@example.org", App());
+
+        Assert.Contains("houdt Club de ALV 2027. Je stemt digitaal met je telefoon, in de zaal.", mail.Text, StringComparison.Ordinal);
+        Assert.Contains("Stemmen kan alleen tijdens de vergadering.", mail.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("vooraf", mail.Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Je hebt deze code in de zaal nodig.", mail.Text, StringComparison.Ordinal);
+        Assert.Contains("maak een screenshot van de code.", mail.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WithAdvanceVotingTheMailOffersBoth()
+    {
+        var meeting = Meeting(language: null);
+        meeting.AdvanceVoting = true;
+        meeting.AdvanceOpensAt = s_meetingStart.AddDays(-14);
+        var codes = new[] { new MailedCode(new Voter { Name = "Een" }, "AAAA-BBBB"), new MailedCode(new Voter { Name = "Twee" }, "CCCC-DDDD") };
+
+        var mail = CodeMail.Build(meeting, Club("nl"), codes, "ouder@example.org", App());
+
+        Assert.Contains("Je kunt digitaal stemmen met je telefoon, vooraf of in de zaal.", mail.Text, StringComparison.Ordinal);
+        Assert.Contains("Vooraf stemmen kan vanaf", mail.Text, StringComparison.Ordinal);
+        Assert.Contains("Je hebt deze codes in de zaal nodig.", mail.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TextsInTheMailAreEncodedButTheirMarkupIsKept()
     {
         var mail = CodeMail.Build(Meeting("en"), Club("en"), [new MailedCode(new Voter { Name = "<b>Jan</b>" }, "AAAA-BBBB")], "lid@example.org", App());
