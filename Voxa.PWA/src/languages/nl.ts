@@ -9,6 +9,11 @@ export default {
 		reload: "Opnieuw laden",
 		language: "Taal",
 		languageDevice: "Zoals dit apparaat",
+		credit: {
+			source: "Broncode op GitHub",
+			by: "Gemaakt door",
+			madeBy: "Gemaakt door Atelix",
+		},
 	},
 	common: {
 		cancel: "Annuleren",

@@ -22,6 +22,7 @@
 				<language-menu />
 			</div>
 		</v-container>
+		<credit-footer />
 	</v-main>
 </template>
 
@@ -30,6 +31,7 @@ import { computed, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
 import ClubLogo from "@/components/ClubLogo.vue"
+import CreditFooter from "@/components/CreditFooter.vue"
 import LanguageMenu from "@/components/LanguageMenu.vue"
 import { useAsyncAction } from "@/services/useAsyncAction"
 import { useBoardStore } from "@/store/BoardStore"

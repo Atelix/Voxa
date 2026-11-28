@@ -9,6 +9,11 @@ export default {
 		reload: "Reload",
 		language: "Language",
 		languageDevice: "Same as this device",
+		credit: {
+			source: "Source code on GitHub",
+			by: "Made by",
+			madeBy: "Made by Atelix",
+		},
 	},
 	common: {
 		cancel: "Cancel",
