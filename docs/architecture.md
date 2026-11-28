@@ -1,13 +1,13 @@
 # Architecture
 
 ```
-Browser ──► Cloudflare ──► Traefik ──► Voxa.PWA image (nginx: static app + security headers)
-                              │
-                              └── /api/* ──► Voxa.WebApi ──► PostgreSQL
+Browser ──► Traefik (HTTPS) ──► Voxa.PWA image (nginx: static app + security headers)
+                   │
+                   └── /api/* ──► Voxa.WebApi ──► PostgreSQL
 ```
 
-One host serves both halves. Cloudflare proxies the host to the server, where Traefik terminates HTTPS, hands `/api`
-to the API container and every other path to the PWA container. The app therefore calls
+One host serves both halves. Its DNS record points at the server, where Traefik terminates HTTPS with a Let's Encrypt
+certificate, hands `/api` to the API container and every other path to the PWA container. The app therefore calls
 the API on its own origin, needs no CORS in production, and its Content-Security-Policy only allows `'self'`.
 
 ## Projects

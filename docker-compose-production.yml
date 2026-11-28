@@ -60,9 +60,9 @@ services:
             - "--entrypoints.web.http.redirections.entryPoint.permanent=true"
             - "--certificatesResolvers.le.acme.email=${EMAIL}"
             - "--certificatesResolvers.le.acme.storage=/letsencrypt/acme.json"
-            - "--certificatesResolvers.le.acme.dnsChallenge.provider=cloudflare"
-        environment:
-            - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN}
+            # Let's Encrypt checks the host over port 443 (TLS-ALPN-01), so the host's DNS record must point straight at
+            # this server and port 443 must be open to the internet. No DNS provider token is needed.
+            - "--certificatesResolvers.le.acme.tlsChallenge=true"
         # Only HTTP (redirects to HTTPS) and HTTPS are published on the host.
         ports:
             - "80:80"
@@ -180,8 +180,8 @@ services:
             - "traefik.http.routers.watchtower.priority=400"
             - "traefik.http.routers.watchtower.middlewares=watchtower-ratelimit,watchtower-strip"
             # The workflows call it once per deploy from GitHub's runners, whose addresses change, so an IP allowlist
-            # cannot be used. The rate limit (per source address, which behind Cloudflare is the Cloudflare edge) slows
-            # down token guessing and repeated update calls.
+            # cannot be used. The rate limit (per source address, the calling runner) slows down token guessing and
+            # repeated update calls.
             - "traefik.http.middlewares.watchtower-ratelimit.ratelimit.average=6"
             - "traefik.http.middlewares.watchtower-ratelimit.ratelimit.period=1m"
             - "traefik.http.middlewares.watchtower-ratelimit.ratelimit.burst=3"
