@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import serviceWorkerSource from "../public/service-worker.js?raw"
-import worker, { cacheControl, securityHeaders, type Env } from "./worker"
+import worker, { securityHeaders, type Env } from "./worker"
 
 function envServing(body: string, contentType: string): Env {
 	return { ASSETS: { fetch: () => Promise.resolve(new Response(body, { headers: { "Content-Type": contentType } })) } }
@@ -38,19 +38,20 @@ describe("Cloudflare Worker", () => {
 		expect(response.headers.get("Strict-Transport-Security")).toBe("max-age=31536000; includeSubDomains")
 	})
 
-	it("lets browsers keep hashed build files and revalidate pages and the service worker", async () => {
-		const script = await worker.fetch(
-			new Request("https://app.example.com/assets/index-Bx1c2d.js"),
-			envServing("", "text/javascript")
-		)
-		expect(script.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable")
+	it("leaves caching to whoever serves the file", async () => {
+		// The Vite dev server marks its modules no-cache; overriding that would keep browsers on stale modules.
+		const env: Env = {
+			ASSETS: {
+				fetch: () =>
+					Promise.resolve(
+						new Response("", { headers: { "Content-Type": "text/javascript", "Cache-Control": "no-cache" } })
+					),
+			},
+		}
+		const module = await worker.fetch(new Request("https://app.example.com/src/main.ts"), env)
 
-		const page = await worker.fetch(new Request("https://app.example.com/items/12"), envServing("", "text/html"))
-		expect(page.headers.get("Cache-Control")).toBe("no-cache")
-
-		expect(cacheControl("/", null)).toBe("no-cache")
-		expect(cacheControl("/service-worker.js", "text/javascript")).toBe("no-cache")
-		expect(cacheControl("/favicon.svg", "image/svg+xml")).toBe("public, max-age=3600")
+		expect(module.headers.get("Cache-Control")).toBe("no-cache")
+		expect(policy(module)).toContain("script-src 'self'")
 	})
 
 	it("allows the API host when the API is not on the app's origin", () => {

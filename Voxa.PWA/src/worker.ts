@@ -7,9 +7,6 @@ export interface Env {
 	ASSETS: AssetsBinding
 }
 
-/** Entry points must never be cached: a new release has to be picked up on the next load. */
-const UNCACHED_PATHS = new Set(["/", "/index.html", "/service-worker.js"])
-
 /**
  * Origin of the API when a build sets VITE_API_URL to another host. Production and beta builds leave it empty and
  * reach the API on the app's own origin (the reverse proxy sends /api to it), which 'self' already covers.
@@ -71,18 +68,6 @@ export function serviceWorkerHeaders(): Record<string, string> {
 	}
 }
 
-/**
- * Browser caching. Vite puts the build output under /assets/ with a
- * content hash in each file name, so those files never change and the browser need not ask for them again. Pages
- * (including the single-page fallback) and the service worker are revalidated on every load so a new release is
- * picked up at once; the other public files (icons, the manifest) may be kept for an hour.
- */
-export function cacheControl(pathname: string, contentType: string | null): string {
-	if (pathname.startsWith("/assets/")) return "public, max-age=31536000, immutable"
-	if (UNCACHED_PATHS.has(pathname) || contentType?.startsWith("text/html")) return "no-cache"
-	return "public, max-age=3600"
-}
-
 export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const url = new URL(request.url)
@@ -103,11 +88,12 @@ export default {
 			)
 		}
 
+		// Caching stays with whoever serves the file: Cloudflare's asset handling in production and the Vite dev server
+		// in `pnpm dev`, which also sends Vite's own modules through this Worker. The Worker only adds the policy headers.
 		const asset = await env.ASSETS.fetch(request)
 		const response = new Response(asset.body, asset)
 		const headers = url.pathname === "/service-worker.js" ? serviceWorkerHeaders() : securityHeaders(url.pathname)
 		for (const [name, value] of Object.entries(headers)) response.headers.set(name, value)
-		response.headers.set("Cache-Control", cacheControl(url.pathname, response.headers.get("Content-Type")))
 		return response
 	},
 }
