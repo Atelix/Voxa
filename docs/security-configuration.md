@@ -22,7 +22,7 @@ In development, keep secrets out of the repository with user secrets:
 
 ## What is already in place
 
-- **HTTPS**: Traefik terminates TLS with a Let's Encrypt certificate (DNS challenge through Cloudflare) and redirects
+- **HTTPS**: Traefik terminates TLS with a Let's Encrypt certificate (TLS-ALPN challenge on port 443) and redirects
   HTTP. The API sends HSTS outside Development; the PWA image sends it on every page.
 - **Forwarded headers**: the API trusts `X-Forwarded-For`/`-Proto` only from Docker's private networks and loopback, so
   a client cannot fake its address or scheme.

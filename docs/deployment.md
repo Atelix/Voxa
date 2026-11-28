@@ -1,7 +1,7 @@
 # Deployment
 
-Two environments, both on the same pattern: the PWA and the API as Docker images on a server behind Traefik, with
-Cloudflare in front as DNS and proxy, and a single host name for both.
+Two environments, both on the same pattern: the PWA and the API as Docker images on a server behind Traefik, which
+terminates HTTPS itself, and a single host name for both. No CDN or proxy sits in front of the server.
 
 | | Beta | Production |
 | --- | --- | --- |
@@ -65,17 +65,24 @@ A Linux server with Docker and Docker Compose 2.24 or newer, one per environment
 2. `docker compose -f docker-compose-production.yml up -d`.
 3. The API applies its migrations when it starts. Check `https://<host>/api/health` and `https://<host>/`.
 
-Allow only ports 80 and 443 in, ideally only from [Cloudflare's ranges](https://www.cloudflare.com/ips/), so nobody
-bypasses Cloudflare.
+Allow only ports 80 (redirects to HTTPS) and 443 in, from everywhere. Docker's published ports bypass host firewalls
+such as ufw, so nothing else may be published on all interfaces (the database is on loopback only).
 
-### Cloudflare
+### DNS and certificates
 
-In the zone of the app's host: a proxied DNS record for the host pointing at the server, and SSL/TLS mode
-**Full (strict)**. Keep the record proxied: the API reads the client address from Cloudflare's `CF-Connecting-IP`
-header for its rate limits (docs/voxa.md), and Traefik only trusts forwarded headers from Cloudflare's ranges.
+At any DNS provider, an `A` record (and an `AAAA` record if the server has IPv6) for the app's host pointing straight
+at the server. Traefik requests a Let's Encrypt certificate for `APP_HOST` on its first HTTPS request and renews it
+itself, with the TLS-ALPN challenge on port 443: the record must point at this server and port 443 must be reachable
+before the first start. Certificates are kept in `letsencrypt/acme.json` next to the compose file; keep that file when
+moving the server, because Let's Encrypt limits how many certificates a host gets per week.
 
-The app's routing happens on the server: Traefik sends `/api` to the API and every other path to the PWA. Remove any
-**Workers Routes** left from the earlier Cloudflare Worker setup, or they keep answering instead of the server.
+Traefik sends `/api` to the API and every other path to the PWA, and the PWA image sets the security headers (HSTS
+included), so nothing has to be configured in front of the server.
+
+Moving an existing server off Cloudflare: point the DNS record at the server directly (a grey cloud, or a record at
+the new DNS provider), copy the new `docker-compose-production.yml` and `.env` without `CF_DNS_API_TOKEN`, and run
+`docker compose -f docker-compose-production.yml up -d`. Then delete the Cloudflare Workers, the Workers Routes and the
+DNS API token.
 
 ## Rolling back
 
