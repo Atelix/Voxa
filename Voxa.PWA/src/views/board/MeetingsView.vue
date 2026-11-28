@@ -1,6 +1,6 @@
 <template>
 	<div class="d-flex flex-wrap align-center ga-2 mb-2">
-		<h1 class="voxa-heading text-primary" style="font-size: 1.8rem">{{ $t("board.meetings.title") }}</h1>
+		<h1 class="voxa-heading text-primary text-headline-medium">{{ $t("board.meetings.title") }}</h1>
 		<v-spacer />
 		<v-btn
 			v-if="board.trialMode"
@@ -18,7 +18,7 @@
 	<v-skeleton-loader v-if="loader.loading.value && !loader.data.value" type="card@2" />
 	<v-alert v-else-if="loader.error.value" type="error" variant="tonal">{{ $t(loader.error.value.messageKey) }}</v-alert>
 	<template v-else>
-		<h2 class="voxa-heading mb-3" style="font-size: 1.1rem">{{ $t("board.meetings.upcoming") }}</h2>
+		<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.meetings.upcoming") }}</h2>
 		<v-card v-if="!upcoming.length" class="pa-6 text-center text-medium-emphasis mb-6">{{
 			$t("board.meetings.none")
 		}}</v-card>
@@ -54,7 +54,7 @@
 			</div>
 		</v-card>
 
-		<h2 class="voxa-heading mt-8 mb-3" style="font-size: 1.1rem">{{ $t("board.meetings.archive") }}</h2>
+		<h2 class="text-title-medium font-weight-bold mt-8 mb-3">{{ $t("board.meetings.archive") }}</h2>
 		<v-card>
 			<v-table>
 				<thead>
