@@ -12,9 +12,15 @@
 		</div>
 	</v-app-bar>
 	<v-main>
-		<v-alert v-if="board.trialMode" type="info" variant="tonal" density="compact" rounded="0" class="voxa-no-print">{{
-			$t("board.trialBanner")
-		}}</v-alert>
+		<v-alert
+			v-if="board.trialMode"
+			color="primary"
+			icon="mdi-flask-outline"
+			density="compact"
+			rounded="0"
+			class="voxa-no-print"
+			>{{ $t("board.trialBanner") }}</v-alert
+		>
 		<v-container max-width="1100" class="py-6">
 			<router-view />
 		</v-container>

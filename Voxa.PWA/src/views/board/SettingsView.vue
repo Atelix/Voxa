@@ -58,7 +58,9 @@
 							<img v-if="form.logoDataUrl" :src="form.logoDataUrl" alt="" style="max-height: 60px; max-width: 200px" />
 							<span v-else class="text-medium-emphasis text-body-small">{{ $t("board.settings.noLogo") }}</span>
 						</div>
-						<v-btn variant="outlined" @click="logoInput?.click()">{{ $t("board.settings.uploadLogo") }}</v-btn>
+						<v-btn variant="tonal" color="primary" @click="logoInput?.click()">{{
+							$t("board.settings.uploadLogo")
+						}}</v-btn>
 						<v-btn v-if="form.logoDataUrl" variant="text" @click="form.logoDataUrl = null">{{
 							$t("common.delete")
 						}}</v-btn>
@@ -117,10 +119,10 @@
 					<v-btn color="primary" size="large" :loading="save.pending.value" @click="submit">{{
 						$t("common.save")
 					}}</v-btn>
-					<v-btn variant="outlined" prepend-icon="mdi-download" @click="exportSettings">{{
+					<v-btn variant="tonal" color="primary" prepend-icon="mdi-download" @click="exportSettings">{{
 						$t("board.settings.export")
 					}}</v-btn>
-					<v-btn variant="outlined" prepend-icon="mdi-upload" @click="importInput?.click()">{{
+					<v-btn variant="tonal" color="primary" prepend-icon="mdi-upload" @click="importInput?.click()">{{
 						$t("board.settings.import")
 					}}</v-btn>
 					<input ref="importInput" type="file" accept="application/json,.json" hidden @change="importSettings" />
@@ -136,7 +138,7 @@
 			<v-col cols="12" md="5">
 				<p class="voxa-eyebrow text-medium-emphasis mb-2">{{ $t("board.settings.preview") }}</p>
 				<v-card class="overflow-hidden mb-6" :style="{ fontFamily: `'${form.bodyFont}'` }">
-					<div class="pa-5" :style="{ background: form.primaryColor, color: onColor(form.primaryColor) }">
+					<div class="pa-5" :style="{ background: preview.primary, color: preview['on-primary'] }">
 						<div class="voxa-eyebrow" :style="{ color: form.secondaryColor, fontFamily: `'${form.headingFont}'` }">
 							{{ form.clubName }}
 						</div>
@@ -147,22 +149,19 @@
 					<div class="pa-5">
 						<div class="mb-3">{{ $t("start.codeHelp") }}</div>
 						<div
-							class="rounded-lg text-center py-3 voxa-heading"
-							:style="{
-								background: form.secondaryColor,
-								color: onColor(form.secondaryColor),
-								fontFamily: `'${form.headingFont}'`,
-							}">
+							class="rounded-lg text-center py-3 font-weight-bold"
+							:style="{ background: preview.primary, color: preview['on-primary'] }">
 							{{ $t("start.continue") }}
 						</div>
 					</div>
 				</v-card>
 
-				<v-card variant="outlined" class="pa-5">
+				<v-card class="pa-5">
 					<h2 class="voxa-heading mb-2" style="font-size: 1.1rem">{{ $t("board.settings.data") }}</h2>
 					<p class="text-body-medium mb-4">{{ $t("board.settings.dataText") }}</p>
 					<v-btn
-						variant="outlined"
+						variant="tonal"
+						color="primary"
 						block
 						prepend-icon="mdi-download"
 						class="mb-2"
@@ -172,7 +171,7 @@
 					>
 					<v-btn
 						color="error"
-						variant="outlined"
+						variant="tonal"
 						block
 						prepend-icon="mdi-delete-forever-outline"
 						@click="wipeDialog = true"
@@ -204,7 +203,7 @@ import ConfirmDialog from "@/components/ConfirmDialog.vue"
 import { MinorVoting, type ClubSettingsModel, type ClubSettingsRequest } from "@/logic/api"
 import { normalizeApiError } from "@/logic/ApiError"
 import { defaultLocale, languageName, supportedLocales } from "@/plugins/i18n"
-import { contrast, onColor } from "@/services/theme"
+import { brandColors, contrast } from "@/services/theme"
 import { useApi } from "@/services/useApi"
 import { useAsyncAction } from "@/services/useAsyncAction"
 import { useLoader } from "@/services/useLoader"
@@ -251,6 +250,14 @@ const minorOptions = computed(() => [
 const lowContrast = computed(
 	() => /^#[0-9A-Fa-f]{6}$/.test(form.primaryColor) && contrast(form.primaryColor, "#FFFFFF") < 4.5
 )
+// The colours the app derives from the club's two colours, so the preview shows what members will see.
+const preview = computed(() => {
+	const hex = /^#[0-9A-Fa-f]{6}$/
+	return brandColors(
+		hex.test(form.primaryColor) ? form.primaryColor : "#1F2A44",
+		hex.test(form.secondaryColor) ? form.secondaryColor : "#4FB3D9"
+	).light
+})
 
 onMounted(() => void loader.load())
 watch(settings, (value) => {

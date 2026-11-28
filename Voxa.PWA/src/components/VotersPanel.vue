@@ -26,7 +26,8 @@
 
 			<div v-if="!list.codesSent" class="d-flex flex-wrap ga-2 mb-2">
 				<v-btn
-					variant="outlined"
+					variant="tonal"
+					color="primary"
 					prepend-icon="mdi-file-delimited-outline"
 					:loading="busy === 'csv'"
 					@click="fileInput?.click()"
@@ -105,7 +106,7 @@
 					density="compact"
 					hide-details
 					style="max-width: 280px" />
-				<v-btn variant="outlined" :disabled="!testEmail" :loading="busy === 'test'" @click="sendTest">{{
+				<v-btn variant="tonal" color="primary" :disabled="!testEmail" :loading="busy === 'test'" @click="sendTest">{{
 					$t("board.voters.sendTest")
 				}}</v-btn>
 			</div>
@@ -119,7 +120,8 @@
 					{{ $t("board.voters.send", { n: pending }) }}
 				</v-btn>
 				<v-btn
-					variant="outlined"
+					variant="tonal"
+					color="primary"
 					prepend-icon="mdi-printer-outline"
 					:loading="busy === 'paper'"
 					@click="paperDialog = true"

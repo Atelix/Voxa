@@ -23,7 +23,7 @@
 				:error-messages="errorText ? [errorText] : []"
 				@update:model-value="onInput" />
 			<p class="text-body-medium text-medium-emphasis mb-4">{{ $t("start.codeHelp") }}</p>
-			<v-btn type="submit" color="secondary" size="x-large" block :loading="voter.loading" :disabled="!complete">
+			<v-btn type="submit" color="primary" size="x-large" block :loading="voter.loading" :disabled="!complete">
 				{{ $t("start.continue") }}
 			</v-btn>
 		</form>

@@ -6,14 +6,7 @@
 			<div class="d-flex align-center ga-2 mb-1">
 				<h1 class="voxa-heading text-primary" style="font-size: 1.6rem">{{ $t("items.title") }}</h1>
 				<v-spacer />
-				<v-chip
-					v-if="session.phase === VotingPhase.Meeting"
-					color="secondary"
-					variant="flat"
-					size="small"
-					prepend-icon="mdi-circle-medium">
-					{{ $t("items.live") }}
-				</v-chip>
+				<status-chip v-if="session.phase === VotingPhase.Meeting" tone="live">{{ $t("items.live") }}</status-chip>
 			</div>
 			<p class="text-body-medium text-medium-emphasis mb-4">
 				{{ $t("items.progress", { voted: voted, total: session.items.length }) }} {{ phaseText }}
@@ -36,8 +29,7 @@
 					v-for="item in session.items"
 					:key="item.id"
 					:to="item.status === BallotItemStatus.Open ? { name: 'vote', params: { id: item.id } } : undefined"
-					class="voxa-choice text-decoration-none"
-					:style="item.status === BallotItemStatus.Open ? { borderColor: 'rgb(var(--v-theme-primary))' } : {}">
+					class="voxa-choice text-decoration-none">
 					<span class="voxa-heading text-primary" style="width: 1.5rem">{{ item.position }}</span>
 					<span class="d-flex flex-column flex-grow-1">
 						<span class="font-weight-bold">{{ item.title }}</span>
@@ -49,7 +41,7 @@
 				</component>
 			</div>
 
-			<v-card variant="outlined" class="pa-4 mt-6">
+			<v-card class="pa-4 mt-6">
 				<h2 class="voxa-heading text-primary mb-1" style="font-size: 1.1rem">
 					{{ $t("codes.title", voter.codes.length) }}
 				</h2>
@@ -98,6 +90,7 @@
 </template>
 
 <script setup lang="ts">
+import StatusChip from "@/components/StatusChip.vue"
 import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
