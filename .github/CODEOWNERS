@@ -9,8 +9,8 @@
 # CI / CD, deployment and agent instructions: changes here can reach production or secrets.
 /.github/                           @NealGeilen
 **/Dockerfile                       @NealGeilen
+/Voxa.PWA/docker/                   @NealGeilen
 /docker-compose*.yml                @NealGeilen
-/Voxa.PWA/wrangler.jsonc            @NealGeilen
 /AGENTS.md                          @NealGeilen
 /.claude/                           @NealGeilen
 

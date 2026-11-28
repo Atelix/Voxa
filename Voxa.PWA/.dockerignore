@@ -1,0 +1,14 @@
+# Build context of the PWA image (Dockerfile next to this file).
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+**/*.local
+**/.DS_Store
+**/npm-debug.log*
+**/pnpm-debug.log*
+.vscode
+.idea
+Dockerfile
+.dockerignore

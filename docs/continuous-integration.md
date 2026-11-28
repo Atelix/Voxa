@@ -39,7 +39,7 @@ The frontend lint is type-aware: ESLint uses `typescript-eslint`'s `recommendedT
 
 The .NET job also runs `Voxa.WebApi.PostgresTests` against a throwaway PostgreSQL container. That project is not in `Voxa.sln`, so `dotnet test Voxa.sln` needs no Docker locally.
 
-Changes to `.github/` run the .NET and frontend jobs; they build the Docker images only when `.github/CICD-Config.yml` changed. Code changes alone do not build the images, so a change that breaks an image build without touching a Docker or Compose file shows up when beta is deployed or a release is published. Deployments, releases and manual runs always run every job, except that beta deployments and release image builds skip **Build Docker**: their publish job builds the same images right after the tests pass, so building them in CI as well would only double the work.
+Changes to `.github/` run the .NET and frontend jobs; they build the Docker images only when `.github/CICD-Config.yml` changed. Other pull requests build them when a Dockerfile, a `.dockerignore`, a Compose file or the PWA's server config (`Voxa.PWA/docker/`) changed. An image with a `test` script in `CICD-Config.yml` is then run and checked: the PWA's `docker/test-image.sh` checks its security headers, cache rules and routing. Code changes alone do not build the images, so a change that breaks an image build without touching a Docker or Compose file shows up when beta is deployed or a release is published. Deployments, releases and manual runs always run every job, except that beta deployments and release image builds skip **Build Docker**: their publish job builds the same images right after the tests pass, so building them in CI as well would only double the work.
 
 Docker builds do not use the GitHub Actions layer cache. Importing and exporting that cache took longer than rebuilding the images.
 
@@ -55,15 +55,13 @@ Docker builds do not use the GitHub Actions layer cache. Importing and exporting
 - **Dependabot** (`.github/dependabot.yml`) raises one grouped pull request per ecosystem per month for minor and patch
   updates (actions, NuGet, the PWA's npm packages, the Dockerfile's base images and the server's Compose images), and a
   separate pull request per major update. PostgreSQL major versions are ignored: they need a manual dump and restore.
-- **PWA preview** (`preview.yml`) uploads a preview version of the Worker for pull requests that change the PWA and
-  comments its URL. It is not part of `CI result`.
 - **SonarQube** (`sonarqube.yml`) runs weekly once configured; see [sonarqube.md](sonarqube.md).
 
 ## Workflow security
 
 - Every action from another repository is pinned to a full commit SHA, with the release it came from in a comment (`uses: actions/checkout@<sha> # v7.0.1`). A moved or hijacked tag can therefore not change what runs. Dependabot's monthly update changes the SHA and the comment together (`.github/dependabot.yml`); pin a new action the same way, for example with `git ls-remote https://github.com/<owner>/<action> refs/tags/<tag>` (use the `^{}` line for an annotated tag).
 - Each workflow declares the least `GITHUB_TOKEN` permissions it needs. CI only reads the repository; only the jobs that push images get `packages: write`.
-- The deploy jobs run in the GitHub environments `production` (Deploy published release) and `beta` (Deploy beta). Secrets stored on an environment are only given to jobs of that environment, and the environment's protection rules (required reviewers, allowed branches or tags) apply before such a job starts. Until a secret is moved to an environment, the jobs keep reading the repository secret of the same name. The Cloudflare token is passed only to the `wrangler` step, not to the install and build steps.
+- The deploy jobs run in the GitHub environments `production` (Deploy published release) and `beta` (Deploy beta). Secrets stored on an environment are only given to jobs of that environment, and the environment's protection rules (required reviewers, allowed branches or tags) apply before such a job starts. Until a secret is moved to an environment, the jobs keep reading the repository secret of the same name.
 - Publish release images and Deploy published release refuse a release whose tag does not point at a commit on `main`.
 
 ## CI result
