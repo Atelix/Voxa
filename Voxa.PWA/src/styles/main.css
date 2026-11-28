@@ -95,6 +95,12 @@
 		opacity: 0.55;
 	}
 
+	/* List titles that wrap instead of being cut off, for long agenda titles. */
+	.voxa-wrap .v-list-item-title {
+		white-space: normal;
+		line-height: 1.3;
+	}
+
 	@media print {
 		.voxa-no-print {
 			display: none !important;

@@ -8,7 +8,7 @@
 				<club-logo />
 			</router-link>
 			<div class="d-flex flex-column" style="min-width: 0">
-				<span class="voxa-heading text-primary text-truncate" style="font-size: 1rem">
+				<span class="text-title-medium text-primary text-truncate">
 					{{ voter.session?.meetingName ?? $t("voter.title") }}
 				</span>
 				<span class="text-body-small text-medium-emphasis text-truncate">
