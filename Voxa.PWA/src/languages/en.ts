@@ -62,6 +62,7 @@ export default {
 		advanceOpens: "Advance voting opens on {date}.",
 		meetingStarts: "The meeting starts {date}.",
 		ended: "All items are closed. Thank you for voting.",
+		next: "Next: {title}",
 		refreshes: "This page refreshes by itself when the board opens or closes an item.",
 		openCodes: "Open, {open} of {total} codes can still vote",
 		status: {

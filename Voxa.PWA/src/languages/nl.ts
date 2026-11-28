@@ -62,6 +62,7 @@ export default {
 		advanceOpens: "Vooraf stemmen kan vanaf {date}.",
 		meetingStarts: "De vergadering begint {date}.",
 		ended: "Alle punten zijn gesloten. Bedankt voor het stemmen.",
+		next: "Volgende: {title}",
 		refreshes: "Deze pagina ververst vanzelf zodra het bestuur een punt opent of sluit.",
 		openCodes: "Open, nog {open} van de {total} codes kunnen stemmen",
 		status: {
