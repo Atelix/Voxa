@@ -554,6 +554,21 @@ export interface ResultModel {
   outcome: ResultOutcome;
 }
 
+/**
+ * The hall screen of one agenda item, for a slide in the meeting's presentation: the item before it opens, its count
+ * while it is open, and its result once the board has put that on the hall screen.
+ */
+export interface ScreenItemModel {
+  meetingName: string;
+  /** @format int32 */
+  position: number;
+  title: string;
+  state: AgendaItemState;
+  openItem: LiveItemModel;
+  /** The totals of a closed item. */
+  result: ResultModel;
+}
+
 /** What the hall screen shows: the open item and its count, or a result the board put on screen. */
 export interface ScreenModel {
   meetingName: string;
@@ -1590,6 +1605,26 @@ export class Api<
     screenDetail: (meetingId: string, params: RequestParams = {}) =>
       this.request<ScreenModel, any>({
         path: `/api/screen/${meetingId}`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Screen
+     * @name ScreenItemsDetail
+     * @summary The hall screen of one agenda item, for its slide in the meeting's presentation.
+     * @request GET:/api/screen/{meetingId}/items/{itemId}
+     */
+    screenItemsDetail: (
+      meetingId: string,
+      itemId: string,
+      params: RequestParams = {},
+    ) =>
+      this.request<ScreenItemModel, any>({
+        path: `/api/screen/${meetingId}/items/${itemId}`,
         method: "GET",
         format: "json",
         ...params,

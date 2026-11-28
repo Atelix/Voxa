@@ -25,12 +25,20 @@ function apiOrigin(): string {
 }
 
 /**
+ * The hall screens may be shown inside other sites, such as a slide with PowerPoint's Web Viewer. They only show
+ * what the hall can see anyway and have nothing to click, so framing them cannot trick anyone into an action.
+ */
+function mayBeFramed(pathname: string): boolean {
+	return pathname.startsWith("/hall/")
+}
+
+/**
  * Content-Security-Policy and related headers for the app. Script only runs from the app's own files, so
  * injected markup cannot load or run code, and the API is the only other host the app may talk to.
  */
-// pathname lets a rule differ per page, for example a page other sites may frame.
-export function securityHeaders(_pathname: string, api = apiOrigin()): Record<string, string> {
+export function securityHeaders(pathname: string, api = apiOrigin()): Record<string, string> {
 	const self = api ? `'self' ${api}` : "'self'"
+	const framed = mayBeFramed(pathname)
 	const headers: Record<string, string> = {
 		"Content-Security-Policy": [
 			"default-src 'self'",
@@ -45,7 +53,7 @@ export function securityHeaders(_pathname: string, api = apiOrigin()): Record<st
 			`frame-src ${self}`,
 			`manifest-src ${self}`,
 			"worker-src 'self'",
-			"frame-ancestors 'self'",
+			framed ? "frame-ancestors 'self' https:" : "frame-ancestors 'self'",
 			"base-uri 'self'",
 			"form-action 'self'",
 			"object-src 'none'",
@@ -55,8 +63,9 @@ export function securityHeaders(_pathname: string, api = apiOrigin()): Record<st
 		// No camera, microphone, location, payment or USB APIs. Loosen this when a feature needs one of them.
 		"Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
 		"Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-		"X-Frame-Options": "SAMEORIGIN",
 	}
+	// X-Frame-Options cannot name other sites; browsers that know frame-ancestors ignore it anyway.
+	if (!framed) headers["X-Frame-Options"] = "SAMEORIGIN"
 	return headers
 }
 

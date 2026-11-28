@@ -100,6 +100,11 @@ public sealed class ResultLogic(VoxaContext context, TimeProvider time) : IResul
         }
 
         meeting.ScreenItemId = request.ItemId;
+        if (meeting.Items.FirstOrDefault(i => i.Id == request.ItemId) is { } shown)
+        {
+            shown.ResultShown = true;
+        }
+
         _ = await context.SaveChangesAsync(cancellationToken);
     }
 
@@ -118,6 +123,26 @@ public sealed class ResultLogic(VoxaContext context, TimeProvider time) : IResul
             MeetingName = meeting.Name,
             OpenItem = open is null ? null : Mapping.Live(open),
             Result = shown is null ? null : ResultCalculator.Calculate(shown),
+        };
+    }
+
+    public async Task<ScreenItemModel> ScreenItemAsync(Guid meetingId, Guid itemId, CancellationToken cancellationToken)
+    {
+        var item = await context.AgendaItems.AsNoTracking()
+                                .Include(static i => i.Meeting)
+                                .Include(static i => i.Ballots)
+                                .Include(static i => i.Options).ThenInclude(static o => o.Tallies)
+                                .AsSplitQuery()
+                                .FirstOrDefaultAsync(i => i.Id == itemId && i.MeetingId == meetingId && i.Meeting.Status == MeetingStatus.Ready, cancellationToken)
+                   ?? throw new ObjectNotFoundException(nameof(AgendaItem), itemId);
+        return new ScreenItemModel
+        {
+            MeetingName = item.Meeting.Name,
+            Position = item.Position,
+            Title = item.Title,
+            State = item.State,
+            OpenItem = item.State == AgendaItemState.Open ? Mapping.Live(item) : null,
+            Result = item.State == AgendaItemState.Closed && item.ResultShown ? ResultCalculator.Calculate(item) : null,
         };
     }
 

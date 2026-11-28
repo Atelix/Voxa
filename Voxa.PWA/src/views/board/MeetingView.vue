@@ -98,6 +98,10 @@
 									:disabled="index === meeting.items.length - 1"
 									@click="move(index, 1)" />
 								<v-list-item
+									prepend-icon="mdi-link-variant"
+									:title="$t('board.item.copyScreenLink')"
+									@click="copyScreenLink(item)" />
+								<v-list-item
 									prepend-icon="mdi-delete-outline"
 									:title="$t('common.delete')"
 									:disabled="item.locked"
@@ -160,6 +164,7 @@ import VotersPanel from "@/components/VotersPanel.vue"
 import { AgendaItemKind, MajorityRule, MeetingStatus, OptionRole, type AgendaItemModel } from "@/logic/api"
 import { normalizeApiError } from "@/logic/ApiError"
 import { formatDate, formatDateTime } from "@/services/format"
+import { copyText, hallItemUrl } from "@/services/hallLink"
 import { useApi } from "@/services/useApi"
 import { useLoader } from "@/services/useLoader"
 
@@ -183,6 +188,15 @@ onMounted(() => void loader.load())
 function notify(text: string): void {
 	snackbarText.value = text
 	snackbar.value = true
+}
+
+async function copyScreenLink(item: AgendaItemModel): Promise<void> {
+	const url = hallItemUrl(props.id, item.id)
+	notify(
+		(await copyText(url))
+			? t("board.item.screenLinkCopied", { n: item.position })
+			: t("board.item.screenLinkFailed", { url })
+	)
 }
 
 function itemDetail(item: AgendaItemModel): string {

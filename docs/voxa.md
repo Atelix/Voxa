@@ -21,6 +21,10 @@ sender and statute rules are settings in the app, so the same code runs for ever
 6. **Meeting night** (`/admin/meeting/<id>/live`): open the hall screen (`/hall/<id>`) on the projector; it shows
    the QR code to the voting page. Open an item, let people vote, close it. Only then the result appears; add paper
    votes on the result page and show it on the hall screen.
+   Each item also has its own hall screen (`/hall/<id>/item/<item id>`, **Link naar zaalscherm kopiëren** in the
+   item's menu) for its slide in the meeting's presentation, for example with PowerPoint's Web Viewer add-in. It shows
+   the item, its count while open and its result once the board has shown that on the hall screen. Only the hall
+   screens may be framed by other sites.
 7. **Archive** the meeting: voting ends, codes and the voter list are wiped, results stay.
 8. **Export** the results (**Instellingen → Uitslagen exporteren**), then **Alles wissen** (type `WISSEN`) and
    switch the server off until next year.

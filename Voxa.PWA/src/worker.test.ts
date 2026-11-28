@@ -38,6 +38,25 @@ describe("Cloudflare Worker", () => {
 		expect(response.headers.get("Strict-Transport-Security")).toBe("max-age=31536000; includeSubDomains")
 	})
 
+	it("lets other sites frame only the hall screens, for a live slide in a presentation", async () => {
+		for (const path of [
+			"/hall/0b6f1f1e-6d6c-4f3a-9a52-2c4f3f0e9d11",
+			"/hall/0b6f1f1e-6d6c-4f3a-9a52-2c4f3f0e9d11/item/5d0c7a52-3f7e-4c43-9b1e-7c1c3f2a8e40",
+		]) {
+			const response = await worker.fetch(new Request(`https://app.example.com${path}`), envServing("", "text/html"))
+
+			expect(policy(response)).toContain("frame-ancestors 'self' https:")
+			expect(response.headers.get("X-Frame-Options")).toBeNull()
+			expect(policy(response)).toContain("script-src 'self'")
+		}
+
+		for (const path of ["/", "/admin/meeting/0b6f1f1e-6d6c-4f3a-9a52-2c4f3f0e9d11/live", "/hallway"]) {
+			const headers = securityHeaders(path)
+			expect(headers["Content-Security-Policy"].split("; ")).toContain("frame-ancestors 'self'")
+			expect(headers["X-Frame-Options"]).toBe("SAMEORIGIN")
+		}
+	})
+
 	it("lets browsers keep hashed build files and revalidate pages and the service worker", async () => {
 		const script = await worker.fetch(
 			new Request("https://app.example.com/assets/index-Bx1c2d.js"),

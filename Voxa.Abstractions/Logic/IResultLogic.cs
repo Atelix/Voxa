@@ -19,4 +19,8 @@ public interface IResultLogic
 
     /// <summary>Public: what the hall screen shows.</summary>
     Task<ScreenModel> ScreenAsync(Guid meetingId, CancellationToken cancellationToken);
+
+    /// <summary>Public: what the hall screen of one agenda item shows.</summary>
+    /// <exception cref="ObjectNotFoundException">The meeting is not running, or the item is not one of its items.</exception>
+    Task<ScreenItemModel> ScreenItemAsync(Guid meetingId, Guid itemId, CancellationToken cancellationToken);
 }

@@ -26,6 +26,9 @@ public class AgendaItem
     /// <summary>Whether this item may be voted on before the meeting (when the meeting allows advance voting).</summary>
     public bool AdvanceVoting { get; set; }
 
+    /// <summary>Whether the board has put this closed item's result on the hall screen, so the item's own screen shows it too.</summary>
+    public bool ResultShown { get; set; }
+
     public ICollection<ItemOption> Options { get; set; } = [];
 
     public ICollection<BallotTally> Ballots { get; set; } = [];

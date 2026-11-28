@@ -47,6 +47,9 @@ namespace Voxa.Migrations
                     b.Property<int>("Position")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("ResultShown")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Seats")
                         .HasColumnType("integer");
 

@@ -136,3 +136,24 @@ public sealed record ScreenModel
 
     public required ResultModel? Result { get; init; }
 }
+
+/// <summary>
+/// The hall screen of one agenda item, for a slide in the meeting's presentation: the item before it opens, its count
+/// while it is open, and its result once the board has put that on the hall screen.
+/// </summary>
+public sealed record ScreenItemModel
+{
+    public required string MeetingName { get; init; }
+
+    public required int Position { get; init; }
+
+    public required string Title { get; init; }
+
+    public required AgendaItemState State { get; init; }
+
+    /// <summary>The item and its count while it is open.</summary>
+    public required LiveItemModel? OpenItem { get; init; }
+
+    /// <summary>The result, once the item is closed and the board has shown it on the hall screen.</summary>
+    public required ResultModel? Result { get; init; }
+}
