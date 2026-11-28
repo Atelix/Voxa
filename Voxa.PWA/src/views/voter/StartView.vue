@@ -86,7 +86,8 @@ onMounted(async () => {
 	// gets one link with a code for each of them.
 	const fromLink = codesFromHash(window.location.hash)
 	if (fromLink.length) {
-		history.replaceState(null, "", window.location.pathname)
+		// Keep the router's history state; replacing it with null makes Vue Router warn and breaks back navigation.
+		history.replaceState(history.state, "", window.location.pathname)
 		code.value = fromLink[0] ?? ""
 		if (await voter.signIn(fromLink)) await router.push({ name: "items" })
 	} else if (voter.signedIn) {
