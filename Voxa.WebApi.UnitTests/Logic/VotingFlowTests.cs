@@ -101,6 +101,50 @@ public sealed class VotingFlowTests : IDisposable
     }
 
     [Fact]
+    public async Task AnItemsHallScreenShowsItsResultOnceTheBoardHasShownIt()
+    {
+        var (meeting, proposal, _) = await ReadyMeetingAsync();
+        await _services.Ballot.VoteAsync(new VoteRequest { Code = _services.MailedCodes()[0], ItemId = proposal.Id, OptionIds = [proposal.Options[0].Id] }, CancellationToken.None);
+
+        var pending = await _services.Results.ScreenItemAsync(meeting.Id, proposal.Id, CancellationToken.None);
+        Assert.Equal(AgendaItemState.Pending, pending.State);
+        Assert.Equal("Begroting 2027", pending.Title);
+        Assert.Null(pending.OpenItem);
+        Assert.Null(pending.Result);
+
+        _ = await _services.Agenda.OpenAsync(proposal.Id, CancellationToken.None);
+        var open = await _services.Results.ScreenItemAsync(meeting.Id, proposal.Id, CancellationToken.None);
+        Assert.Equal(1, open.OpenItem?.Ballots.Total);
+        Assert.Null(open.Result);
+
+        // Closed, but the board has not put the result on screen yet: it may still count paper votes.
+        _ = await _services.Agenda.CloseAsync(proposal.Id, CancellationToken.None);
+        var closed = await _services.Results.ScreenItemAsync(meeting.Id, proposal.Id, CancellationToken.None);
+        Assert.Equal(AgendaItemState.Closed, closed.State);
+        Assert.Null(closed.OpenItem);
+        Assert.Null(closed.Result);
+
+        await _services.Results.SetScreenAsync(meeting.Id, new ScreenRequest { ItemId = proposal.Id }, CancellationToken.None);
+        Assert.Equal(ResultOutcome.Adopted, (await _services.Results.ScreenItemAsync(meeting.Id, proposal.Id, CancellationToken.None)).Result?.Outcome);
+
+        // The hall screen moves on; the item's own screen keeps its result.
+        await _services.Results.SetScreenAsync(meeting.Id, new ScreenRequest(), CancellationToken.None);
+        Assert.NotNull((await _services.Results.ScreenItemAsync(meeting.Id, proposal.Id, CancellationToken.None)).Result);
+    }
+
+    [Fact]
+    public async Task AnItemsHallScreenNeedsTheItemToBelongToTheRunningMeeting()
+    {
+        var (meeting, proposal, _) = await ReadyMeetingAsync();
+        var draft = await _services.Meetings.CreateAsync(Request(), CancellationToken.None);
+        var draftItem = await _services.Agenda.AddAsync(draft.Id, new AgendaItemRequest { Title = "Concept" }, CancellationToken.None);
+
+        await Assert.ThrowsAsync<ObjectNotFoundException>(() => _services.Results.ScreenItemAsync(draft.Id, proposal.Id, CancellationToken.None));
+        await Assert.ThrowsAsync<ObjectNotFoundException>(() => _services.Results.ScreenItemAsync(draft.Id, draftItem.Id, CancellationToken.None));
+        await Assert.ThrowsAsync<ObjectNotFoundException>(() => _services.Results.ScreenItemAsync(meeting.Id, draftItem.Id, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task PaperVotesAddToTheResultAndReplaceAnEarlierCount()
     {
         var (_, proposal, _) = await ReadyMeetingAsync();

@@ -35,6 +35,13 @@ const router = createRouter({
 			props: true,
 		},
 		{
+			// One item's hall screen, for its slide in the meeting's presentation.
+			path: `/hall/:meetingId(${guid})/item/:itemId(${guid})`,
+			name: "hall-item",
+			component: view(() => import("@/views/HallView.vue")),
+			props: true,
+		},
+		{
 			path: "/admin/login",
 			name: "board-login",
 			component: view(() => import("@/views/board/LoginView.vue")),

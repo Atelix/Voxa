@@ -95,6 +95,15 @@
 								</div>
 								<template #append>
 									<v-btn
+										v-if="!archived"
+										icon="mdi-link-variant"
+										variant="text"
+										size="small"
+										class="me-1"
+										:aria-label="$t('board.item.copyScreenLink')"
+										:title="$t('board.item.copyScreenLink')"
+										@click="copyScreenLink(item)" />
+									<v-btn
 										v-if="!archived && item.state === AgendaItemState.Open"
 										color="primary"
 										:loading="busy === item.id"
@@ -144,6 +153,7 @@ import QrCode from "@/components/QrCode.vue"
 import { AgendaItemState, MeetingStatus, type LiveItemModel, type LiveModel } from "@/logic/api"
 import { normalizeApiError } from "@/logic/ApiError"
 import { formatDateTime } from "@/services/format"
+import { copyText, hallItemUrl } from "@/services/hallLink"
 import { useApi } from "@/services/useApi"
 import { usePolling } from "@/services/usePolling"
 
@@ -182,6 +192,14 @@ const kpis = computed(() => {
 		{ label: t("board.live.kpiClosedOf"), value: `${closed} / ${value.items.length}` },
 	]
 })
+
+async function copyScreenLink(item: LiveItemModel): Promise<void> {
+	const url = hallItemUrl(props.id, item.id)
+	snackbarText.value = (await copyText(url))
+		? t("board.item.screenLinkCopied", { n: item.position })
+		: t("board.item.screenLinkFailed", { url })
+	snackbar.value = true
+}
 
 function turnout(n: number): number {
 	const total = live.value?.meeting.codesIssued ?? 0

@@ -8,7 +8,7 @@
 					<div style="opacity: 0.8">{{ screen?.meetingName }}</div>
 				</div>
 				<v-spacer />
-				<div v-if="screen?.openItem" class="voxa-stage__pill">
+				<div v-if="openItem" class="voxa-stage__pill">
 					<span class="voxa-live-dot" aria-hidden="true" />{{ $t("hall.votingOpen") }}
 				</div>
 			</header>
@@ -17,38 +17,61 @@
 			<p v-else-if="failed" class="voxa-heading voxa-stage__title">{{ $t("hall.unavailable") }}</p>
 
 			<!-- A result the board put on screen. -->
-			<div v-else-if="screen?.result && !screen.openItem" class="voxa-stage__main voxa-stage__main--result">
+			<div v-else-if="result && !openItem" class="voxa-stage__main voxa-stage__main--result">
 				<div>
 					<p class="voxa-eyebrow text-accent mb-2 voxa-stage__eyebrow">
-						{{ $t("hall.result", { n: screen.result.position }) }}
+						{{ $t("hall.result", { n: result.position }) }}
 					</p>
-					<h1 class="voxa-heading voxa-stage__title mb-6">{{ screen.result.title }}</h1>
+					<h1 class="voxa-heading voxa-stage__title mb-6">{{ result.title }}</h1>
 					<div class="voxa-stage__verdict" :class="{ 'voxa-stage__verdict--muted': !decided }">
 						<v-icon :icon="verdictIcon" />
-						{{ $t(`board.result.outcome.${screen.result.outcome}`) }}
+						{{ $t(`board.result.outcome.${result.outcome}`) }}
 					</div>
 					<p class="mt-6 voxa-stage__meta">
-						<template v-if="screen.result.kind === AgendaItemKind.Proposal"
-							>{{ $t("board.item.majority") }}: {{ $t(`board.item.majority${screen.result.majority}`) }} ·
+						<template v-if="result.kind === AgendaItemKind.Proposal"
+							>{{ $t("board.item.majority") }}: {{ $t(`board.item.majority${result.majority}`) }} ·
 						</template>
-						{{ $t("hall.counted", { n: screen.result.ballots.total }) }}
+						{{ $t("hall.counted", { n: result.ballots.total }) }}
 					</p>
 				</div>
-				<result-bars :result="screen.result" large stage />
+				<result-bars :result="result" large stage />
+			</div>
+
+			<!-- An item's own screen once voting has closed, until the board shows the result. -->
+			<div v-else-if="screen?.item?.state === AgendaItemState.Closed" class="voxa-stage__main voxa-stage__main--single">
+				<div>
+					<p class="voxa-eyebrow text-accent mb-2 voxa-stage__eyebrow">
+						{{ $t("hall.item", { n: screen.item.position }) }}
+					</p>
+					<h1 class="voxa-heading voxa-stage__title mb-6">{{ screen.item.title }}</h1>
+					<div class="voxa-stage__verdict voxa-stage__verdict--muted">
+						<v-icon icon="mdi-lock-outline" />
+						{{ $t("hall.closed") }}
+					</div>
+					<p class="mt-6 voxa-stage__meta">{{ $t("hall.resultFollows") }}</p>
+				</div>
 			</div>
 
 			<!-- The open item, or the invitation to vote, with the QR code. -->
 			<div v-else class="voxa-stage__main">
 				<div>
-					<template v-if="screen?.openItem">
+					<template v-if="openItem">
 						<p class="voxa-eyebrow text-accent mb-2 voxa-stage__eyebrow">
-							{{ $t("hall.open", { n: screen.openItem.position }) }}
+							{{ $t("hall.open", { n: openItem.position }) }}
 						</p>
-						<h1 class="voxa-heading voxa-stage__title mb-6">{{ screen.openItem.title }}</h1>
+						<h1 class="voxa-heading voxa-stage__title mb-6">{{ openItem.title }}</h1>
 						<div class="d-flex align-baseline flex-wrap voxa-stage__count">
-							<span class="voxa-heading">{{ screen.openItem.ballots.total }}</span>
-							<span>{{ $t("hall.votesReceived", screen.openItem.ballots.total) }}</span>
+							<span class="voxa-heading">{{ openItem.ballots.total }}</span>
+							<span>{{ $t("hall.votesReceived", openItem.ballots.total) }}</span>
 						</div>
+					</template>
+					<!-- An item's own screen before voting opens: the item, and how to vote once it does. -->
+					<template v-else-if="screen?.item">
+						<p class="voxa-eyebrow text-accent mb-2 voxa-stage__eyebrow">
+							{{ $t("hall.item", { n: screen.item.position }) }}
+						</p>
+						<h1 class="voxa-heading voxa-stage__title mb-2">{{ screen.item.title }}</h1>
+						<p class="voxa-stage__meta mb-8">{{ $t("hall.opensSoon") }}</p>
 					</template>
 					<h1 v-else class="voxa-heading voxa-stage__title mb-8">{{ $t("hall.waiting") }}</h1>
 					<ol class="d-flex flex-column voxa-stage__steps">
@@ -76,35 +99,70 @@ import { computed, ref } from "vue"
 import ClubLogo from "@/components/ClubLogo.vue"
 import QrCode from "@/components/QrCode.vue"
 import ResultBars from "@/components/ResultBars.vue"
-import { AgendaItemKind, ResultOutcome, type ScreenModel } from "@/logic/api"
+import {
+	AgendaItemKind,
+	AgendaItemState,
+	ResultOutcome,
+	type LiveItemModel,
+	type ResultModel,
+	type ScreenItemModel,
+	type ScreenModel,
+} from "@/logic/api"
 import { useApi } from "@/services/useApi"
 import { usePolling } from "@/services/usePolling"
 import { useClubStore } from "@/store/ClubStore"
 
-const props = defineProps<{ meetingId: string }>()
+/** What the stage shows: the meeting's hall screen, or the screen of one item (`item` is set) for its slide. */
+interface Stage {
+	meetingName: string
+	openItem: LiveItemModel | null
+	result: ResultModel | null
+	item: Pick<ScreenItemModel, "position" | "title" | "state"> | null
+}
+
+/** Without `itemId` the screen follows the board; with it, the screen stays on that one item. */
+const props = defineProps<{ meetingId: string; itemId?: string }>()
 const api = useApi()
 const club = useClubStore()
-const screen = ref<ScreenModel | null>(null)
+const screen = ref<Stage | null>(null)
 const failed = ref(false)
 const origin = window.location.origin
 const host = window.location.host
 
+const openItem = computed(() => screen.value?.openItem ?? null)
+const result = computed(() => screen.value?.result ?? null)
+
 /** Adopted, rejected and elected are decisions; the others (tie, no majority, no votes) are shown muted. */
 const decided = computed(() =>
 	[ResultOutcome.Adopted, ResultOutcome.Rejected, ResultOutcome.Elected].includes(
-		screen.value?.result?.outcome ?? ResultOutcome.NoVotes
+		result.value?.outcome ?? ResultOutcome.NoVotes
 	)
 )
 const verdictIcon = computed(() => {
-	const outcome = screen.value?.result?.outcome
+	const outcome = result.value?.outcome
 	if (outcome === ResultOutcome.Rejected) return "mdi-close-circle-outline"
 	if (outcome === ResultOutcome.Adopted || outcome === ResultOutcome.Elected) return "mdi-check-circle-outline"
 	return "mdi-scale-balance"
 })
 
+function fromMeeting(model: ScreenModel): Stage {
+	return { meetingName: model.meetingName, openItem: model.openItem ?? null, result: model.result ?? null, item: null }
+}
+
+function fromItem(model: ScreenItemModel): Stage {
+	return {
+		meetingName: model.meetingName,
+		openItem: model.openItem ?? null,
+		result: model.result ?? null,
+		item: { position: model.position, title: model.title, state: model.state },
+	}
+}
+
 usePolling(async () => {
 	try {
-		screen.value = (await api.screen.screenDetail(props.meetingId)).data
+		screen.value = props.itemId
+			? fromItem((await api.screen.screenItemsDetail(props.meetingId, props.itemId)).data)
+			: fromMeeting((await api.screen.screenDetail(props.meetingId)).data)
 		failed.value = false
 	} catch {
 		failed.value = !screen.value
@@ -154,6 +212,10 @@ usePolling(async () => {
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
 	}
 
+	.voxa-stage__main--single {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
 	.voxa-stage__eyebrow {
 		font-size: 0.9em;
 	}
@@ -161,6 +223,9 @@ usePolling(async () => {
 	.voxa-stage__title {
 		font-size: clamp(2rem, 5.5vw, 7rem);
 		line-height: 1;
+		/* A long word such as "Statutenwijziging" breaks instead of running into the result bars. */
+		overflow-wrap: break-word;
+		hyphens: auto;
 	}
 
 	.voxa-stage__count {

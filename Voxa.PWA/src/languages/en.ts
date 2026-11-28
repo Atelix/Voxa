@@ -162,6 +162,10 @@ export default {
 		noPhone: "No phone? Ask the board for a paper ballot.",
 		votingOpen: "Voting open",
 		votesReceived: "vote received | votes received",
+		item: "Item {n}",
+		opensSoon: "Voting on this item opens shortly.",
+		closed: "Voting closed",
+		resultFollows: "The result follows shortly.",
 	},
 	board: {
 		title: "Board",
@@ -251,6 +255,10 @@ export default {
 			actions: "Actions for {title}",
 			up: "Move up",
 			down: "Move down",
+			copyScreenLink: "Copy hall screen link",
+			screenLinkCopied:
+				"Link to the hall screen of item {n} copied. Put it on a slide, for example with Web Viewer in PowerPoint.",
+			screenLinkFailed: "Copying did not work. The link is {url}",
 			lockNote: "An item cannot be changed once it was opened or has votes.",
 			proposal: "Proposal",
 			election: "Election",

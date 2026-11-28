@@ -47,6 +47,11 @@ public class ScreenController(IResultLogic resultLogic) : ControllerBase
     [HttpGet("{meetingId:guid}")]
     public async Task<ActionResult<ScreenModel>> Get(Guid meetingId, CancellationToken cancellationToken) =>
         await resultLogic.ScreenAsync(meetingId, cancellationToken);
+
+    /// <summary>The hall screen of one agenda item, for its slide in the meeting's presentation.</summary>
+    [HttpGet("{meetingId:guid}/items/{itemId:guid}")]
+    public async Task<ActionResult<ScreenItemModel>> Item(Guid meetingId, Guid itemId, CancellationToken cancellationToken) =>
+        await resultLogic.ScreenItemAsync(meetingId, itemId, cancellationToken);
 }
 
 [ApiController]

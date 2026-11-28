@@ -164,6 +164,10 @@ export default {
 		noPhone: "Geen telefoon? Vraag het bestuur om een papieren stembiljet.",
 		votingOpen: "Stemming open",
 		votesReceived: "stem ontvangen | stemmen ontvangen",
+		item: "Punt {n}",
+		opensSoon: "De stemming over dit punt gaat zo open.",
+		closed: "Stemming gesloten",
+		resultFollows: "De uitslag volgt zo.",
 	},
 	board: {
 		title: "Bestuur",
@@ -254,6 +258,10 @@ export default {
 			actions: "Acties voor {title}",
 			up: "Omhoog",
 			down: "Omlaag",
+			copyScreenLink: "Link naar zaalscherm kopiëren",
+			screenLinkCopied:
+				"Link naar het zaalscherm van punt {n} gekopieerd. Zet hem in een dia, bijvoorbeeld met Web Viewer in PowerPoint.",
+			screenLinkFailed: "Kopiëren lukte niet. De link is {url}",
 			lockNote: "Een punt kan niet meer worden gewijzigd zodra het geopend is of stemmen heeft.",
 			proposal: "Voorstel",
 			election: "Verkiezing",
