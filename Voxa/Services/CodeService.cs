@@ -21,8 +21,15 @@ public sealed class CodeService(IOptions<CodeOptions> options) : ICodeService
     /// <summary>32 characters without 0, O, 1 and I, so a code read aloud or typed over cannot be confused.</summary>
     public const string Alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-    /// <summary>Eight characters of 5 bits: 40 bits, about a trillion possible codes.</summary>
-    public const int Length = 8;
+    /// <summary>
+    /// Twelve characters of 5 bits: 60 bits, about 10^18 possible codes. With 500 codes out, a guess hits one in about
+    /// 2 * 10^15, so even a million guesses an hour for weeks stays far below one in a million; and a stolen database
+    /// together with the pepper still costs years of GPU time to reverse.
+    /// </summary>
+    public const int Length = 12;
+
+    /// <summary>Characters between the dashes of a written code: XXXX-XXXX-XXXX.</summary>
+    public const int GroupLength = 4;
 
     private const string DevelopmentPepper = "development-only-pepper";
 
@@ -36,7 +43,19 @@ public sealed class CodeService(IOptions<CodeOptions> options) : ICodeService
             code[i] = Alphabet[RandomNumberGenerator.GetInt32(Alphabet.Length)];
         }
 
-        return string.Concat(code[..4], "-", code[4..]);
+        return Format(code);
+    }
+
+    /// <summary>Groups of four with dashes between them, as a code is shown and printed.</summary>
+    public static string Format(ReadOnlySpan<char> normalized)
+    {
+        var builder = new StringBuilder(normalized.Length + (normalized.Length / GroupLength));
+        for (var i = 0; i < normalized.Length; i += GroupLength)
+        {
+            _ = builder.Append(i == 0 ? "" : "-").Append(normalized.Slice(i, Math.Min(GroupLength, normalized.Length - i)));
+        }
+
+        return builder.ToString();
     }
 
     public string? Normalize(string? code)

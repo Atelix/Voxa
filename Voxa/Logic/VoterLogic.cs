@@ -166,6 +166,15 @@ public sealed class VoterLogic(
     {
         ArgumentNullException.ThrowIfNull(request);
         var meeting = await EnsureMeetingAsync(meetingId, cancellationToken);
+        // One code per member: slips only for members without an address who have no code yet, so the board cannot
+        // make extra codes (which would be extra votes nobody could trace).
+        var served = await context.Voters.Where(v => v.MeetingId == meetingId && !v.CodeSent && v.Email == null)
+                                  .OrderBy(static v => v.Name).Take(request.Count + 1).ToListAsync(cancellationToken);
+        if (request.Count > served.Count)
+        {
+            throw new DomainValidationException(Texts.Format("Error.PaperTooMany", served.Count));
+        }
+
         var created = new List<string>(request.Count);
         for (var i = 0; i < request.Count; i++)
         {
@@ -174,10 +183,8 @@ public sealed class VoterLogic(
             created.Add(code);
         }
 
-        // The slips are for voters without an address; mark that many as served, so they are not counted twice.
-        var served = await context.Voters.Where(v => v.MeetingId == meetingId && !v.CodeSent && v.Email == null)
-                                  .OrderBy(static v => v.Name).Take(request.Count).ToListAsync(cancellationToken);
-        foreach (var voter in served)
+        // Mark that many voters without an address as served, so they are not counted twice.
+        foreach (var voter in served.Take(request.Count))
         {
             voter.CodeSent = true;
         }

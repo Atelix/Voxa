@@ -36,15 +36,15 @@ public sealed class ImportApiKeyHandler(
             return Task.FromResult(AuthenticateResult.NoResult());
         }
 
-        var keys = new[] { new AttemptKey("import:" + client.Address, MaxFailures) };
-        limiter.EnsureAllowed(keys);
+        var attempt = limiter.Reserve(AttemptKeys.For(client, "import", MaxFailures));
         var expected = import.Value.ApiKey;
         var given = header[BearerPrefix.Length..].Trim();
         if (string.IsNullOrWhiteSpace(expected) || !CryptographicOperations.FixedTimeEquals(Digest(given), Digest(expected)))
         {
-            limiter.RecordFailure(keys);
             return Task.FromResult(AuthenticateResult.Fail("The import API key is wrong."));
         }
+
+        limiter.Release(attempt);
 
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, "import"), new Claim(ClaimTypes.Role, Role)], SchemeName);
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName)));

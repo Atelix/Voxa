@@ -14,12 +14,12 @@
 				id="voxa-code"
 				v-model="code"
 				class="voxa-code"
-				placeholder="XXXX-XXXX"
+				placeholder="XXXX-XXXX-XXXX"
 				autocomplete="one-time-code"
 				autocapitalize="characters"
 				spellcheck="false"
 				inputmode="text"
-				maxlength="9"
+				maxlength="14"
 				:error-messages="errorText ? [errorText] : []"
 				@update:model-value="onInput" />
 			<p class="text-body-medium text-medium-emphasis mb-4">{{ $t("start.codeHelp") }}</p>

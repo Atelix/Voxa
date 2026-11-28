@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Voxa.Abstractions.Services;
@@ -12,7 +11,7 @@ internal sealed class TestClient : IClientIdentity
 {
     public string Address { get; set; } = "192.0.2.1";
 
-    public string Device { get; set; } = "device:test";
+    public string Network { get; set; } = "192.0.2.1";
 }
 
 /// <summary>Every logic class on one in-memory database, with mail in the test mailbox and a fake clock.</summary>
@@ -25,7 +24,7 @@ internal sealed class TestServices : IDisposable
         Club = new ClubSettingsStore(Context);
         Codes = new CodeService(Options.Create(new CodeOptions { Pepper = "test-pepper" }));
         Outbox = new OutboxMailSender(Time);
-        Limiter = new AttemptLimiter(Cache, Time);
+        Limiter = new AttemptLimiter(Time);
         Meetings = new MeetingLogic(Context, Club, Time);
         Agenda = new AgendaLogic(Context);
         Results = new ResultLogic(Context, Time);
@@ -36,8 +35,6 @@ internal sealed class TestServices : IDisposable
     public FakeTimeProvider Time { get; }
 
     public VoxaContext Context { get; }
-
-    public MemoryCache Cache { get; } = new(new MemoryCacheOptions());
 
     public ClubSettingsStore Club { get; }
 
@@ -69,6 +66,5 @@ internal sealed class TestServices : IDisposable
     public void Dispose()
     {
         Context.Dispose();
-        Cache.Dispose();
     }
 }

@@ -25,7 +25,18 @@ public sealed class AdminOptions
 public sealed class AdminAuthLogic(IHttpContextAccessor accessor, IOptions<AdminOptions> options, IAttemptLimiter limiter, IClientIdentity client, IMailSender mail) : IAdminAuthLogic
 {
     public const string Role = "board";
+
+    /// <summary>Wrong passwords per network address in ten minutes.</summary>
     public const int MaxFailures = 5;
+
+    /// <summary>
+    /// Wrong passwords from all addresses together in ten minutes, so many addresses cannot guess side by side. A board
+    /// that is already signed in keeps its cookie, so reaching this limit only delays new sign-ins.
+    /// </summary>
+    public const int MaxFailuresTotal = 100;
+
+    /// <summary>The shortest password the API starts with outside Development.</summary>
+    public const int MinPasswordLength = 16;
 
     public AdminSessionModel Status() => new()
     {
@@ -36,14 +47,14 @@ public sealed class AdminAuthLogic(IHttpContextAccessor accessor, IOptions<Admin
     public async Task<AdminSessionModel> SignInAsync(SignInRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var keys = new[] { new AttemptKey("admin:" + client.Address, MaxFailures) };
-        limiter.EnsureAllowed(keys);
+        var attempt = limiter.Reserve([.. AttemptKeys.For(client, "admin", MaxFailures), new AttemptKey("admin:all", MaxFailuresTotal)]);
         var expected = options.Value.Password;
         if (string.IsNullOrEmpty(expected) || !CryptographicOperations.FixedTimeEquals(Digest(request.Password), Digest(expected)))
         {
-            limiter.RecordFailure(keys);
             throw new DomainValidationException(Texts.Get("Error.PasswordWrong"));
         }
+
+        limiter.Release(attempt);
 
         var context = accessor.HttpContext ?? throw new InvalidOperationException("Signing in needs a request.");
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, "bestuur"), new Claim(ClaimTypes.Role, Role)], CookieAuthenticationDefaults.AuthenticationScheme);

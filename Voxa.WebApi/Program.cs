@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using Voxa;
 using Voxa.Abstractions;
+using Voxa.Logic;
 using Voxa.Services;
 using Voxa.WebApi;
 
@@ -22,6 +23,11 @@ if (!builder.Environment.IsDevelopment())
         throw new InvalidOperationException($"Missing required secrets: {string.Join(", ", missingSecrets)}. Configure them through environment variables or a secret provider.");
     }
 
+    if (builder.Configuration["Admin:Password"]!.Trim().Length < AdminAuthLogic.MinPasswordLength)
+    {
+        throw new InvalidOperationException($"Admin:Password must be at least {AdminAuthLogic.MinPasswordLength} characters. Use a long passphrase or generate one with: openssl rand -base64 24");
+    }
+
     var mail = builder.Configuration.GetSection(MailOptions.Section).Get<MailOptions>() ?? new MailOptions();
     if (mail.IsMailgun && (string.IsNullOrWhiteSpace(mail.Mailgun.ApiKey) || string.IsNullOrWhiteSpace(mail.Mailgun.Domain)))
     {
@@ -37,13 +43,15 @@ if (!builder.Environment.IsDevelopment())
 
 builder.Services.AddDbContext<VoxaContext>(options => options.UseNpgsql(VoxaContextFactory.Configure(builder.Configuration["ConnectionString"])));
 builder.Services.AddVoxaLogic(builder.Configuration);
+var development = builder.Environment.IsDevelopment();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-                .AddCookie(static options =>
+                .AddCookie(options =>
                 {
                     options.Cookie.Name = "voxa_board";
                     options.Cookie.HttpOnly = true;
                     options.Cookie.SameSite = SameSiteMode.Strict;
-                    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                    // Development runs on plain http://localhost; everywhere else the cookie never travels without HTTPS.
+                    options.Cookie.SecurePolicy = development ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
                     options.ExpireTimeSpan = TimeSpan.FromHours(12);
                     options.SlidingExpiration = true;
                     // An API answers 401 and 403 instead of redirecting to a login page.

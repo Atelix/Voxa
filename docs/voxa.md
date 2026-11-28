@@ -31,7 +31,7 @@ sender and statute rules are settings in the app, so the same code runs for ever
 
 ## Secrecy and privacy
 
-- A code is 8 random characters (`XXXX-XXXX`, no look-alike characters). The database stores only its
+- A code is 12 random characters (`XXXX-XXXX-XXXX`, 60 bits, no look-alike characters). The database stores only its
   HMAC-SHA256 hash with the server's `Codes:Pepper`; the readable code exists only in memory while its mail is sent.
 - Nothing links a code to a voter: voters are mailed in random order, and the voter record only notes that a code
   was sent.
@@ -46,8 +46,13 @@ sender and statute rules are settings in the app, so the same code runs for ever
   item is closed.
 - The code travels in the request body and in the URL fragment of the mail link (`#code=...`), which browsers never
   send to a server, so it does not end up in access logs.
-- Wrong codes are rate limited: 5 per device and 60 per network address per 10 minutes (a whole hall can share one
-  address). The board login allows 5 wrong passwords per address per 10 minutes.
+- Wrong codes are rate limited: 60 per network address per 10 minutes (a whole hall can share one address). An IPv6
+  client counts as its /64, and its /48 allows twice as many, so moving around its own network does not help. An
+  attempt counts before the code is looked up, so parallel requests get no extra tries. With 500 codes out, even a
+  million guesses an hour for two weeks finds a code with a chance of about one in a million.
+- The board login allows 5 wrong passwords per address and 100 from all addresses together per 10 minutes; the
+  password must be at least 16 characters. Paper codes are only made for members without an email address who have
+  no code yet, so there is never more than one code per member.
 - Archiving deletes the codes and the voter list. **Alles wissen** deletes everything except the settings.
 - Mailgun keeps its own logs of sent mails (recipient, subject, delivery) for its retention period; open and click
   tracking is switched off. Mailgun can also keep the message itself, including the code, for a few days, so it
@@ -72,9 +77,9 @@ Set these as environment variables (in `.env.api` next to `docker-compose-produc
 
 The sender address in the club settings must belong to the Mailgun domain.
 
-The API reads the client address from Cloudflare's `CF-Connecting-IP` header for rate limiting, so the server must
-accept HTTP traffic only from Cloudflare (the standard setup in [deployment.md](deployment.md)); otherwise a client
-could send its own header.
+For rate limiting the API takes the client address that Traefik writes into `X-Forwarded-For`. Traefik trusts no
+forwarded headers from clients, so nobody can choose their own address. Headers a client can set itself, such as a
+device id, are not used.
 
 ## Trial mode
 

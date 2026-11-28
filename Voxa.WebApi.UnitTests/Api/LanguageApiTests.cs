@@ -15,7 +15,6 @@ public sealed class LanguageApiTests(TestApi api) : IClassFixture<TestApi>
     public async Task ErrorsFollowTheRequestedLanguage(string acceptLanguage, string detail, string title)
     {
         using var client = api.CreateClient();
-        client.DefaultRequestHeaders.Add("X-Voxa-Device", Guid.NewGuid().ToString());
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(acceptLanguage);
 
         using var response = await client.PostAsJsonAsync(new Uri("/api/admin/session", UriKind.Relative), new SignInRequest { Password = "fout" });

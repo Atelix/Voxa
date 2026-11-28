@@ -155,7 +155,9 @@
 							v-model.number="paperCount"
 							type="number"
 							min="1"
-							max="500"
+							:max="paperAvailable"
+							:hint="$t('board.voters.paperAvailable', { n: paperAvailable })"
+							persistent-hint
 							:label="$t('board.voters.paperCount')" />
 					</template>
 					<template v-else>
@@ -176,7 +178,7 @@
 						<v-btn
 							color="primary"
 							variant="flat"
-							:disabled="paperCount < 1"
+							:disabled="paperCount < 1 || paperCount > paperAvailable"
 							:loading="busy === 'paper'"
 							@click="createPaper"
 							>{{ $t("board.voters.paperCreate") }}</v-btn
@@ -209,6 +211,8 @@ const { t } = useI18n()
 const loader = useLoader(async () => (await api.admin.adminMeetingsVotersList(props.meeting.id)).data)
 const list = computed(() => loader.data.value)
 const pending = computed(() => list.value?.voters.filter((v) => !v.codeSent && v.email).length ?? 0)
+/** One code per member: slips only for members without an email address who have no code yet. */
+const paperAvailable = computed(() => list.value?.voters.filter((v) => !v.codeSent && !v.email).length ?? 0)
 const busy = ref<string | null>(null)
 const fileInput = ref<HTMLInputElement>()
 const importResult = ref<VoterImportResultModel | null>(null)
@@ -225,7 +229,7 @@ const origin = window.location.host
 
 onMounted(async () => {
 	await loader.load()
-	paperCount.value = Math.max(1, list.value?.voters.filter((v) => !v.codeSent && !v.email).length ?? 1)
+	paperCount.value = Math.max(1, paperAvailable.value)
 })
 
 async function act<T>(name: string, action: () => Promise<T>, done?: string): Promise<T | undefined> {

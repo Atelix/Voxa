@@ -1,7 +1,6 @@
 import { ApiError, normalizeApiError } from "@/logic/ApiError"
 import { currentLocale } from "@/plugins/i18n"
 import { recordApiVersion } from "@/services/appVersion"
-import { deviceId } from "@/services/deviceId"
 
 const TIMEOUT_MS = 20_000
 const MAX_READ_RETRIES = 2
@@ -10,13 +9,12 @@ const RETRYABLE_STATUSES = [502, 503, 504]
 /**
  * fetch for the generated client: enforces a timeout, retries idempotent reads on transient failures, records the
  * API version header, and throws every failure as an ApiError. The board's sign-in is a cookie, so requests include
- * credentials; the device id lets the API limit wrong codes per phone instead of per hall.
+ * credentials.
  */
 export const apiFetch: typeof fetch = async (input, init = {}) => {
 	const method = (init.method ?? "GET").toUpperCase()
 	const canRetry = method === "GET" || method === "HEAD"
 	const headers = new Headers(init.headers)
-	headers.set("X-Voxa-Device", deviceId())
 	// The API writes its messages in the language the app shows.
 	headers.set("Accept-Language", currentLocale())
 	init = { ...init, headers, credentials: "include" }

@@ -59,8 +59,9 @@
 	/* The big code field on the start page. */
 	.voxa-code input {
 		font-family: var(--voxa-heading-font, "Montserrat"), system-ui, sans-serif;
-		font-size: 1.5rem;
-		letter-spacing: 0.18em;
+		/* Fits XXXX-XXXX-XXXX on a narrow phone. */
+		font-size: clamp(1.05rem, 5.2vw, 1.5rem);
+		letter-spacing: 0.12em;
 		text-transform: uppercase;
 	}
 
