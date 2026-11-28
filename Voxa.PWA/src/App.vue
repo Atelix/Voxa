@@ -45,6 +45,9 @@ watchEffect(() => {
 	const root = document.documentElement.style
 	root.setProperty("--voxa-heading-font", `"${brand.headingFont}"`)
 	root.setProperty("--voxa-body-font", `"${brand.bodyFont}"`)
+	// Vuetify's type scale (text-body-medium, text-title-large, text-headline-small) reads these.
+	root.setProperty("--v-font-body", `"${brand.bodyFont}", system-ui, sans-serif`)
+	root.setProperty("--v-font-heading", `"${brand.headingFont}", system-ui, sans-serif`)
 	document.title = brand.clubName === "Voxa" ? "Voxa" : `${brand.clubName} · Voxa`
 })
 
