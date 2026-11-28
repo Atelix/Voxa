@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using Voxa.Abstractions;
 using Voxa.Abstractions.Models;
@@ -69,8 +68,7 @@ public sealed class MigrationTests(PostgresFixture database)
         var attempts = plain.Concat(plain).Select(async code =>
         {
             await using var context = database.CreateContext();
-            using var cache = new MemoryCache(new MemoryCacheOptions());
-            var logic = new BallotLogic(context, codes, new AttemptLimiter(cache, TimeProvider.System), new Client(code), TimeProvider.System);
+            var logic = new BallotLogic(context, codes, new AttemptLimiter(TimeProvider.System), new Client(), TimeProvider.System);
             try
             {
                 await logic.VoteAsync(new VoteRequest { Code = code, ItemId = itemId, OptionIds = [optionId] }, CancellationToken.None);
@@ -90,10 +88,10 @@ public sealed class MigrationTests(PostgresFixture database)
         Assert.Equal(plain.Count, await check.CodeUses.CountAsync(u => u.AgendaItemId == itemId));
     }
 
-    private sealed class Client(string device) : IClientIdentity
+    private sealed class Client : IClientIdentity
     {
         public string Address => "192.0.2.10";
 
-        public string Device => "device:" + device;
+        public string Network => "192.0.2.10";
     }
 }
