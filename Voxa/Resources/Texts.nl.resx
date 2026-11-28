@@ -126,6 +126,9 @@
   <data name="Error.PaperOptions" xml:space="preserve">
     <value>Papieren stemmen tel je alleen bij de mogelijkheden van dit stempunt.</value>
   </data>
+  <data name="Error.PaperTooMany" xml:space="preserve">
+    <value>Er kunnen nog maar {0} papieren codes gemaakt worden: één per stemgerechtigde zonder e-mailadres die nog geen code heeft.</value>
+  </data>
   <data name="Error.PaperTotals" xml:space="preserve">
     <value>De aantallen passen niet bij het aantal stembiljetten.</value>
   </data>

@@ -17,10 +17,11 @@ public sealed class RulesTests
         var service = new CodeService(Options.Create(new CodeOptions { Pepper = "p" }));
         var code = service.Generate();
 
-        Assert.Matches("^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$", code);
+        Assert.Matches("^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$", code);
         Assert.Equal(code.Replace("-", string.Empty, StringComparison.Ordinal), service.Normalize(" " + code.ToLowerInvariant() + " "));
-        Assert.Null(service.Normalize("K7Q2-M9X0"));
-        Assert.Null(service.Normalize("K7Q2"));
+        Assert.Null(service.Normalize("K7Q2-M9XD-A2B0"));
+        Assert.Null(service.Normalize("K7Q2-M9XD"));
+        Assert.Null(service.Normalize("K7Q2-M9XD-A2B3C"));
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Voxa.Abstractions.Models;
+using Voxa.Logic;
 
 namespace Voxa.WebApi.UnitTests.Api;
 
@@ -59,16 +60,43 @@ public sealed class ApiTests(TestApi api) : IClassFixture<TestApi>
     public async Task AnUnknownCodeIsNotFoundAndTooManyAreRateLimited()
     {
         using var client = api.CreateClient();
-        client.DefaultRequestHeaders.Add("X-Voxa-Device", Guid.NewGuid().ToString());
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < BallotLogic.AddressFailures; i++)
         {
-            using var unknown = await client.PostAsJsonAsync(new Uri("/api/ballot/session", UriKind.Relative), new BallotCodeRequest { Code = "AAAA-AAAA" });
+            using var unknown = await client.PostAsJsonAsync(new Uri("/api/ballot/session", UriKind.Relative), new BallotCodeRequest { Code = "AAAA-AAAA-AAAA" });
             Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
         }
 
-        using var limited = await client.PostAsJsonAsync(new Uri("/api/ballot/session", UriKind.Relative), new BallotCodeRequest { Code = "AAAA-AAAA" });
+        using var limited = await client.PostAsJsonAsync(new Uri("/api/ballot/session", UriKind.Relative), new BallotCodeRequest { Code = "AAAA-AAAA-AAAA" });
 
         Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
         Assert.True(limited.Headers.RetryAfter is not null);
+    }
+
+    [Fact]
+    public async Task TheRateLimitFollowsTheClientBehindTraefikAndCloudflare()
+    {
+        // Traefik (Docker network) forwards for a Cloudflare edge, which forwards for the client. A value the client put
+        // in front of the chain itself, or in CF-Connecting-IP, does not change who it is.
+        async Task<HttpStatusCode> TryAsync(string forwardedFor)
+        {
+            using var client = api.CreateClient();
+            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/ballot/session", UriKind.Relative))
+            {
+                Content = JsonContent.Create(new BallotCodeRequest { Code = "AAAA-AAAA-AAAA" }),
+            };
+            request.Headers.Add(TestApi.ClientAddressHeader, "172.18.0.5");
+            request.Headers.Add("X-Forwarded-For", forwardedFor);
+            request.Headers.Add("CF-Connecting-IP", Guid.NewGuid().ToString("N")[..8]);
+            using var response = await client.SendAsync(request);
+            return response.StatusCode;
+        }
+
+        for (var i = 0; i < BallotLogic.AddressFailures; i++)
+        {
+            Assert.Equal(HttpStatusCode.NotFound, await TryAsync($"192.0.2.{i}, 203.0.113.9, 162.158.{i}.1"));
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, await TryAsync("203.0.113.9, 172.64.0.1"));
+        Assert.Equal(HttpStatusCode.NotFound, await TryAsync("203.0.113.10, 172.64.0.1"));
     }
 }

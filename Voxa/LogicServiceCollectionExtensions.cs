@@ -14,7 +14,6 @@ public static class LogicServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddSingleton(TimeProvider.System);
-        services.AddMemoryCache();
         services.AddHttpContextAccessor();
 
         services.Configure<CodeOptions>(configuration.GetSection(CodeOptions.Section));

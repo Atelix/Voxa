@@ -126,6 +126,9 @@
   <data name="Error.PaperOptions" xml:space="preserve">
     <value>Paper votes can only be counted for the options of this item.</value>
   </data>
+  <data name="Error.PaperTooMany" xml:space="preserve">
+    <value>Only {0} more paper codes can be made: one per voter without an email address who has no code yet.</value>
+  </data>
   <data name="Error.PaperTotals" xml:space="preserve">
     <value>The counts do not fit the number of ballots.</value>
   </data>

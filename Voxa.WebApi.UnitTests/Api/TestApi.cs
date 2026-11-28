@@ -1,3 +1,5 @@
+using System.Net;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +15,12 @@ public sealed class TestApi : WebApplicationFactory<Program>
     public const string Password = "test-board-password";
     public const string ImportKey = "test-import-key-0123456789abcdef0123456789";
 
+    /// <summary>
+    /// A test sets the client's network address with this header, as the forwarded-headers middleware does behind the
+    /// proxy. It exists only in this test host; the API itself never reads a client-chosen address.
+    /// </summary>
+    public const string ClientAddressHeader = "X-Test-Client-Address";
+
     private readonly string _database = Guid.NewGuid().ToString();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -24,10 +32,28 @@ public sealed class TestApi : WebApplicationFactory<Program>
         builder.UseSetting("Import:ApiKey", ImportKey);
         builder.ConfigureServices(services =>
         {
+            services.AddTransient<IStartupFilter, ClientAddressFilter>();
             // Drop the Npgsql registration from Program.cs, or EF sees two database providers.
             services.RemoveAll<DbContextOptions<VoxaContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<VoxaContext>>();
             services.AddDbContext<VoxaContext>(options => options.UseInMemoryDatabase(_database));
         });
+    }
+
+    private sealed class ClientAddressFilter : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            _ = app.Use(static (context, nextMiddleware) =>
+            {
+                if (IPAddress.TryParse(context.Request.Headers[ClientAddressHeader].ToString(), out var address))
+                {
+                    context.Connection.RemoteIpAddress = address;
+                }
+
+                return nextMiddleware(context);
+            });
+            next(app);
+        };
     }
 }

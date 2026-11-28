@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Voxa.Abstractions;
 using Voxa.Abstractions.Models;
+using Voxa.Logic;
 using Voxa.Persistence.Entity;
 
 namespace Voxa.WebApi.UnitTests.Logic;
@@ -183,24 +184,83 @@ public sealed class VotingFlowTests : IDisposable
     }
 
     [Fact]
-    public async Task FiveWrongCodesBlockTheDeviceForTenMinutes()
+    public async Task TooManyWrongCodesBlockTheAddressForTenMinutes()
     {
         await ReadyMeetingAsync();
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < BallotLogic.AddressFailures; i++)
         {
-            await Assert.ThrowsAsync<ObjectNotFoundException>(() => _services.Ballot.SessionAsync(new BallotCodeRequest { Code = "AAAA-AAAA" }, CancellationToken.None));
+            await Assert.ThrowsAsync<ObjectNotFoundException>(() => _services.Ballot.SessionAsync(new BallotCodeRequest { Code = "AAAA-AAAA-AAAA" }, CancellationToken.None));
         }
 
         var good = new BallotCodeRequest { Code = _services.MailedCodes()[0] };
         await Assert.ThrowsAsync<DomainRateLimitedException>(() => _services.Ballot.SessionAsync(good, CancellationToken.None));
 
-        // Another phone in the same hall is not blocked by this one.
-        _services.Client.Device = "device:other";
+        // Another address is not blocked by this one.
+        _services.Client.Address = _services.Client.Network = "192.0.2.2";
         _ = await _services.Ballot.SessionAsync(good, CancellationToken.None);
 
-        _services.Client.Device = "device:test";
+        _services.Client.Address = _services.Client.Network = "192.0.2.1";
         _services.Time.Advance(TimeSpan.FromMinutes(10));
         _ = await _services.Ballot.SessionAsync(good, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task AGoodCodeDoesNotCountAsAFailure()
+    {
+        await ReadyMeetingAsync();
+        var good = new BallotCodeRequest { Code = _services.MailedCodes()[0] };
+        for (var i = 0; i < BallotLogic.AddressFailures * 2; i++)
+        {
+            _ = await _services.Ballot.SessionAsync(good, CancellationToken.None);
+        }
+
+        await Assert.ThrowsAsync<ObjectNotFoundException>(() => _services.Ballot.SessionAsync(new BallotCodeRequest { Code = "AAAA-AAAA-AAAA" }, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AnIpv6ClientCannotEscapeTheLimitByMovingAroundItsNetwork()
+    {
+        await ReadyMeetingAsync();
+        var failures = 0;
+        // 120 networks of /64 inside one /48: each stays under its own limit, but the /48 counts them together.
+        for (var subnet = 0; subnet < 120; subnet++)
+        {
+            _services.Client.Address = $"2001:db8:1:{subnet:x}::/64";
+            _services.Client.Network = "2001:db8:1::/48";
+            for (var i = 0; i < 2; i++)
+            {
+                try
+                {
+                    _ = await _services.Ballot.SessionAsync(new BallotCodeRequest { Code = "AAAA-AAAA-AAAA" }, CancellationToken.None);
+                }
+                catch (ObjectNotFoundException)
+                {
+                    failures++;
+                }
+                catch (DomainRateLimitedException)
+                {
+                }
+            }
+        }
+
+        Assert.Equal(BallotLogic.AddressFailures * 2, failures);
+    }
+
+    [Fact]
+    public async Task PaperCodesAreOnlyMadeForMembersWithoutACode()
+    {
+        var (meeting, _, _) = await ReadyMeetingAsync();
+        _ = await _services.Voters.AddAsync(meeting.Id, new VoterRequest { Name = "Zonder Mail Een" }, CancellationToken.None);
+        _ = await _services.Voters.AddAsync(meeting.Id, new VoterRequest { Name = "Zonder Mail Twee" }, CancellationToken.None);
+
+        await Assert.ThrowsAsync<DomainValidationException>(() => _services.Voters.CreatePaperCodesAsync(meeting.Id, new PaperCodesRequest { Count = 3 }, CancellationToken.None));
+        var paper = await _services.Voters.CreatePaperCodesAsync(meeting.Id, new PaperCodesRequest { Count = 2 }, CancellationToken.None);
+        await Assert.ThrowsAsync<DomainValidationException>(() => _services.Voters.CreatePaperCodesAsync(meeting.Id, new PaperCodesRequest { Count = 1 }, CancellationToken.None));
+
+        Assert.Equal(2, paper.Codes.Count);
+        // Four mailed codes and two slips: one code per member, never more.
+        Assert.Equal(6, await _services.Context.VotingCodes.CountAsync());
+        Assert.Equal(await _services.Context.Voters.CountAsync(), await _services.Context.VotingCodes.CountAsync());
     }
 
     [Fact]

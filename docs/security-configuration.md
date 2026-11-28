@@ -10,7 +10,8 @@ Secrets never go in `appsettings*.json` or the repository.
 | `ConnectionString` | Outside Development | PostgreSQL connection string. Development falls back to the local database in `VoxaContextFactory`. |
 | `APP_VERSION` | Set by the image | The release, reported by `/api/health` and the `X-App-Version` header. |
 | `Cors__AllowedOrigins__<n>` | No | Origins that may call the API from a browser. Production sets the app's own host; add PR preview hosts here. Development allows every origin. |
-| `ForwardedHeaders__KnownNetworks__<n>` | No | Extra proxy networks whose `X-Forwarded-*` headers are trusted, next to Docker's private ranges. |
+| `ForwardedHeaders__KnownNetworks__<n>` | No | Proxy networks whose `X-Forwarded-*` headers are trusted, next to Docker's private ranges. `appsettings.json` lists Cloudflare's; the API follows at most two trusted hops (Traefik, then Cloudflare) back to the client. |
+| `Admin__Password` | Outside Development | The board's shared password. At least 16 characters; start-up fails on a shorter one. |
 | `Import__ApiKey` | No | Bearer key for the member import API ([import-api.md](import-api.md)). At least 32 characters; start-up fails on a shorter one. |
 
 `Program.cs` refuses to start outside Development when a required secret is missing. Add every new secret to that
@@ -45,8 +46,8 @@ In development, keep secrets out of the repository with user secrets:
 
 - **Authentication and authorization.** Add it before the first endpoint that is not public, and deny by default
   (`[Authorize]` as a global filter, `[AllowAnonymous]` only where intended). Keep permission checks in logic.
-- **Rate limiting** on sign-in and other endpoints that can be abused (`AddRateLimiter`). Behind Cloudflare, rate
-  limits per client need the client address: add Cloudflare's ranges to `ForwardedHeaders__KnownNetworks` and to
-  Traefik's `forwardedHeaders.trustedIPs`.
+- **Rate limiting** on other endpoints that can be abused. Voxa's own limits (codes, board sign-in, import key) use
+  `AttemptLimiter` with the client address from `X-Forwarded-For` (Cloudflare's ranges are in `appsettings.json` and
+  Traefik's `forwardedHeaders.trustedIPs`; update both together).
 - **Backups** of the database volume, tested by restoring them.
 - **Error reporting** for the API and the PWA.

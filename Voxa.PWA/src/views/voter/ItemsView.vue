@@ -77,11 +77,11 @@
 						id="voxa-extra-code"
 						v-model="extra"
 						class="voxa-code"
-						placeholder="XXXX-XXXX"
+						placeholder="XXXX-XXXX-XXXX"
 						autocomplete="one-time-code"
 						autocapitalize="characters"
 						spellcheck="false"
-						maxlength="9"
+						maxlength="14"
 						:error-messages="addError ? [addError] : []"
 						@update:model-value="onExtraInput" />
 					<div class="d-flex ga-2">

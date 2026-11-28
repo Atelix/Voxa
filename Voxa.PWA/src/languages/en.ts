@@ -312,7 +312,9 @@ export default {
 			sendNow: "Send now",
 			paper: "Paper codes",
 			paperTitle: "Create paper codes",
-			paperText: "For members without email or without a phone. Each code is on its own slip.",
+			paperText:
+				"For members without an email address. Each code is on its own slip. There is one code per member, so no more codes than members without email who have no code yet.",
+			paperAvailable: "{n} left to create",
 			paperCount: "Number of codes",
 			paperOnce: "Print the codes now. They are not stored and cannot be shown again.",
 			paperCreate: "Create codes",

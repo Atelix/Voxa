@@ -316,7 +316,9 @@ export default {
 			sendNow: "Nu versturen",
 			paper: "Papieren codes",
 			paperTitle: "Papieren codes maken",
-			paperText: "Voor leden zonder e-mail of zonder telefoon. Elke code staat op een eigen briefje.",
+			paperText:
+				"Voor leden zonder e-mailadres. Elke code staat op een eigen briefje. Er is één code per lid, dus niet meer codes dan leden zonder e-mail die nog geen code hebben.",
+			paperAvailable: "Nog {n} te maken",
 			paperCount: "Aantal codes",
 			paperOnce: "Druk de codes nu af. Ze worden niet bewaard en zijn later niet meer te zien.",
 			paperCreate: "Codes maken",

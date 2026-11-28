@@ -15,10 +15,10 @@ namespace Voxa.Logic;
 /// </summary>
 public sealed class BallotLogic(VoxaContext context, ICodeService codes, IAttemptLimiter limiter, IClientIdentity client, TimeProvider time) : IBallotLogic
 {
-    /// <summary>Wrong codes from one device (browser) before it waits ten minutes.</summary>
-    public const int DeviceFailures = 5;
-
-    /// <summary>Wrong codes from one network address. Looser, because a whole hall can share one address.</summary>
+    /// <summary>
+    /// Wrong codes from one network address (an IPv6 /64) before it waits ten minutes. Loose, because a whole hall can
+    /// share one address; the code length (<see cref="CodeService.Length"/>) is what makes guessing hopeless.
+    /// </summary>
     public const int AddressFailures = 60;
 
     /// <summary>Tries when many votes arrive at once and the same counters change underneath.</summary>
@@ -193,8 +193,7 @@ public sealed class BallotLogic(VoxaContext context, ICodeService codes, IAttemp
 
     private async Task<VotingCode> FindCodeAsync(string? input, CancellationToken cancellationToken)
     {
-        var keys = new[] { new AttemptKey("code-device:" + client.Device, DeviceFailures), new AttemptKey("code-address:" + client.Address, AddressFailures) };
-        limiter.EnsureAllowed(keys);
+        var attempt = limiter.Reserve(AttemptKeys.For(client, "code", AddressFailures));
         var normalized = codes.Normalize(input);
         var hash = normalized is null ? null : codes.Hash(normalized);
         var code = hash is null
@@ -206,10 +205,10 @@ public sealed class BallotLogic(VoxaContext context, ICodeService codes, IAttemp
                            .FirstOrDefaultAsync(c => c.Hash == hash, cancellationToken);
         if (code is null || code.Meeting.Status == MeetingStatus.Archived)
         {
-            limiter.RecordFailure(keys);
             throw new ObjectNotFoundException(Texts.Get("Error.CodeUnknown"));
         }
 
+        limiter.Release(attempt);
         return code;
     }
 }

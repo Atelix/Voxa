@@ -15,7 +15,7 @@ public sealed class ImportApiTests(TestApi api) : IClassFixture<TestApi>
     public async Task WithoutTheKeyTheImportApiIsRefused()
     {
         using var client = api.CreateClient();
-        client.DefaultRequestHeaders.Add("CF-Connecting-IP", "198.51.100.1");
+        client.DefaultRequestHeaders.Add(TestApi.ClientAddressHeader, "198.51.100.1");
         using var none = await client.GetAsync(s_meetings);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "wrong-key");
         using var wrong = await client.GetAsync(s_meetings);
@@ -28,11 +28,14 @@ public sealed class ImportApiTests(TestApi api) : IClassFixture<TestApi>
     public async Task TooManyWrongKeysAreRateLimited()
     {
         using var client = api.CreateClient();
-        client.DefaultRequestHeaders.Add("CF-Connecting-IP", "198.51.100.2");
+        client.DefaultRequestHeaders.Add(TestApi.ClientAddressHeader, "198.51.100.2");
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "wrong-key");
         for (var i = 0; i < 10; i++)
         {
-            using var wrong = await client.GetAsync(s_meetings);
+            // A header the client chooses itself does not make it a new client.
+            using var request = new HttpRequestMessage(HttpMethod.Get, s_meetings);
+            request.Headers.Add("CF-Connecting-IP", $"192.0.2.{i}");
+            using var wrong = await client.SendAsync(request);
             Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
         }
 
