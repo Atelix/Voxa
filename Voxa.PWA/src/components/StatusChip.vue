@@ -25,29 +25,3 @@ const look = computed(() => {
 	}
 })
 </script>
-
-<style>
-@layer app {
-	/* The pulsing dot that marks something open right now, in the club's accent colour. */
-	.voxa-live-dot {
-		display: inline-block;
-		width: 8px;
-		height: 8px;
-		margin-inline-end: 6px;
-		border-radius: 50%;
-		background: rgb(var(--v-theme-accent));
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.voxa-live-dot {
-			animation: voxa-pulse 1.6s ease-in-out infinite;
-		}
-	}
-
-	@keyframes voxa-pulse {
-		50% {
-			opacity: 0.35;
-		}
-	}
-}
-</style>

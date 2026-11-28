@@ -95,6 +95,31 @@
 		opacity: 0.55;
 	}
 
+	/* The pulsing dot that marks something open right now, in the club's accent colour (StatusChip, hall screen). */
+	.voxa-live-dot {
+		display: inline-block;
+		flex-shrink: 0;
+		width: 0.5em;
+		height: 0.5em;
+		min-width: 8px;
+		min-height: 8px;
+		margin-inline-end: 0.5em;
+		border-radius: 50%;
+		background: rgb(var(--v-theme-accent));
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.voxa-live-dot {
+			animation: voxa-pulse 1.6s ease-in-out infinite;
+		}
+	}
+
+	@keyframes voxa-pulse {
+		50% {
+			opacity: 0.35;
+		}
+	}
+
 	/* List titles that wrap instead of being cut off, for long agenda titles. */
 	.voxa-wrap .v-list-item-title {
 		white-space: normal;
