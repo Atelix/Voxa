@@ -11,7 +11,7 @@
 		<div class="d-flex flex-wrap align-center ga-2 mb-6">
 			<h1 class="voxa-heading text-primary" style="font-size: 1.8rem">{{ result.title }}</h1>
 			<v-spacer />
-			<v-btn variant="outlined" prepend-icon="mdi-printer-outline" class="voxa-no-print" @click="print">{{
+			<v-btn variant="tonal" color="primary" prepend-icon="mdi-printer-outline" class="voxa-no-print" @click="print">{{
 				$t("board.result.print")
 			}}</v-btn>
 			<v-btn

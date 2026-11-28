@@ -4,7 +4,8 @@
 		<v-spacer />
 		<v-btn
 			v-if="board.trialMode"
-			variant="outlined"
+			variant="tonal"
+			color="primary"
 			prepend-icon="mdi-flask-outline"
 			:loading="demo.pending.value"
 			@click="createDemo"
@@ -18,15 +19,13 @@
 	<v-alert v-else-if="loader.error.value" type="error" variant="tonal">{{ $t(loader.error.value.messageKey) }}</v-alert>
 	<template v-else>
 		<h2 class="voxa-heading mb-3" style="font-size: 1.1rem">{{ $t("board.meetings.upcoming") }}</h2>
-		<v-card v-if="!upcoming.length" variant="outlined" class="pa-6 text-center text-medium-emphasis mb-6">{{
+		<v-card v-if="!upcoming.length" class="pa-6 text-center text-medium-emphasis mb-6">{{
 			$t("board.meetings.none")
 		}}</v-card>
 		<v-card v-for="meeting in upcoming" :key="meeting.id" class="pa-5 mb-4">
 			<div class="d-flex flex-wrap align-center ga-2 mb-1">
 				<h3 class="voxa-heading text-primary" style="font-size: 1.3rem">{{ meeting.name }}</h3>
-				<v-chip size="small" :color="meeting.status === MeetingStatus.Ready ? 'success' : undefined">{{
-					$t(`board.status.${meeting.status}`)
-				}}</v-chip>
+				<status-chip :tone="meetingTone(meeting.status)">{{ $t(`board.status.${meeting.status}`) }}</status-chip>
 			</div>
 			<p class="text-body-medium text-medium-emphasis mb-3">
 				{{ formatDateTime(meeting.startsAt) }}<span v-if="meeting.location"> · {{ meeting.location }}</span>
@@ -43,7 +42,7 @@
 				}}</span>
 			</div>
 			<div class="d-flex flex-wrap ga-2">
-				<v-btn variant="outlined" :to="{ name: 'meeting', params: { id: meeting.id } }">{{
+				<v-btn variant="tonal" color="primary" :to="{ name: 'meeting', params: { id: meeting.id } }">{{
 					$t("board.meetings.edit")
 				}}</v-btn>
 				<v-btn
@@ -56,7 +55,7 @@
 		</v-card>
 
 		<h2 class="voxa-heading mt-8 mb-3" style="font-size: 1.1rem">{{ $t("board.meetings.archive") }}</h2>
-		<v-card variant="outlined">
+		<v-card>
 			<v-table>
 				<thead>
 					<tr>
@@ -96,6 +95,8 @@
 </template>
 
 <script setup lang="ts">
+import StatusChip from "@/components/StatusChip.vue"
+import { meetingTone } from "@/services/statusTone"
 import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"

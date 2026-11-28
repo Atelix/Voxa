@@ -6,7 +6,7 @@
 
 		<v-skeleton-loader v-if="!session" type="heading, paragraph, list-item@3" />
 
-		<v-card v-else-if="!item" variant="outlined" class="pa-6 text-center">{{ $t("vote.notFound") }}</v-card>
+		<v-card v-else-if="!item" class="pa-6 text-center">{{ $t("vote.notFound") }}</v-card>
 
 		<!-- Done: the vote was stored. -->
 		<v-card v-else-if="step === 'done'" class="pa-6 text-center">
@@ -16,10 +16,17 @@
 			<p class="text-body-medium text-medium-emphasis mb-2">{{ $t("vote.receivedSecret") }}</p>
 			<p v-if="counted > 1" class="text-body-medium mb-2">{{ $t("vote.receivedFor", { n: counted }) }}</p>
 			<p class="text-body-medium text-medium-emphasis mb-6">{{ $t("vote.receivedResult") }}</p>
-			<v-btn v-if="available.length" color="secondary" size="large" block class="mb-2" @click="again">{{
+			<v-btn v-if="available.length" color="primary" size="large" block class="mb-2" @click="again">{{
 				$t("vote.voteOthers", available.length)
 			}}</v-btn>
-			<v-btn color="primary" size="large" block :to="{ name: 'items' }">{{ $t("vote.backToItems") }}</v-btn>
+			<v-btn
+				color="primary"
+				:variant="available.length ? 'tonal' : 'flat'"
+				size="large"
+				block
+				:to="{ name: 'items' }"
+				>{{ $t("vote.backToItems") }}</v-btn
+			>
 		</v-card>
 
 		<!-- This code already voted here. -->
@@ -34,7 +41,7 @@
 			<v-btn color="primary" block :to="{ name: 'items' }">{{ $t("vote.backToItems") }}</v-btn>
 		</v-card>
 
-		<v-card v-else-if="item.status !== BallotItemStatus.Open" variant="outlined" class="pa-6">
+		<v-card v-else-if="item.status !== BallotItemStatus.Open" class="pa-6">
 			<h1 class="voxa-heading text-primary mb-2" style="font-size: 1.4rem">{{ item.title }}</h1>
 			<p>{{ item.status === BallotItemStatus.Closed ? $t("vote.closed") : $t("vote.notOpen") }}</p>
 		</v-card>
@@ -59,7 +66,7 @@
 				$t("vote.finalNotice")
 			}}</v-alert>
 			<v-alert v-if="action.error.value" type="error" variant="tonal" class="mb-4">{{ errorText }}</v-alert>
-			<v-btn color="secondary" size="x-large" block class="mb-2" :loading="action.pending.value" @click="send">{{
+			<v-btn color="primary" size="x-large" block class="mb-2" :loading="action.pending.value" @click="send">{{
 				$t("vote.send")
 			}}</v-btn>
 			<v-btn variant="text" block @click="step = 'choose'">{{ $t("vote.back") }}</v-btn>
@@ -149,7 +156,7 @@
 			</template>
 
 			<v-btn
-				color="secondary"
+				color="primary"
 				size="x-large"
 				block
 				class="mt-6"

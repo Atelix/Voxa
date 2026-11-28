@@ -9,7 +9,7 @@
 		}}</v-btn>
 		<div class="d-flex flex-wrap align-center ga-2 mb-6">
 			<h1 class="voxa-heading text-primary" style="font-size: 1.8rem">{{ meeting.name }}</h1>
-			<v-chip size="small">{{ $t(`board.status.${meeting.status}`) }}</v-chip>
+			<status-chip :tone="meetingTone(meeting.status)">{{ $t(`board.status.${meeting.status}`) }}</status-chip>
 			<v-spacer />
 			<v-btn
 				v-if="meeting.status === MeetingStatus.Ready"
@@ -52,7 +52,9 @@
 				<h2 class="voxa-heading" style="font-size: 1.1rem">3. {{ $t("board.item.section") }}</h2>
 				<v-spacer />
 				<template v-if="!archived">
-					<v-btn variant="outlined" prepend-icon="mdi-plus" @click="openItem(null)">{{ $t("board.item.add") }}</v-btn>
+					<v-btn variant="tonal" color="primary" prepend-icon="mdi-plus" @click="openItem(null)">{{
+						$t("board.item.add")
+					}}</v-btn>
 				</template>
 			</div>
 			<p v-if="!meeting.items.length" class="text-medium-emphasis">{{ $t("board.item.none") }}</p>
@@ -105,7 +107,7 @@
 
 		<voters-panel v-if="!archived" :meeting="meeting" @changed="loader.load()" />
 
-		<v-card v-if="!archived" variant="outlined" class="pa-5 mt-6">
+		<v-card v-if="!archived" class="pa-5 mt-6">
 			<h2 class="voxa-heading mb-2" style="font-size: 1.1rem">{{ $t("board.meeting.endSection") }}</h2>
 			<p class="text-body-medium mb-4">
 				{{ meeting.status === MeetingStatus.Ready ? $t("board.meeting.archiveText") : $t("board.meeting.deleteText") }}
@@ -113,13 +115,11 @@
 			<v-btn
 				v-if="meeting.status === MeetingStatus.Ready"
 				color="error"
-				variant="outlined"
+				variant="tonal"
 				@click="confirmArchive = true"
 				>{{ $t("board.meeting.archive") }}</v-btn
 			>
-			<v-btn v-else color="error" variant="outlined" @click="confirmDelete = true">{{
-				$t("board.meeting.delete")
-			}}</v-btn>
+			<v-btn v-else color="error" variant="tonal" @click="confirmDelete = true">{{ $t("board.meeting.delete") }}</v-btn>
 		</v-card>
 
 		<MeetingDialog v-model="meetingDialog" :meeting="meeting" @saved="onMeetingSaved" />
@@ -142,6 +142,8 @@
 </template>
 
 <script setup lang="ts">
+import StatusChip from "@/components/StatusChip.vue"
+import { meetingTone } from "@/services/statusTone"
 import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"

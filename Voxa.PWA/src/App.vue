@@ -15,7 +15,7 @@ import { computed, onMounted, watchEffect } from "vue"
 import { useTheme } from "vuetify"
 import { resolveLocale, setLocale } from "@/plugins/i18n"
 import { APP_VERSION, apiVersion, versionsDiffer } from "@/services/appVersion"
-import { onColor, tint } from "@/services/theme"
+import { brandColors } from "@/services/theme"
 import { useClubStore } from "@/store/ClubStore"
 import { usePreferencesStore } from "@/store/PreferencesStore"
 
@@ -34,25 +34,17 @@ watchEffect(() => {
 	setLocale(resolveLocale(preferences.language, navigator.languages, club.brand.language))
 })
 
-// The club's brand drives the theme: primary and secondary colours, fonts and the page title.
+// The club's brand drives the theme: the colours derived from its two brand colours, fonts and the page title.
 watchEffect(() => {
 	const brand = club.brand
+	const colors = brandColors(brand.primaryColor, brand.secondaryColor)
 	const light = theme.themes.value.light
-	if (light) {
-		light.colors.primary = brand.primaryColor
-		light.colors.secondary = brand.secondaryColor
-		light.colors["on-primary"] = onColor(brand.primaryColor)
-		light.colors["on-secondary"] = onColor(brand.secondaryColor)
-	}
+	if (light) Object.assign(light.colors, colors.light)
 	const dark = theme.themes.value.dark
-	if (dark) {
-		dark.colors.primary = brand.secondaryColor
-		dark.colors["on-primary"] = onColor(brand.secondaryColor)
-	}
+	if (dark) Object.assign(dark.colors, colors.dark)
 	const root = document.documentElement.style
 	root.setProperty("--voxa-heading-font", `"${brand.headingFont}"`)
 	root.setProperty("--voxa-body-font", `"${brand.bodyFont}"`)
-	root.setProperty("--voxa-tint", tint(brand.secondaryColor))
 	document.title = brand.clubName === "Voxa" ? "Voxa" : `${brand.clubName} · Voxa`
 })
 

@@ -3,7 +3,7 @@
 	<p class="text-body-medium text-medium-emphasis mb-6">{{ $t("board.outbox.lead") }}</p>
 	<v-skeleton-loader v-if="loader.loading.value && !loader.data.value" type="list-item-three-line@4" />
 	<v-alert v-else-if="loader.error.value" type="error" variant="tonal">{{ $t(loader.error.value.messageKey) }}</v-alert>
-	<v-card v-else-if="!mails.length" variant="outlined" class="pa-6 text-center text-medium-emphasis">{{
+	<v-card v-else-if="!mails.length" class="pa-6 text-center text-medium-emphasis">{{
 		$t("board.outbox.empty")
 	}}</v-card>
 	<v-expansion-panels v-else>

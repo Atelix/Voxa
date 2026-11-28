@@ -8,13 +8,19 @@
 			<h1 class="voxa-heading text-primary" style="font-size: 1.8rem">
 				{{ archived ? $t("board.live.resultsTitle") : $t("board.live.title") }}
 			</h1>
-			<v-chip v-if="!archived" color="secondary" variant="flat" size="small">{{
+			<status-chip v-if="!archived" :tone="live.advanceOpenNow ? 'active' : 'live'">{{
 				live.advanceOpenNow ? $t("board.live.advanceRunning") : $t("board.live.live")
-			}}</v-chip>
+			}}</status-chip>
 			<v-spacer />
-			<v-btn v-if="!archived" variant="outlined" prepend-icon="mdi-monitor" :href="hallUrl" target="_blank">{{
-				$t("board.live.openScreen")
-			}}</v-btn>
+			<v-btn
+				v-if="!archived"
+				variant="tonal"
+				color="primary"
+				prepend-icon="mdi-monitor"
+				:href="hallUrl"
+				target="_blank"
+				>{{ $t("board.live.openScreen") }}</v-btn
+			>
 		</div>
 		<p class="text-body-medium text-medium-emphasis mb-6">
 			{{ formatDateTime(live.meeting.startsAt)
@@ -47,12 +53,9 @@
 						<div class="d-flex flex-wrap align-center ga-2">
 							<span class="voxa-heading text-primary" style="width: 1.5rem">{{ item.position }}</span>
 							<span class="font-weight-bold flex-grow-1">{{ item.title }}</span>
-							<v-chip
-								size="small"
-								:color="item.state === AgendaItemState.Open ? 'secondary' : undefined"
-								:variant="item.state === AgendaItemState.Open ? 'flat' : 'tonal'">
+							<status-chip :tone="itemTone(item.state, live.advanceOpenNow && item.advanceVoting)">
 								{{ stateLabel(item) }}
-							</v-chip>
+							</status-chip>
 							<template v-if="!archived">
 								<v-btn
 									v-if="item.state === AgendaItemState.Open"
@@ -64,7 +67,8 @@
 								>
 								<v-btn
 									v-else-if="item.state === AgendaItemState.Pending"
-									variant="outlined"
+									variant="tonal"
+									color="primary"
 									size="small"
 									:loading="busy === item.id"
 									@click="toggle(item.id, true)"
@@ -83,7 +87,6 @@
 							<v-progress-linear
 								:model-value="turnout(item.ballots.total)"
 								color="primary"
-								bg-color="secondary"
 								height="6"
 								rounded
 								aria-hidden="true" />
@@ -108,6 +111,8 @@
 </template>
 
 <script setup lang="ts">
+import StatusChip from "@/components/StatusChip.vue"
+import { itemTone } from "@/services/statusTone"
 import { computed, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import QrCode from "@/components/QrCode.vue"

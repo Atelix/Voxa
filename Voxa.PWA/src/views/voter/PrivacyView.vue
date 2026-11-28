@@ -8,7 +8,7 @@
 		<div class="d-flex flex-column ga-4">
 			<div v-for="n in 5" :key="n" class="d-flex ga-4">
 				<span
-					class="voxa-heading bg-secondary rounded-circle d-flex align-center justify-center flex-shrink-0"
+					class="voxa-heading bg-primary-container rounded-circle d-flex align-center justify-center flex-shrink-0"
 					style="width: 36px; height: 36px"
 					>{{ n }}</span
 				>
