@@ -73,10 +73,10 @@ public sealed class ApiTests(TestApi api) : IClassFixture<TestApi>
     }
 
     [Fact]
-    public async Task TheRateLimitFollowsTheClientBehindTraefikAndCloudflare()
+    public async Task TheRateLimitFollowsTheClientThatTraefikReports()
     {
-        // Traefik (Docker network) forwards for a Cloudflare edge, which forwards for the client. A value the client put
-        // in front of the chain itself, or in CF-Connecting-IP, does not change who it is.
+        // Traefik (Docker network) appends the address it saw. Whatever the client put in front of it itself, or in
+        // CF-Connecting-IP, does not change who it is.
         async Task<HttpStatusCode> TryAsync(string forwardedFor)
         {
             using var client = api.CreateClient();
@@ -93,10 +93,10 @@ public sealed class ApiTests(TestApi api) : IClassFixture<TestApi>
 
         for (var i = 0; i < BallotLogic.AddressFailures; i++)
         {
-            Assert.Equal(HttpStatusCode.NotFound, await TryAsync($"192.0.2.{i}, 203.0.113.9, 162.158.{i}.1"));
+            Assert.Equal(HttpStatusCode.NotFound, await TryAsync($"192.0.2.{i}, 203.0.113.9"));
         }
 
-        Assert.Equal(HttpStatusCode.TooManyRequests, await TryAsync("203.0.113.9, 172.64.0.1"));
-        Assert.Equal(HttpStatusCode.NotFound, await TryAsync("203.0.113.10, 172.64.0.1"));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await TryAsync("203.0.113.9"));
+        Assert.Equal(HttpStatusCode.NotFound, await TryAsync("203.0.113.9, 203.0.113.10"));
     }
 }

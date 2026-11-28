@@ -77,11 +77,9 @@ Set these as environment variables (in `.env.api` next to `docker-compose-produc
 
 The sender address in the club settings must belong to the Mailgun domain.
 
-For rate limiting the API takes the client address from `X-Forwarded-For`, following it back through Traefik and one
-Cloudflare edge (Cloudflare's ranges are in `appsettings.json`, Traefik's in the compose file). Traefik drops that
-header from anyone but Cloudflare, so a client that reaches the server directly is counted by its own address and
-cannot choose another. Headers a client can set itself, such as `CF-Connecting-IP`, are not used. Still accept HTTP
-traffic only from Cloudflare where you can (the standard setup in [deployment.md](deployment.md)).
+For rate limiting the API takes the client address that Traefik writes into `X-Forwarded-For`. Traefik trusts no
+forwarded headers from clients, so nobody can choose their own address. Headers a client can set itself, such as a
+device id, are not used.
 
 ## Trial mode
 

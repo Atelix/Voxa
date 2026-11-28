@@ -1,0 +1,81 @@
+# Serves the built PWA (Voxa.PWA/Dockerfile). Traefik terminates HTTPS in front of it and sends /api to the API, so
+# everything that reaches this server is the app itself.
+# The image's entrypoint fills in ${API_ORIGIN} and ${APP_VERSION} when the container starts
+# (NGINX_ENVSUBST_FILTER in the Dockerfile); every other $name is an nginx variable.
+
+# Pages (including the single-page fallback) are revalidated on every load so a new release is picked up at once;
+# the other public files (icons, the manifest) may be kept for an hour.
+map $sent_http_content_type $voxa_cache_control {
+    ~^text/html "no-cache";
+    default     "public, max-age=3600";
+}
+
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    server_tokens off;
+    # Redirects keep the host and scheme the browser used, not this container's port.
+    absolute_redirect off;
+    charset utf-8;
+
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript text/javascript application/json application/manifest+json image/svg+xml;
+
+    # Only the hall screens may be shown inside other sites, such as a slide with PowerPoint's Web Viewer. They only
+    # show what the hall can see anyway and have nothing to click, so framing them cannot trick anyone into an action.
+    set $voxa_frame_ancestors "'self'";
+    set $voxa_frame_options "SAMEORIGIN";
+
+    # Vite puts the build output under /assets/ with a content hash in each file name, so those files never change.
+    # A missing file is a 404, never the app's page, which the browser would otherwise keep for a year.
+    location /assets/ {
+        include /etc/nginx/conf.d/snippets/app-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    # The service worker's own response decides the policy it runs under. It imports no scripts, so it may only load
+    # scripts from the app itself.
+    location = /service-worker.js {
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; object-src 'none'" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri =404;
+    }
+
+    # Traefik sends /api to the API before it reaches the app, so an API request that gets here has no endpoint. It
+    # answers 404 like the API does, instead of the app's page or a 200 the app would mistake for data.
+    location /api/ {
+        default_type application/problem+json;
+        add_header Cache-Control "no-store" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        return 404 '{"title":"Resource not found","status":404,"detail":"This address is not an API endpoint."}';
+    }
+
+    location /hall/ {
+        set $voxa_frame_ancestors "'self' https:";
+        set $voxa_frame_options "";
+        include /etc/nginx/conf.d/snippets/app-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        # break serves the page from this location, so the framing rule above applies to it.
+        rewrite ^ /index.html break;
+    }
+
+    location / {
+        include /etc/nginx/conf.d/snippets/app-headers.conf;
+        add_header Cache-Control $voxa_cache_control always;
+        # Every other path is a route of the single-page app.
+        try_files $uri @app;
+    }
+
+    location @app {
+        include /etc/nginx/conf.d/snippets/app-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        rewrite ^ /index.html break;
+    }
+}

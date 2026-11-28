@@ -5,8 +5,8 @@ the board opens and closes items and adds paper votes, and the hall screen shows
 club; branding, mail sender and statute rules are settings. Read [docs/voxa.md](docs/voxa.md) for the yearly
 workflow, the server settings, trial mode and how secrecy is guaranteed.
 
-Voxa is built on the Atelix template: an ASP.NET Core API on PostgreSQL, a Vue 3 + Vuetify PWA on Cloudflare
-Workers, CI/CD on GitHub Actions, and shared instructions and skills for Claude Code and Codex.
+Voxa is built on the Atelix template: an ASP.NET Core API on PostgreSQL, a Vue 3 + Vuetify PWA served from its
+own Docker image, CI/CD on GitHub Actions, and shared instructions and skills for Claude Code and Codex.
 
 ## What you get
 
@@ -14,8 +14,8 @@ Workers, CI/CD on GitHub Actions, and shared instructions and skills for Claude 
 | --- | --- |
 | `Voxa.WebApi`, `Voxa`, `Voxa.Abstractions`, `Voxa.Persistence` | .NET 10 API in layers (controllers → logic → EF Core), problem-details errors, health and version endpoints, Swagger, migrations on start-up, Dockerfile. Analyzers at `latest-All` with warnings as errors. |
 | `Voxa.WebApi.UnitTests`, `Voxa.WebApi.PostgresTests` | xUnit tests for logic and HTTP behaviour, plus real-PostgreSQL tests with Testcontainers. |
-| `Voxa.PWA` | Vue 3, Vuetify 4, Pinia, vue-router, vue-i18n (en/nl), generated API client, loading/error helpers, a Worker with CSP and cache headers, light and dark theme. |
-| `.github/` | CI with one required `CI result` check and path filters, PR previews of the Worker, release drafts, image publishing to ghcr.io, beta deploys on request, nightly production deploys, weekly SonarQube issues, Dependabot, CODEOWNERS, a branch ruleset, PR and issue templates. |
+| `Voxa.PWA` | Vue 3, Vuetify 4, Pinia, vue-router, vue-i18n (en/nl), generated API client, loading/error helpers, a Docker image (nginx) with CSP and cache headers, light and dark theme. |
+| `.github/` | CI with one required `CI result` check and path filters, release drafts, image publishing to ghcr.io, beta deploys on request, nightly production deploys, weekly SonarQube issues, Dependabot, CODEOWNERS, a branch ruleset, PR and issue templates. |
 | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.agents/` | Repository rules and the definition of done, 16 skills (planning, TDD, debugging, security review, .NET, Vue, EF Core, Material Design, browser testing, ...), Google's Modern Web Guidance plugin, and a session-start hook that installs the toolchain in Claude Code on the web. |
 | `docker-compose*.yml` | PostgreSQL for development; Traefik, the API, PostgreSQL and Watchtower for servers. |
 
@@ -60,7 +60,7 @@ After changing a controller or an API model, regenerate the client with
 - [docs/architecture.md](docs/architecture.md): the projects, how a request flows, adding a feature
 - [docs/languages.md](docs/languages.md): how the language is chosen, and adding a language
 - [docs/continuous-integration.md](docs/continuous-integration.md): CI jobs, `CI result`, repository settings
-- [docs/deployment.md](docs/deployment.md): beta and production, secrets, server and Cloudflare setup, rollbacks
+- [docs/deployment.md](docs/deployment.md): beta and production, secrets, server and Cloudflare setup, the PWA image, rollbacks
 - [docs/security-configuration.md](docs/security-configuration.md): settings, secrets and what is in place
 - [docs/ai-development.md](docs/ai-development.md): the agent instructions and skills
 - [docs/sonarqube.md](docs/sonarqube.md): optional weekly SonarQube Cloud analysis

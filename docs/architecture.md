@@ -1,13 +1,13 @@
 # Architecture
 
 ```
-Browser ──► Cloudflare ──► Worker (Voxa.PWA: static app + security headers)
-                │
-                └── /api/* ──► Traefik ──► Voxa.WebApi ──► PostgreSQL
+Browser ──► Cloudflare ──► Traefik ──► Voxa.PWA image (nginx: static app + security headers)
+                              │
+                              └── /api/* ──► Voxa.WebApi ──► PostgreSQL
 ```
 
-One host serves both halves. Cloudflare runs the PWA's Worker for every path except `/api/*`, which goes past the
-Worker to the server. There Traefik terminates HTTPS and hands `/api` to the API container. The app therefore calls
+One host serves both halves. Cloudflare proxies the host to the server, where Traefik terminates HTTPS, hands `/api`
+to the API container and every other path to the PWA container. The app therefore calls
 the API on its own origin, needs no CORS in production, and its Content-Security-Policy only allows `'self'`.
 
 ## Projects
@@ -20,7 +20,7 @@ the API on its own origin, needs no CORS in production, and its Content-Security
 | `Voxa.WebApi` | Controllers, start-up (`Program.cs`), exception handling, health, Swagger. | Voxa |
 | `Voxa.WebApi.UnitTests` | xUnit: logic on the EF in-memory provider, and the whole API hosted in memory. | WebApi |
 | `Voxa.WebApi.PostgresTests` | xUnit on a real PostgreSQL (Testcontainers): migrations, constraints. Not in the solution. | Voxa |
-| `Voxa.PWA` | Vue 3 + Vuetify app and its Cloudflare Worker. | the API, through `src/logic/api.ts` |
+| `Voxa.PWA` | Vue 3 + Vuetify app and its Docker image (nginx with the security headers, `docker/`). | the API, through `src/logic/api.ts` |
 
 ## How a request flows
 

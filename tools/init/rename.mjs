@@ -3,7 +3,7 @@
 //   node tools/init/rename.mjs --name MyProject [--owner @your-user-or-team]
 //
 // It replaces Starter/starter/STARTER in every tracked file and in file and folder names (projects, namespaces,
-// Worker names, image names, the database name), sets the CODEOWNERS owner, regenerates the agent skill adapters and
+// container and image names, the database name), sets the CODEOWNERS owner, regenerates the agent skill adapters and
 // re-sorts the C# usings with dotnet format (when the .NET SDK is installed).
 // Review the result with `git status` and `git diff`, then run the checks in AGENTS.md.
 import { execFileSync } from "node:child_process";
@@ -30,7 +30,7 @@ if (owner && !/^@[A-Za-z0-9-]+(\/[A-Za-z0-9-]+)?$/.test(owner)) {
     process.exit(1);
 }
 
-/** ClubPlanner → club-planner, for Worker, image and package names. */
+/** ClubPlanner → club-planner, for image and package names. */
 const kebab = name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 /** ClubPlanner → CLUB_PLANNER, for environment variables. */
 const upper = kebab.replace(/-/g, "_").toUpperCase();

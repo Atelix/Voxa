@@ -4,11 +4,11 @@ using Microsoft.AspNetCore.HttpOverrides;
 namespace Voxa.WebApi;
 
 /// <summary>
-/// The API runs behind a reverse proxy (Traefik in docker-compose-production.yml), which itself runs behind Cloudflare.
-/// Forwarded headers are trusted from the private ranges Docker networks use and from the networks listed in
-/// <c>ForwardedHeaders:KnownNetworks</c> (Cloudflare's, in appsettings.json). The address is followed back through at
-/// most two trusted hops (Traefik, then Cloudflare), so the connection's address is the real client: Traefik only keeps
-/// an X-Forwarded-For that comes from Cloudflare, so a client that reaches the server directly cannot choose its address.
+/// The API runs behind a reverse proxy (Traefik in docker-compose-production.yml). Only that proxy may tell the API the
+/// client's address and scheme, so forwarded headers are trusted from the private ranges Docker networks use and from
+/// any extra networks listed in <c>ForwardedHeaders:KnownNetworks</c>. Only the last hop counts (the address Traefik
+/// appended): Traefik trusts no X-Forwarded-For from outside, so a client cannot choose its own address, which the rate
+/// limits depend on.
 /// </summary>
 public static class ForwardedHeadersConfiguration
 {
@@ -20,7 +20,7 @@ public static class ForwardedHeadersConfiguration
         return services.Configure<ForwardedHeadersOptions>(options =>
         {
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-            options.ForwardLimit = 2;
+            options.ForwardLimit = 1;
             options.KnownIPNetworks.Clear();
             options.KnownProxies.Clear();
             foreach (var network in s_dockerNetworks.Concat(extra))

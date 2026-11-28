@@ -5,15 +5,20 @@ frontends:
   - location: Voxa.PWA
     test: true
 # Every Docker image that is tested and published.
-# The PWA has no image: it is served from a Cloudflare Worker.
 # context: the build context
 # file: the Dockerfile
 # image: the image name under ghcr.io/<owner>/<repository>/
-# Pull requests only build the images when a Dockerfile, a .dockerignore, a Compose file or this list changed.
+# test: optional script that CI runs with the built image's name, for example to check the headers it serves
+# Pull requests only build the images when a Dockerfile, a .dockerignore, a Compose file, the PWA's server config
+# (Voxa.PWA/docker/) or this list changed.
 docker:
   - image: api
     context: .
     file: ./Voxa.WebApi/Dockerfile
+  - image: pwa
+    context: ./Voxa.PWA
+    file: ./Voxa.PWA/Dockerfile
+    test: ./Voxa.PWA/docker/test-image.sh
 
 # The languages CodeQL analyses (.github/workflows/codeql.yml), as named in the GitHub CodeQL documentation.
 # false turns the analysis off; then also remove the code_scanning rule from .github/rulesets/protect-main.json,

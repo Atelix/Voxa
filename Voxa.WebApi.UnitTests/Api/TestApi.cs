@@ -32,7 +32,7 @@ public sealed class TestApi : WebApplicationFactory<Program>
         builder.UseSetting("Import:ApiKey", ImportKey);
         builder.ConfigureServices(services =>
         {
-            services.AddTransient<IStartupFilter, ClientAddressFilter>();
+            services.AddSingleton<IStartupFilter>(new ClientAddressFilter());
             // Drop the Npgsql registration from Program.cs, or EF sees two database providers.
             services.RemoveAll<DbContextOptions<VoxaContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<VoxaContext>>();
