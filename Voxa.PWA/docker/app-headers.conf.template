@@ -1,0 +1,15 @@
+# Content-Security-Policy and related headers for the app (included by default.conf). Script only runs from the app's
+# own files, so injected markup cannot load or run code, and the API is the only other host the app may talk to.
+# API_ORIGIN is empty when the app reaches the API on its own origin (production and beta), which 'self' covers.
+# Vuetify writes its theme into a style element at runtime. The fonts are bundled with the app. Images and files may
+# come from the API; uploads are previewed from blob: URLs.
+add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' ${API_ORIGIN} data: blob:; media-src 'self' ${API_ORIGIN} blob:; connect-src 'self' ${API_ORIGIN}; frame-src 'self' ${API_ORIGIN}; manifest-src 'self' ${API_ORIGIN}; worker-src 'self'; frame-ancestors $voxa_frame_ancestors; base-uri 'self'; form-action 'self'; object-src 'none'" always;
+# X-Frame-Options cannot name other sites; an empty value (the hall screens) sends no header.
+add_header X-Frame-Options $voxa_frame_options always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+# No camera, microphone, location, payment or USB APIs. Loosen this when a feature needs one of them.
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+# The deploy workflows check that the new release is served (docs/deployment.md).
+add_header X-App-Version "${APP_VERSION}" always;

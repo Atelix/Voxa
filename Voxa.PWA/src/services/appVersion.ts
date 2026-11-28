@@ -12,7 +12,7 @@ export function recordApiVersion(version: string | null): void {
 
 /**
  * True while app and API run different releases, for example during a deploy: the workflows update the API first and
- * the Worker after it. Development builds never warn.
+ * the PWA after it. Development builds never warn.
  */
 export function versionsDiffer(app: string, api: string | null): boolean {
 	if (!api || app === "development" || api === "development") return false

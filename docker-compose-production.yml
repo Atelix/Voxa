@@ -1,4 +1,4 @@
-# Production and beta server: Traefik (HTTPS), the API, PostgreSQL and Watchtower (deploys). See docs/deployment.md.
+# Production and beta server: Traefik (HTTPS), the PWA, the API, PostgreSQL and Watchtower (deploys). See docs/deployment.md.
 # Copy server.env.example to .env next to this file and fill it in.
 
 # Container logs (request logs with IP addresses) rotate by size, so old lines disappear instead of piling up
@@ -85,8 +85,7 @@ services:
             - db
         labels:
             - "traefik.enable=true"
-            # The app's host sends /api here; Cloudflare sends everything else on that host to the PWA's Worker
-            # (docs/deployment.md, "Routing").
+            # The app's host sends /api here and everything else to the PWA (docs/architecture.md).
             - "traefik.http.routers.api.rule=Host(`${APP_HOST}`) && PathPrefix(`/api`)"
             - "traefik.http.routers.api.entrypoints=web-secure"
             - "traefik.http.routers.api.priority=200"
@@ -106,6 +105,35 @@ services:
         networks:
             - proxy
             - database
+
+    pwa:
+        container_name: Voxa-PWA
+        # Follows the same tag as the API: the deploy workflows update the API first and the PWA right after it.
+        image: ghcr.io/${IMAGE_REPOSITORY}/pwa:${APP_VERSION:-latest}
+        restart: unless-stopped
+        logging: *logging
+        labels:
+            - "traefik.enable=true"
+            # Every path on the app's host that the API and Watchtower routers do not take.
+            - "traefik.http.routers.pwa.rule=Host(`${APP_HOST}`)"
+            - "traefik.http.routers.pwa.entrypoints=web-secure"
+            - "traefik.http.routers.pwa.priority=100"
+            - "traefik.http.routers.pwa.tls=true"
+            - "traefik.http.routers.pwa.tls.certresolver=le"
+            - "traefik.http.routers.pwa.service=pwa"
+            # The image runs nginx as a non-root user on 8080 and only serves files, so it gets no other network.
+            - "traefik.http.services.pwa.loadbalancer.server.port=8080"
+            - "com.centurylinklabs.watchtower.enable=true"
+        read_only: true
+        tmpfs:
+            # nginx writes its config (filled in at start-up), cache and pid file here.
+            - /etc/nginx/conf.d:uid=101,gid=101
+            - /var/cache/nginx:uid=101,gid=101
+            - /tmp:uid=101,gid=101
+        networks:
+            - proxy
+        security_opt:
+            - no-new-privileges:true
 
     db:
         container_name: Voxa-DB
@@ -127,9 +155,10 @@ services:
         networks:
             - database
 
-    # Maintained fork of containrrr/watchtower. The deploy workflows call its HTTP API to update the API
-    # container right after publishing an image; Watchtower never checks for new images on its own.
-    # Watchtower only updates containers labelled com.centurylinklabs.watchtower.enable=true (the API).
+    # Maintained fork of containrrr/watchtower. The deploy workflows call its HTTP API to update the API and PWA
+    # containers after publishing the images; Watchtower never checks for new images on its own.
+    # Watchtower only updates containers labelled com.centurylinklabs.watchtower.enable=true (the API and the PWA), and
+    # the deploy workflows name the container to update (?container=Voxa-API, then ?container=Voxa-PWA).
     # It publishes no ports and joins only the proxy network, so Traefik can route the token-protected update endpoint.
     # A public image on ghcr.io is pulled anonymously. For a private one, run `docker login ghcr.io` on the server with a
     # read:packages token and uncomment the config.json volume below, so Watchtower can pull it too.

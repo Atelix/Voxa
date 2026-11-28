@@ -5,8 +5,8 @@ import globals from "globals"
 import typescriptEslint from "typescript-eslint"
 
 export default typescriptEslint.config(
-	// The generated API client is replaced on every regeneration (see AGENTS.md); the Worker has its own runtime.
-	{ ignores: ["*.d.ts", "**/coverage", "**/dist", "src/logic/api.ts", "src/worker.ts"] },
+	// The generated API client is replaced on every regeneration (see AGENTS.md).
+	{ ignores: ["*.d.ts", "**/coverage", "**/dist", "src/logic/api.ts"] },
 	{
 		extends: [
 			eslint.configs.recommended,

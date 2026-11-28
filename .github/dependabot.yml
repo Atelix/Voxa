@@ -52,6 +52,21 @@ updates:
       - dependency-name: "dotnet/*"
         update-types: ["version-update:semver-major"]
 
+  # The base images of the PWA's Dockerfile (Node builds the app, nginx serves it).
+  - package-ecosystem: "docker"
+    directory: "/Voxa.PWA"
+    target-branch: "main"
+    labels: ["dependencies"]
+    schedule:
+      interval: "monthly"
+    groups:
+      monthly-version-updates:
+        patterns: ["*"]
+    ignore:
+      # The Node image must match .node-version, which CI uses; a new Node major is an upgrade of both together.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+
   # The server's images in docker-compose*.yml: Traefik, the socket proxy, Watchtower (version and digest) and PostgreSQL.
   # Merging such a PR changes nothing on a running server: copy the updated compose file to the server
   # (docs/deployment.md, "Server").
