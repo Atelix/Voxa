@@ -24,6 +24,7 @@
 		<div style="max-width: 640px; margin: 0 auto" class="pb-8">
 			<router-view />
 		</div>
+		<credit-footer />
 	</v-main>
 </template>
 
@@ -32,6 +33,7 @@ import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
 import ClubLogo from "@/components/ClubLogo.vue"
+import CreditFooter from "@/components/CreditFooter.vue"
 import LanguageMenu from "@/components/LanguageMenu.vue"
 import { maskCode } from "@/services/votingCode"
 import { useClubStore } from "@/store/ClubStore"

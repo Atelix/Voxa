@@ -26,6 +26,7 @@
 		<v-container max-width="1100" class="py-6">
 			<router-view />
 		</v-container>
+		<credit-footer />
 	</v-main>
 	<!-- On a phone the sections move to a bottom bar, within thumb reach. -->
 	<v-bottom-navigation v-if="smAndDown" grow color="primary" class="voxa-no-print">
@@ -48,6 +49,7 @@
 import { useRouter } from "vue-router"
 import { useDisplay } from "vuetify"
 import ClubLogo from "@/components/ClubLogo.vue"
+import CreditFooter from "@/components/CreditFooter.vue"
 import LanguageMenu from "@/components/LanguageMenu.vue"
 import { useBoardStore } from "@/store/BoardStore"
 
