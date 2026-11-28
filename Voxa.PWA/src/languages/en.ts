@@ -160,7 +160,8 @@ export default {
 		step2: "Enter your personal voting code",
 		step3: "Choose and send your vote",
 		noPhone: "No phone? Ask the board for a paper ballot.",
-		received: "{n} votes received",
+		votingOpen: "Voting open",
+		votesReceived: "vote received | votes received",
 	},
 	board: {
 		title: "Board",
@@ -349,6 +350,7 @@ export default {
 			paperNote: "Saving again replaces the previous count.",
 			proposalSummary: "{for} votes for out of {valid} valid votes; {needed} needed.",
 			electionSummary: "{valid} valid ballots; {needed} votes needed per candidate, {seats} seats.",
+			votes: "{n} vote | {n} votes",
 			outcome: {
 				NoVotes: "No votes",
 				Adopted: "Adopted",

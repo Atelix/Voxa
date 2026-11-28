@@ -162,7 +162,8 @@ export default {
 		step2: "Vul je persoonlijke stemcode in",
 		step3: "Kies en verstuur je stem",
 		noPhone: "Geen telefoon? Vraag het bestuur om een papieren stembiljet.",
-		received: "{n} stemmen ontvangen",
+		votingOpen: "Stemming open",
+		votesReceived: "stem ontvangen | stemmen ontvangen",
 	},
 	board: {
 		title: "Bestuur",
@@ -353,6 +354,7 @@ export default {
 			paperNote: "Opnieuw opslaan vervangt de vorige telling.",
 			proposalSummary: "{for} stemmen voor van {valid} geldige stemmen; {needed} nodig.",
 			electionSummary: "{valid} geldige stembiljetten; {needed} stemmen nodig per kandidaat, {seats} zetels.",
+			votes: "{n} stem | {n} stemmen",
 			outcome: {
 				NoVotes: "Geen stemmen",
 				Adopted: "Aangenomen",
