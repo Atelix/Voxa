@@ -202,7 +202,13 @@
     <value>member</value>
   </data>
   <data name="Mail.Intro" xml:space="preserve">
-    <value>On {0}{1}, {2} holds the {3}. You can vote digitally with your phone, in advance or in the hall.</value>
+    <value>On {0}{1}, {2} holds the {3}.</value>
+  </data>
+  <data name="Mail.HowAdvance" xml:space="preserve">
+    <value>You can vote digitally with your phone, in advance or in the hall.</value>
+  </data>
+  <data name="Mail.HowHall" xml:space="preserve">
+    <value>You vote digitally with your phone, in the hall.</value>
   </data>
   <data name="Mail.Location" xml:space="preserve">
     <value> in {0}</value>
@@ -235,7 +241,13 @@
     <value>You can vote in advance from {0} until the meeting starts.</value>
   </data>
   <data name="Mail.DuringMeeting" xml:space="preserve">
-    <value>You can vote during the meeting.</value>
+    <value>You can only vote during the meeting.</value>
+  </data>
+  <data name="Mail.BringOne" xml:space="preserve">
+    <value>You need this code in the hall. Make sure you can open this mail on your phone, or take a screenshot of the code.</value>
+  </data>
+  <data name="Mail.BringSeveral" xml:space="preserve">
+    <value>You need these codes in the hall. Make sure you can open this mail on your phone, or take a screenshot of the codes.</value>
   </data>
   <data name="Mail.Secret" xml:space="preserve">
     <value>Your vote is secret: nobody, not even the board, can see how you voted.</value>

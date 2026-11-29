@@ -45,14 +45,16 @@ public static class CodeMail
         var greeting = voters.Select(static v => v?.GuardianName).FirstOrDefault(static g => g is not null) ?? voters[0]?.Name ?? member;
         var onBehalf = !several && voters[0]?.GuardianName is not null ? voters[0]!.Name : null;
         var when = ClubTime.FormatDateTime(meeting.StartsAt, culture);
-        var advance = meeting.AdvanceVoting && meeting.AdvanceOpensAt is { } opens
-            ? F("Mail.Advance", ClubTime.FormatDate(opens, culture))
-            : T("Mail.DuringMeeting");
+        var advanceOpens = meeting.AdvanceVoting ? meeting.AdvanceOpensAt : null;
+        var advance = advanceOpens is { } opens ? F("Mail.Advance", ClubTime.FormatDate(opens, culture)) : T("Mail.DuringMeeting");
+        var how = T(advanceOpens is null ? "Mail.HowHall" : "Mail.HowAdvance");
         var subject = F(several ? "Mail.SubjectSeveral" : "Mail.SubjectOne", meeting.Name);
         var location = meeting.Location is null ? string.Empty : F("Mail.Location", meeting.Location);
-        var intro = F("Mail.Intro", when, location, club.ClubName, meeting.Name);
+        var intro = F("Mail.Intro", when, location, club.ClubName, meeting.Name) + " " + how;
         var severalText = F("Mail.Several", codes.Count);
         var keep = T(several ? "Mail.KeepSeveral" : "Mail.KeepOne");
+        // Members often cannot find the mail in the hall, or do not have this mailbox on their phone.
+        var bring = T(several ? "Mail.BringSeveral" : "Mail.BringOne");
         var secret = T("Mail.Secret");
 
         var lines = new List<string?> { F("Mail.Greeting", greeting), string.Empty, intro };
@@ -69,7 +71,7 @@ public static class CodeMail
             lines.Add($"{T("Mail.YourCode")}: {codes[0].Code}");
         }
 
-        lines.AddRange([$"{T("Mail.VotingPage")}: {link}", string.Empty, keep, advance, string.Empty, secret, F("Mail.SignOff", club.ClubName)]);
+        lines.AddRange([$"{T("Mail.VotingPage")}: {link}", string.Empty, bring, string.Empty, keep, advance, string.Empty, secret, F("Mail.SignOff", club.ClubName)]);
         var text = string.Join("\n", lines.Where(static line => line is not null));
 
         static string E(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
@@ -81,7 +83,7 @@ public static class CodeMail
             ? string.Concat(codes.Select(c => $"""<p style="{label}">{H("Mail.CodeFor", E(c.Voter?.Name ?? member))}</p><p style="{codeStyle}">{E(c.Code)}</p>"""))
             : $"""<p style="{label}">{E(T("Mail.YourCode"))}</p><p style="{codeStyle}">{E(codes[0].Code)}</p>""";
         var locationHtml = meeting.Location is null ? string.Empty : H("Mail.Location", E(meeting.Location));
-        var introHtml = H("Mail.Intro", $"<strong>{E(when)}</strong>", locationHtml, E(club.ClubName), E(meeting.Name))
+        var introHtml = H("Mail.Intro", $"<strong>{E(when)}</strong>", locationHtml, E(club.ClubName), E(meeting.Name)) + " " + E(how)
                         + (onBehalf is null ? string.Empty : " " + H("Mail.OnBehalf", $"<strong>{E(onBehalf)}</strong>"));
         var html = $"""
             <!doctype html>
@@ -96,6 +98,7 @@ public static class CodeMail
             {(several ? $"<p>{E(severalText)}</p>" : string.Empty)}
             {codeBlocks}
             <p><a href="{E(link)}" style="display:inline-block;background:{E(club.PrimaryColor)};color:#FFFFFF;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:600">{E(T("Mail.OpenVotingPage"))}</a></p>
+            <p style="font-weight:600">{E(bring)}</p>
             <p style="font-size:14px;color:#5A5784">{E(keep)}</p>
             <p style="font-size:14px;color:#5A5784">{E(advance)} {E(secret)}</p>
             </td></tr></table></td></tr></table></body></html>
