@@ -159,6 +159,9 @@
   <data name="Error.ResetRefused" xml:space="preserve">
     <value>De mailprovider heeft de nieuwe mail geweigerd. Er is niets veranderd; de oude code werkt nog.</value>
   </data>
+  <data name="Error.CheckInRefused" xml:space="preserve">
+    <value>De mailprovider weigerde de codemail. Het lid is nog niet aangemeld; geef een code op papier.</value>
+  </data>
   <data name="Error.ListCodesSent" xml:space="preserve">
     <value>Vanuit deze lijst zijn al codes verstuurd. Voeg nieuwe leden een voor een toe.</value>
   </data>

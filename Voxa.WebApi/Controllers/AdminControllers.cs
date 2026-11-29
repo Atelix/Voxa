@@ -142,6 +142,11 @@ public class AdminVotersController(IVoterLogic voterLogic) : ControllerBase
     public async Task<ActionResult<ResetCodeResultModel>> ResetCode(Guid voterId, ResetCodeRequest request, CancellationToken cancellationToken) =>
         await voterLogic.ResetCodeAsync(voterId, request, cancellationToken);
 
+    /// <summary>Signs a member in at the door; a member without a code gets one now, by mail or on paper.</summary>
+    [HttpPost("{voterId:guid}/check-in")]
+    public async Task<ActionResult<CheckInResultModel>> CheckIn(Guid voterId, CheckInRequest request, CancellationToken cancellationToken) =>
+        await voterLogic.CheckInAsync(voterId, request, cancellationToken);
+
     /// <summary>Codes for paper slips, shown once.</summary>
     [HttpPost("paper")]
     public async Task<ActionResult<PaperCodesModel>> Paper(Guid meetingId, PaperCodesRequest request, CancellationToken cancellationToken) =>

@@ -15,6 +15,9 @@ public sealed record VoterModel
 
     public required bool CodeSent { get; init; }
 
+    /// <summary>Signed in at the door as present.</summary>
+    public required bool CheckedIn { get; init; }
+
     /// <summary>What the mail provider reported about the code mail.</summary>
     public required MailDelivery MailDelivery { get; init; }
 
@@ -37,6 +40,9 @@ public sealed record VoterListModel
     public required int WithoutEmail { get; init; }
 
     public required int CodesSent { get; init; }
+
+    /// <summary>Members signed in at the door as present.</summary>
+    public required int CheckedIn { get; init; }
 
     /// <summary>
     /// True when delivery is reported: Mailgun with a webhook signing key, or the test mailbox. Otherwise every mailed
@@ -138,6 +144,29 @@ public sealed record ResetCodeResultModel
 {
     /// <summary>The members whose code was reset: the member, and with a mail that did not arrive, everyone in it.</summary>
     public required IReadOnlyList<VoterModel> Voters { get; init; }
+
+    /// <summary>With <see cref="CodeResetMethod.Paper"/>: the new code, shown once and stored only as a hash.</summary>
+    public required string? PaperCode { get; init; }
+}
+
+/// <summary>Signs a member in at the door; a member without a code gets one now, by mail or on paper.</summary>
+public sealed class CheckInRequest
+{
+    /// <summary>How the code reaches a member who has none yet. Ignored when the member already has a code.</summary>
+    public CodeResetMethod Method { get; init; }
+
+    /// <summary>With <see cref="CodeResetMethod.Mail"/>: a corrected address. Empty: the address on the list.</summary>
+    [StringLength(320)]
+    [EmailAddress]
+    public string? Email { get; init; }
+}
+
+public sealed record CheckInResultModel
+{
+    public required VoterModel Voter { get; init; }
+
+    /// <summary>True when the member got a code now; false when they already had one (sent before the meeting).</summary>
+    public required bool CodeIssued { get; init; }
 
     /// <summary>With <see cref="CodeResetMethod.Paper"/>: the new code, shown once and stored only as a hash.</summary>
     public required string? PaperCode { get; init; }

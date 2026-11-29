@@ -23,6 +23,12 @@ public class Voter
 
     public bool CodeSent { get; set; }
 
+    /// <summary>
+    /// Signed in at the door: the board marked the member present at the meeting. Without a time, so the list says who
+    /// came, not in which order. It is deleted with the voter when the meeting is archived.
+    /// </summary>
+    public bool CheckedIn { get; set; }
+
     /// <summary>The member's code (its hash). Empty for codes issued before codes were linked to members.</summary>
     public Guid? VotingCodeId { get; set; }
 

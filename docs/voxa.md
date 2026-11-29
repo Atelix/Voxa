@@ -22,6 +22,8 @@ sender and statute rules are settings in the app, so the same code runs for ever
    whether the mail arrived. A member who lost their code, or whose mail bounced, gets a new one with **Nieuwe code**
    (or **Opnieuw**): by mail, to a corrected address if needed, or on paper. The old code stops working
    ([Resetting a code](#resetting-a-code)).
+   To give codes only to the members who come, skip sending and sign members in at the door instead
+   ([Signing in at the door](#signing-in-at-the-door)).
 6. **Meeting night** (`/admin/meeting/<id>/live`): open the hall screen (`/hall/<id>`) on the projector; it shows
    the QR code to the voting page. Open an item, let people vote, close it. Only then the result appears; add paper
    votes on the result page and show it on the hall screen.
@@ -153,6 +155,23 @@ only an anonymous code. The board sees who voted on an item, but never codes and
 so it cannot make this observation from its screens. To keep the risk small: limit access to the server and
 database, do not keep database backups or log archives from voting periods, and archive the meeting soon after it
 ends (archiving deletes the codes and the links).
+
+## Signing in at the door
+
+**Aanmelden aan de deur** (step 6 on the meeting page) lets the board give codes only to the members who are
+present, while the whole member list is imported. Search a member by name and tap **Aanmelden**:
+
+- A member without a code gets one now: by mail (to the address on the list or a corrected one, only this member's
+  code even when others share the address) or shown once as a QR code and slip. The QR code opens the voting page
+  with the code filled in, like the link in the mail.
+- If the mail is slow, or the member does not have that mailbox on their phone, **Toon als QR-code** replaces the
+  mailed code with one shown on the screen (a normal reset: the mailed code stops working and the reset is counted).
+- A member who already has a code (mailed beforehand) is only marked present; no second code is made.
+- If the provider refuses the mail, the member is not signed in and gets no code; give one on paper instead.
+- The member list marks who is present and counts them. Presence is a yes/no without a time, deleted with the list
+  when the meeting is archived. The turnout's base is the number of codes issued, so with sign-in only that is the
+  number of members present who got a code. Advance voting needs codes beforehand, so turn it off for such a meeting.
+- There is no sign-out: a member who leaves early keeps their code.
 
 ## Trial mode
 

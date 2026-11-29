@@ -44,6 +44,13 @@ public interface IVoterLogic
     /// <exception cref="DomainValidationException">No address to mail to, or the provider refused the mail.</exception>
     Task<ResetCodeResultModel> ResetCodeAsync(Guid voterId, ResetCodeRequest request, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Signs a member in at the door as present. A member without a code gets one now, mailed or on paper, so codes can
+    /// go only to the members who came; a member who already has a code keeps it. Signing in again changes nothing.
+    /// </summary>
+    /// <exception cref="DomainValidationException">No address to mail to, or the provider refused the mail; the member is not signed in then.</exception>
+    Task<CheckInResultModel> CheckInAsync(Guid voterId, CheckInRequest request, CancellationToken cancellationToken);
+
     /// <summary>Creates a code on a paper slip for that many voters without an address who have no code yet.</summary>
     Task<PaperCodesModel> CreatePaperCodesAsync(Guid meetingId, PaperCodesRequest request, CancellationToken cancellationToken);
 
