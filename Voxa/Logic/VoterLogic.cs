@@ -41,6 +41,7 @@ public sealed class VoterLogic(
             ViaGuardian = voters.Count(static v => v.GuardianName is not null),
             WithoutEmail = voters.Count(static v => v.Email is null),
             CodesSent = voters.Count(static v => v.CodeSent),
+            CheckedIn = voters.Count(static v => v.CheckedIn),
             DeliveryTracking = mailOptions.Value.TracksDelivery,
             Undelivered = voters.Count(static v => v.MailDelivery == MailDelivery.Failed),
             CodesReset = meeting.CodesReset,
@@ -208,6 +209,41 @@ public sealed class VoterLogic(
 
         _ = await context.SaveChangesAsync(cancellationToken);
         return new ResetCodeResultModel { Voters = [.. batch.Select(ToModel)], PaperCode = null };
+    }
+
+    public async Task<CheckInResultModel> CheckInAsync(Guid voterId, CheckInRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var voter = await context.Voters.FirstOrDefaultAsync(v => v.Id == voterId, cancellationToken)
+                    ?? throw new ObjectNotFoundException(nameof(Voter), voterId);
+        var meeting = await EnsureMeetingAsync(voter.MeetingId, cancellationToken);
+        string? paperCode = null;
+        // A member who already has a code (mailed before the meeting, or signed in before) keeps it: one code per member.
+        var issue = !voter.CodeSent;
+        if (issue && request.Method == CodeResetMethod.Paper)
+        {
+            paperCode = codes.Generate();
+            voter.VotingCode = Issue(meeting, paperCode);
+            voter.CodeSent = true;
+        }
+        else if (issue)
+        {
+            var settings = await club.GetAsync(cancellationToken);
+            EnsureSender(settings);
+            var to = Mapping.Clean(request.Email) ?? voter.Email
+                     ?? throw new DomainValidationException(Texts.Get("Error.ResetNoEmail"));
+            // Only this member's code, also when others share the address: each member signs in for themselves.
+            if (!await MailCodesAsync(meeting, settings, [voter], to, (member, code) => member.VotingCode = Issue(meeting, code), cancellationToken))
+            {
+                throw new DomainValidationException(Texts.Get("Error.CheckInRefused"));
+            }
+
+            voter.Email = to;
+        }
+
+        voter.CheckedIn = true;
+        _ = await context.SaveChangesAsync(cancellationToken);
+        return new CheckInResultModel { Voter = ToModel(voter), CodeIssued = issue, PaperCode = paperCode };
     }
 
     public async Task<PaperCodesModel> CreatePaperCodesAsync(Guid meetingId, PaperCodesRequest request, CancellationToken cancellationToken)
@@ -411,6 +447,7 @@ public sealed class VoterLogic(
         Email = voter.Email,
         GuardianName = voter.GuardianName,
         CodeSent = voter.CodeSent,
+        CheckedIn = voter.CheckedIn,
         MailDelivery = voter.MailDelivery,
         MailError = voter.MailError,
         VotedItemIds = votedItemIds,

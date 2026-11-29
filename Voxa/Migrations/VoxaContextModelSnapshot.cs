@@ -290,6 +290,9 @@ namespace Voxa.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("CheckedIn")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("CodeSent")
                         .HasColumnType("boolean");
 

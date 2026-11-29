@@ -159,6 +159,9 @@
   <data name="Error.ResetRefused" xml:space="preserve">
     <value>The mail provider refused the new mail. Nothing was changed; the old code still works.</value>
   </data>
+  <data name="Error.CheckInRefused" xml:space="preserve">
+    <value>The mail provider refused the code mail. The member is not signed in yet; give them a code on paper instead.</value>
+  </data>
   <data name="Error.ListCodesSent" xml:space="preserve">
     <value>Codes have been sent from this list. Add new members one by one.</value>
   </data>

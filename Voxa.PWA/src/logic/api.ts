@@ -210,6 +210,27 @@ export interface ChannelCountModel {
   total: number;
 }
 
+/** Signs a member in at the door; a member without a code gets one now, by mail or on paper. */
+export interface CheckInRequest {
+  /** How a reset code reaches the member. */
+  method?: CodeResetMethod;
+  /**
+   * With Voxa.Abstractions.Models.CodeResetMethod.Mail: a corrected address. Empty: the address on the list.
+   * @format email
+   * @minLength 0
+   * @maxLength 320
+   */
+  email?: string | null;
+}
+
+export interface CheckInResultModel {
+  voter: VoterModel;
+  /** True when the member got a code now; false when they already had one (sent before the meeting). */
+  codeIssued: boolean;
+  /** With Voxa.Abstractions.Models.CodeResetMethod.Paper: the new code, shown once and stored only as a hash. */
+  paperCode: string | null;
+}
+
 /** The club's name, brand and contact address: public, the app themes itself with it. */
 export interface ClubBrandModel {
   clubName: string;
@@ -722,6 +743,11 @@ export interface VoterListModel {
   /** @format int32 */
   codesSent: number;
   /**
+   * Members signed in at the door as present.
+   * @format int32
+   */
+  checkedIn: number;
+  /**
    * True when delivery is reported: Mailgun with a webhook signing key, or the test mailbox. Otherwise every mailed
    * code stays at Sent.
    */
@@ -746,6 +772,8 @@ export interface VoterModel {
   email: string | null;
   guardianName: string | null;
   codeSent: boolean;
+  /** Signed in at the door as present. */
+  checkedIn: boolean;
   mailDelivery: MailDelivery;
   /** Why the code mail could not be delivered, when Voxa.Abstractions.Models.VoterModel.MailDelivery is Failed. */
   mailError: string | null;
@@ -1593,6 +1621,29 @@ export class Api<
     ) =>
       this.request<ResetCodeResultModel, any>({
         path: `/api/admin/meetings/${meetingId}/voters/${voterId}/reset-code`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AdminVoters
+     * @name AdminMeetingsVotersCheckInCreate
+     * @summary Signs a member in at the door; a member without a code gets one now, by mail or on paper.
+     * @request POST:/api/admin/meetings/{meetingId}/voters/{voterId}/check-in
+     */
+    adminMeetingsVotersCheckInCreate: (
+      voterId: string,
+      meetingId: string,
+      data: CheckInRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<CheckInResultModel, any>({
+        path: `/api/admin/meetings/${meetingId}/voters/${voterId}/check-in`,
         method: "POST",
         body: data,
         type: ContentType.Json,

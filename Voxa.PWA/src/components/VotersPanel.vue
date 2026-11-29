@@ -81,7 +81,18 @@
 							<tbody>
 								<tr v-for="voter in list.voters" :key="voter.id">
 									<td class="py-1">
-										<div>{{ voter.name }}</div>
+										<div>
+											{{ voter.name }}
+											<v-icon
+												v-if="voter.checkedIn"
+												icon="mdi-account-check"
+												color="success"
+												size="small"
+												class="ml-1"
+												role="img"
+												:aria-label="$t('board.checkIn.isPresent')"
+												:title="$t('board.checkIn.isPresent')" />
+										</div>
 										<div class="text-body-small text-medium-emphasis text-break">
 											{{ voter.email ?? $t("board.voters.noEmail") }}
 											<span v-if="voter.guardianName">
@@ -181,6 +192,9 @@
 					})
 				}}
 			</v-alert>
+
+			<v-divider class="my-6" />
+			<check-in-panel :meeting="meeting" :list="list" @changed="checkedIn" />
 		</template>
 
 		<confirm-dialog
@@ -302,6 +316,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from "vue"
 import { useI18n } from "vue-i18n"
+import CheckInPanel from "@/components/CheckInPanel.vue"
 import ConfirmDialog from "@/components/ConfirmDialog.vue"
 import { CodeResetMethod, MailDelivery } from "@/logic/api"
 import type {
@@ -442,6 +457,12 @@ async function send(): Promise<void> {
 		await loader.load()
 		emit("changed")
 	}
+}
+
+/** A member signed in at the door; the first code issued also makes the meeting ready to open items. */
+async function checkedIn(): Promise<void> {
+	await loader.load()
+	emit("changed")
 }
 
 function openReset(voter: VoterModel): void {
