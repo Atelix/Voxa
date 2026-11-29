@@ -20,6 +20,12 @@ public sealed record VoterModel
 
     /// <summary>Why the code mail could not be delivered, when <see cref="MailDelivery"/> is Failed.</summary>
     public required string? MailError { get; init; }
+
+    /// <summary>
+    /// The agenda items this member's code has voted on (with an earlier code too, after a reset). It says that the
+    /// member voted, never what.
+    /// </summary>
+    public required IReadOnlyList<Guid> VotedItemIds { get; init; }
 }
 
 public sealed record VoterListModel

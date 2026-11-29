@@ -142,7 +142,7 @@ export default {
 			},
 			3: {
 				title: "Once per item",
-				text: "Your code only records that it voted on an item, so nobody can vote twice.",
+				text: "Your code only records that you voted on an item, so nobody can vote twice. That lets the board see who voted on which item, like an attendance list, but never what.",
 			},
 			4: {
 				title: "Results after closing",
@@ -320,6 +320,7 @@ export default {
 			paperCreate: "Create codes",
 			codesReset:
 				"One code reset. The old code no longer works; the count is also shown with the result. | {n} codes reset. The old codes no longer work; the count is also shown with the result.",
+			votedOn: "Voted on item {items}",
 			resend: "Resend",
 			reset: "New code",
 			resetFor: "New code for {name}",

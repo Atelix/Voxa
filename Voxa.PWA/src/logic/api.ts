@@ -749,6 +749,11 @@ export interface VoterModel {
   mailDelivery: MailDelivery;
   /** Why the code mail could not be delivered, when Voxa.Abstractions.Models.VoterModel.MailDelivery is Failed. */
   mailError: string | null;
+  /**
+   * The agenda items this member's code has voted on (with an earlier code too, after a reset). It says that the
+   * member voted, never what.
+   */
+  votedItemIds: string[];
 }
 
 export interface VoterRequest {

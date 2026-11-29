@@ -88,6 +88,11 @@
 												({{ $t("board.voters.guardian", { name: voter.guardianName }) }})</span
 											>
 										</div>
+										<div v-if="voter.votedItemIds.length" class="text-body-small text-success">
+											<v-icon icon="mdi-vote-outline" size="x-small" class="mr-1" />{{
+												$t("board.voters.votedOn", { items: votedItems(voter) })
+											}}
+										</div>
 									</td>
 									<td class="text-right text-no-wrap">
 										<template v-if="voter.codeSent">
@@ -340,6 +345,14 @@ const resetVoter = ref<VoterModel | null>(null)
 const resetMethod = ref<CodeResetMethod>(CodeResetMethod.Mail)
 const resetEmail = ref("")
 const resetPaperCode = ref<string | null>(null)
+
+/** The numbers of the agenda items a member voted on (never what they voted), in agenda order. */
+function votedItems(voter: VoterModel): string {
+	return props.meeting.items
+		.filter((item) => voter.votedItemIds.includes(item.id))
+		.map((item) => item.position)
+		.join(", ")
+}
 
 /** How a voter's code mail is doing, as the mail provider reported it. */
 function deliveryLook(voter: VoterModel): { icon: string; color: string | undefined; label: string } {

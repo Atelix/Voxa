@@ -29,6 +29,12 @@ public sealed class VoterLogic(
     {
         var meeting = await EnsureMeetingAsync(meetingId, cancellationToken);
         var voters = await context.Voters.AsNoTracking().Where(v => v.MeetingId == meetingId).OrderBy(static v => v.Name).ToListAsync(cancellationToken);
+        // Which items each member's code voted on: participation only, the choice is never stored.
+        var voted = (await context.CodeUses.AsNoTracking()
+                                  .Where(u => u.VotingCode.MeetingId == meetingId)
+                                  .Select(static u => new { u.VotingCodeId, u.AgendaItemId })
+                                  .ToListAsync(cancellationToken))
+                    .ToLookup(static u => u.VotingCodeId, static u => u.AgendaItemId);
         return new VoterListModel
         {
             Total = voters.Count,
@@ -38,7 +44,7 @@ public sealed class VoterLogic(
             DeliveryTracking = mailOptions.Value.TracksDelivery,
             Undelivered = voters.Count(static v => v.MailDelivery == MailDelivery.Failed),
             CodesReset = meeting.CodesReset,
-            Voters = [.. voters.Select(ToModel)],
+            Voters = [.. voters.Select(v => ToModel(v, v.VotingCodeId is { } codeId ? [.. voted[codeId]] : []))],
         };
     }
 
@@ -396,7 +402,9 @@ public sealed class VoterLogic(
         return meeting;
     }
 
-    private static VoterModel ToModel(Voter voter) => new()
+    private static VoterModel ToModel(Voter voter) => ToModel(voter, []);
+
+    private static VoterModel ToModel(Voter voter, IReadOnlyList<Guid> votedItemIds) => new()
     {
         Id = voter.Id,
         Name = voter.Name,
@@ -405,5 +413,6 @@ public sealed class VoterLogic(
         CodeSent = voter.CodeSent,
         MailDelivery = voter.MailDelivery,
         MailError = voter.MailError,
+        VotedItemIds = votedItemIds,
     };
 }

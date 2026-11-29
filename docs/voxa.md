@@ -40,8 +40,8 @@ sender and statute rules are settings in the app, so the same code runs for ever
   or its slip is shown.
 - Like a password, each member's record points to the hash of their code, so the board can reset a lost code
   ([Resetting a code](#resetting-a-code)). The database therefore knows which member holds which code and on which
-  items that code voted (the "used" marks), but never what it voted: votes are counters only. The board's screens
-  show neither link.
+  items that code voted (the "used" marks), but never what it voted: votes are counters only. The member list shows
+  per member on which items they voted (like an attendance list), never the choice; the board never sees codes.
 - Every code is the vote of one member, also when one person holds several (a parent voting for their children). The
   voting page can hold several codes: a vote goes out once per selected code, all selected by default, and the voter
   can untick a code to vote differently for that member. The codes stay in the browser tab; the server gets each vote
@@ -149,9 +149,10 @@ code's "used" mark for an item and the counter it raised are written in the same
 access to the running database (a server administrator, or anyone with its write-ahead log or a backup taken while
 an item is open) could watch the counters change vote by vote and see which member's code was marked used at the
 same moment, and so learn how that member voted. Before codes were linked to members the same observation showed
-only an anonymous code. The board's screens and the API never show this link. To keep the risk small: limit access
-to the server and database, do not keep database backups or log archives from voting periods, and archive the
-meeting soon after it ends (archiving deletes the codes and the links).
+only an anonymous code. The board sees who voted on an item, but never codes and never the split of an open item,
+so it cannot make this observation from its screens. To keep the risk small: limit access to the server and
+database, do not keep database backups or log archives from voting periods, and archive the meeting soon after it
+ends (archiving deletes the codes and the links).
 
 ## Trial mode
 

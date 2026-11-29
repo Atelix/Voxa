@@ -144,7 +144,7 @@ export default {
 			},
 			3: {
 				title: "Eén keer per punt",
-				text: "Bij je code wordt alleen bijgehouden dat er over een punt gestemd is, zodat niemand twee keer kan stemmen.",
+				text: "Bij je code wordt alleen bijgehouden dat je over een punt gestemd hebt, zodat niemand twee keer kan stemmen. Het bestuur ziet daardoor wie over welk punt gestemd heeft, net als bij een presentielijst, maar nooit wat.",
 			},
 			4: {
 				title: "Uitslag pas na sluiten",
@@ -324,6 +324,7 @@ export default {
 			paperCreate: "Codes maken",
 			codesReset:
 				"Eén code gereset. De oude code werkt niet meer; het aantal staat ook bij de uitslag. | {n} codes gereset. De oude codes werken niet meer; het aantal staat ook bij de uitslag.",
+			votedOn: "Gestemd op punt {items}",
 			resend: "Opnieuw",
 			reset: "Nieuwe code",
 			resetFor: "Nieuwe code voor {name}",

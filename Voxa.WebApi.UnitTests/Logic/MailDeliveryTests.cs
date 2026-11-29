@@ -193,6 +193,9 @@ public sealed class MailDeliveryTests : IDisposable
         Assert.Equal(jeugd.Id, Assert.Single(reset.Voters).Id);
         var newCode = Assert.Single(TestServices.CodesIn(_services.Mail.Last!.Text));
         Assert.Equal("ouder@example.org", _services.Mail.Last!.To);
+        // The board sees that the member voted on the item, before and after the reset, but not how.
+        Assert.Equal([item.Id], (await VoterAsync(meetingId, "Jeugd Een")).VotedItemIds);
+        Assert.Empty((await VoterAsync(meetingId, "Los Lid")).VotedItemIds);
         // The member already voted on the item, and the new code knows it: no second vote.
         var session = await _services.Ballot.SessionAsync(new BallotCodeRequest { Code = newCode }, CancellationToken.None);
         Assert.Equal(BallotItemStatus.Voted, session.Items.Single().Status);
