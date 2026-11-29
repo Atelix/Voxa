@@ -132,30 +132,40 @@ public sealed class MailDeliveryTests : IDisposable
     }
 
     [Fact]
-    public async Task AFailedMailCanBeSentAgainToACorrectedAddress()
+    public async Task AFailedMailIsResetForEveryoneInItToACorrectedAddress()
     {
         var meetingId = await SendCodesAsync();
         var oldReference = ReferenceOf("ouder@example.org");
+        var oldCodes = TestServices.CodesIn(_services.Outbox.Messages().Single(static m => m.To == "ouder@example.org").Text);
         await _services.MailEvents.HandleMailgunAsync(Signed("failed", oldReference, severity: "permanent"), CancellationToken.None);
         var jeugd = await VoterAsync(meetingId, "Jeugd Een");
         var hashesBefore = await _services.Context.VotingCodes.CountAsync();
 
-        var resent = await _services.Voters.ResendCodeAsync(jeugd.Id, new ResendCodeRequest { Email = "nieuw@example.org" }, CancellationToken.None);
+        var reset = await _services.Voters.ResetCodeAsync(jeugd.Id, new ResetCodeRequest { Method = CodeResetMethod.Mail, Email = "nieuw@example.org" }, CancellationToken.None);
 
-        Assert.Equal(MailDelivery.Sent, resent.MailDelivery);
+        Assert.Equal(3, reset.Voters.Count);
+        Assert.Null(reset.PaperCode);
+        Assert.All(reset.Voters, static v => Assert.Equal(MailDelivery.Sent, v.MailDelivery));
         var mail = _services.Mail.Last!;
         Assert.Equal("nieuw@example.org", mail.To);
-        Assert.Equal(3, TestServices.CodesIn(mail.Text).Count);
+        var newCodes = TestServices.CodesIn(mail.Text);
+        Assert.Equal(3, newCodes.Count);
         Assert.NotEqual(oldReference, mail.Reference);
         var list = await _services.Voters.ListAsync(meetingId, CancellationToken.None);
         Assert.All(list.Voters.Where(static v => v.Name is "Ouder Lid" or "Jeugd Een" or "Jeugd Twee"), static v => Assert.Equal("nieuw@example.org", v.Email));
         Assert.Equal(0, list.Undelivered);
-        Assert.Equal(3, list.CodesResent);
+        Assert.Equal(3, list.CodesReset);
         var meeting = await _services.Meetings.GetAsync(meetingId, CancellationToken.None);
         Assert.Equal(4, meeting.CodesIssued);
-        Assert.Equal(hashesBefore + 3, await _services.Context.VotingCodes.CountAsync());
-        // The new codes vote.
-        var session = await _services.Ballot.SessionAsync(new BallotCodeRequest { Code = TestServices.CodesIn(mail.Text)[0] }, CancellationToken.None);
+        Assert.Equal(3, meeting.CodesReset);
+        // No extra codes: the old hashes were replaced, so the old codes no longer work and the new ones do.
+        Assert.Equal(hashesBefore, await _services.Context.VotingCodes.CountAsync());
+        foreach (var old in oldCodes)
+        {
+            _ = await Assert.ThrowsAsync<ObjectNotFoundException>(() => _services.Ballot.SessionAsync(new BallotCodeRequest { Code = old }, CancellationToken.None));
+        }
+
+        var session = await _services.Ballot.SessionAsync(new BallotCodeRequest { Code = newCodes[0] }, CancellationToken.None);
         Assert.Equal(meeting.Name, session.MeetingName);
 
         // A late event for the first mail no longer applies; the new one does.
@@ -166,36 +176,92 @@ public sealed class MailDeliveryTests : IDisposable
     }
 
     [Fact]
-    public async Task OnlyAReportedFailureAllowsANewCodeAndOnlyOnce()
+    public async Task AResetOfOneMemberAtASharedAddressReplacesOnlyTheirCodeAndKeepsTheirVotes()
     {
         var meetingId = await SendCodesAsync();
-        var voter = await VoterAsync(meetingId, "Los Lid");
+        var family = TestServices.CodesIn(_services.Outbox.Messages().Single(static m => m.To == "ouder@example.org").Text);
+        var item = (await _services.Meetings.GetAsync(meetingId, CancellationToken.None)).Items.Single();
+        var forId = item.Options.Single(static o => o.Role == OptionRole.For).Id;
+        foreach (var code in family)
+        {
+            await _services.Ballot.VoteAsync(new VoteRequest { Code = code, ItemId = item.Id, OptionIds = [forId] }, CancellationToken.None);
+        }
 
-        _ = await Assert.ThrowsAsync<DomainConflictException>(() => _services.Voters.ResendCodeAsync(voter.Id, new ResendCodeRequest(), CancellationToken.None));
+        var jeugd = await VoterAsync(meetingId, "Jeugd Een");
+        var reset = await _services.Voters.ResetCodeAsync(jeugd.Id, new ResetCodeRequest { Method = CodeResetMethod.Mail }, CancellationToken.None);
 
-        await _services.MailEvents.HandleMailgunAsync(Signed("failed", ReferenceOf("los@example.org"), severity: "permanent"), CancellationToken.None);
-        _ = await _services.Voters.ResendCodeAsync(voter.Id, new ResendCodeRequest(), CancellationToken.None);
-        Assert.Equal("los@example.org", _services.Mail.Last!.To);
-        _ = await Assert.ThrowsAsync<DomainConflictException>(() => _services.Voters.ResendCodeAsync(voter.Id, new ResendCodeRequest(), CancellationToken.None));
-        Assert.Equal(1, (await _services.Voters.ListAsync(meetingId, CancellationToken.None)).CodesResent);
+        Assert.Equal(jeugd.Id, Assert.Single(reset.Voters).Id);
+        var newCode = Assert.Single(TestServices.CodesIn(_services.Mail.Last!.Text));
+        Assert.Equal("ouder@example.org", _services.Mail.Last!.To);
+        // The member already voted on the item, and the new code knows it: no second vote.
+        var session = await _services.Ballot.SessionAsync(new BallotCodeRequest { Code = newCode }, CancellationToken.None);
+        Assert.Equal(BallotItemStatus.Voted, session.Items.Single().Status);
+        // The other members at the address keep their codes; exactly one of the three old codes stopped working.
+        var stillWorking = 0;
+        foreach (var code in family)
+        {
+            try
+            {
+                _ = await _services.Ballot.SessionAsync(new BallotCodeRequest { Code = code }, CancellationToken.None);
+                stillWorking++;
+            }
+            catch (ObjectNotFoundException)
+            {
+            }
+        }
+
+        Assert.Equal(2, stillWorking);
+        Assert.Equal(1, (await _services.Voters.ListAsync(meetingId, CancellationToken.None)).CodesReset);
+        // The result shows that a code was reset, so a reset cannot go unnoticed.
+        _ = await _services.Agenda.CloseAsync(item.Id, CancellationToken.None);
+        var result = await _services.Results.ResultAsync(item.Id, CancellationToken.None);
+        Assert.Equal(1, result.CodesReset);
+        Assert.Equal(3, result.Ballots.Total);
     }
 
     [Fact]
-    public async Task ARefusedResendChangesNothing()
+    public async Task APaperResetShowsTheNewCodeOnceAndStopsTheOldOne()
     {
         var meetingId = await SendCodesAsync();
-        var reference = ReferenceOf("los@example.org");
-        await _services.MailEvents.HandleMailgunAsync(Signed("failed", reference, severity: "permanent"), CancellationToken.None);
+        var oldCode = TestServices.CodesIn(_services.Outbox.Messages().Single(static m => m.To == "los@example.org").Text).Single();
         var voter = await VoterAsync(meetingId, "Los Lid");
-        var hashes = await _services.Context.VotingCodes.CountAsync();
+        var mails = _services.Outbox.Messages().Count;
+
+        var reset = await _services.Voters.ResetCodeAsync(voter.Id, new ResetCodeRequest { Method = CodeResetMethod.Paper }, CancellationToken.None);
+
+        Assert.NotNull(reset.PaperCode);
+        Assert.Equal(mails, _services.Outbox.Messages().Count);
+        Assert.Equal(MailDelivery.None, Assert.Single(reset.Voters).MailDelivery);
+        _ = await Assert.ThrowsAsync<ObjectNotFoundException>(() => _services.Ballot.SessionAsync(new BallotCodeRequest { Code = oldCode }, CancellationToken.None));
+        _ = await _services.Ballot.SessionAsync(new BallotCodeRequest { Code = reset.PaperCode }, CancellationToken.None);
+        Assert.DoesNotContain(reset.PaperCode.Replace("-", string.Empty, StringComparison.Ordinal), await _services.Context.VotingCodes.Select(static c => c.Hash).ToListAsync());
+    }
+
+    [Fact]
+    public async Task AMemberWithoutACodeCannotBeReset()
+    {
+        var meetingId = await SendCodesAsync();
+        var voter = await VoterAsync(meetingId, "Papier Lid");
+
+        _ = await Assert.ThrowsAsync<DomainConflictException>(() => _services.Voters.ResetCodeAsync(voter.Id, new ResetCodeRequest { Method = CodeResetMethod.Paper }, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ARefusedResetMailChangesNothing()
+    {
+        var meetingId = await SendCodesAsync();
+        var oldCode = TestServices.CodesIn(_services.Outbox.Messages().Single(static m => m.To == "los@example.org").Text).Single();
+        await _services.MailEvents.HandleMailgunAsync(Signed("failed", ReferenceOf("los@example.org"), severity: "permanent"), CancellationToken.None);
+        var voter = await VoterAsync(meetingId, "Los Lid");
         _services.Mail.Refuse = true;
 
-        _ = await Assert.ThrowsAsync<DomainValidationException>(() => _services.Voters.ResendCodeAsync(voter.Id, new ResendCodeRequest { Email = "ander@example.org" }, CancellationToken.None));
+        _ = await Assert.ThrowsAsync<DomainValidationException>(() => _services.Voters.ResetCodeAsync(voter.Id, new ResetCodeRequest { Method = CodeResetMethod.Mail, Email = "ander@example.org" }, CancellationToken.None));
 
         var after = await VoterAsync(meetingId, "Los Lid");
         Assert.Equal(MailDelivery.Failed, after.MailDelivery);
         Assert.Equal("los@example.org", after.Email);
-        Assert.Equal(hashes, await _services.Context.VotingCodes.CountAsync());
+        _ = await _services.Ballot.SessionAsync(new BallotCodeRequest { Code = oldCode }, CancellationToken.None);
+        Assert.Equal(0, (await _services.Voters.ListAsync(meetingId, CancellationToken.None)).CodesReset);
     }
 
     [Fact]
@@ -267,7 +333,7 @@ public sealed class MailDeliveryTests : IDisposable
 
     private async Task<Guid> SendCodesAsync()
     {
-        var meeting = await _services.Meetings.CreateAsync(new MeetingRequest { Name = "ALV 2027", StartsAt = s_meetingStart }, CancellationToken.None);
+        var meeting = await _services.Meetings.CreateAsync(new MeetingRequest { Name = "ALV 2027", StartsAt = s_meetingStart, AdvanceVoting = true, AdvanceOpensAt = s_meetingStart.AddDays(-10) }, CancellationToken.None);
         _ = await _services.Agenda.AddAsync(meeting.Id, new AgendaItemRequest { Title = "Begroting 2027" }, CancellationToken.None);
         const string csv = "naam;email;geboortedatum;ouder naam;ouder email\n"
                          + "Ouder Lid;ouder@example.org;1980-01-01;;\n"

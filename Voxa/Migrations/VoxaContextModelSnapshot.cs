@@ -225,7 +225,7 @@ namespace Voxa.Migrations
                     b.Property<int>("CodesIssued")
                         .HasColumnType("integer");
 
-                    b.Property<int>("CodesResent")
+                    b.Property<int>("CodesReset")
                         .HasColumnType("integer");
 
                     b.Property<int?>("CodesUsedAtArchive")
@@ -319,11 +319,17 @@ namespace Voxa.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("VotingCodeId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("MailReference");
 
                     b.HasIndex("MeetingId");
+
+                    b.HasIndex("VotingCodeId")
+                        .IsUnique();
 
                     b.ToTable("Voters");
                 });
@@ -421,7 +427,14 @@ namespace Voxa.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Voxa.Persistence.Entity.VotingCode", "VotingCode")
+                        .WithMany()
+                        .HasForeignKey("VotingCodeId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Meeting");
+
+                    b.Navigation("VotingCode");
                 });
 
             modelBuilder.Entity("Voxa.Persistence.Entity.VotingCode", b =>

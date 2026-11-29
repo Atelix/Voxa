@@ -99,5 +99,6 @@ public static class ResultCalculator
                                          ValidVotes = valid,
                                          VotesNeeded = needed,
                                          Outcome = outcome,
+                                         CodesReset = item.Meeting is { } meeting ? meeting.CodesReset : 0,
                                      };
 }

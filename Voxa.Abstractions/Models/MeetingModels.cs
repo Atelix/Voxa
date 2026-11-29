@@ -31,6 +31,9 @@ public record MeetingSummaryModel
 
     public required int CodesIssued { get; init; }
 
+    /// <summary>How many times the board replaced a member's code; each old code stopped working.</summary>
+    public required int CodesReset { get; init; }
+
     /// <summary>Codes that voted at least once; known after archiving, or live while the codes exist.</summary>
     public required int CodesUsed { get; init; }
 

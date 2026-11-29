@@ -1,8 +1,9 @@
 namespace Voxa.Persistence.Entity;
 
 /// <summary>
-/// A member entitled to vote at a meeting, imported from the member list. Used only to send codes; it carries no code
-/// and is deleted when the meeting is archived.
+/// A member entitled to vote at a meeting, imported from the member list. It points to the member's code, which is
+/// stored only as a keyed hash (like a password), so the board can replace a lost code and the old one stops working.
+/// It is deleted, with the codes, when the meeting is archived.
 /// </summary>
 public class Voter
 {
@@ -21,6 +22,11 @@ public class Voter
     public string? GuardianName { get; set; }
 
     public bool CodeSent { get; set; }
+
+    /// <summary>The member's code (its hash). Empty for codes issued before codes were linked to members.</summary>
+    public Guid? VotingCodeId { get; set; }
+
+    public VotingCode? VotingCode { get; set; }
 
     /// <summary>
     /// What the mail provider reported about this voter's code mail. It belongs to the address, so voters who share an
@@ -53,6 +59,6 @@ public enum MailDelivery
     /// <summary>The receiving server accepted it.</summary>
     Delivered = 3,
 
-    /// <summary>The provider gave up: a bounce, an unknown address or a refused message. The code can be sent again.</summary>
+    /// <summary>The provider gave up: a bounce, an unknown address or a refused message. The board can reset the code.</summary>
     Failed = 4,
 }

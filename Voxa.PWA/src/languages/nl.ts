@@ -135,8 +135,8 @@ export default {
 		lead: "Digitaal stemmen werkt net als een stembus: het bestuur ziet hoeveel er gestemd is, maar nooit wie wat stemde.",
 		points: {
 			1: {
-				title: "Een code die niemand aan jou koppelt",
-				text: "Je code wordt willekeurig gemaakt en alleen versleuteld bewaard. Na het versturen weet het systeem niet meer bij wie welke code hoort.",
+				title: "Je code is als een wachtwoord",
+				text: "Je code wordt willekeurig gemaakt en alleen als onomkeerbare hash bewaard, net als een wachtwoord. Daardoor kan het bestuur een verloren code vervangen; de oude werkt dan niet meer. Bij je stem wordt je code niet bewaard.",
 			},
 			2: {
 				title: "Alleen tellers, geen stembiljetten",
@@ -322,25 +322,32 @@ export default {
 			paperCount: "Aantal codes",
 			paperOnce: "Druk de codes nu af. Ze worden niet bewaard en zijn later niet meer te zien.",
 			paperCreate: "Codes maken",
+			codesReset:
+				"Eén code gereset. De oude code werkt niet meer; het aantal staat ook bij de uitslag. | {n} codes gereset. De oude codes werken niet meer; het aantal staat ook bij de uitslag.",
+			resend: "Opnieuw",
+			reset: "Nieuwe code",
+			resetFor: "Nieuwe code voor {name}",
+			resetTitle: "Nieuwe code voor {name}",
+			resetFailed: "De codemail is niet aangekomen.",
+			resetReason: "Reden: {reason}",
+			resetText:
+				"De oude code werkt daarna niet meer. Punten waarover al met de oude code is gestemd, blijven gestemd. Elke reset wordt geteld en staat bij de uitslag.",
+			resetHow: "Hoe krijgt het lid de nieuwe code?",
+			resetByMail: "Per e-mail",
+			resetOnPaper: "Op papier (nu afdrukken of overhandigen)",
+			resetEmail: "E-mailadres",
+			resetEmailHint: "Verbeter het adres als het verkeerd was.",
+			resetEmailHintFailed:
+				"Iedereen die in de mislukte mail zat, krijgt samen één nieuwe mail. Verbeter het adres als het verkeerd was.",
+			resetNow: "Code resetten",
+			resetMailed: "Nieuwe code verstuurd. De oude code werkt niet meer.",
 			delivered: "afgeleverd",
 			undelivered:
 				"Eén codemail is niet aangekomen. Stuur hem opnieuw vanuit de ledenlijst, zo nodig naar een verbeterd adres. | {n} codemails zijn niet aangekomen. Stuur ze opnieuw vanuit de ledenlijst, zo nodig naar een verbeterd adres.",
-			codesResent:
-				"Eén code opnieuw verstuurd na een onbestelbare mail. De oude code is nooit aangekomen maar blijft geldig. | {n} codes opnieuw verstuurd na een onbestelbare mail. De oude codes zijn nooit aangekomen maar blijven geldig.",
 			deliverySent: "Verstuurd, nog geen ontvangstbevestiging",
 			deliveryDeferred: "Vertraagd: de ontvangende server weigert nu, Mailgun probeert het opnieuw",
 			deliveryDelivered: "Afgeleverd bij de mailserver van het lid",
 			deliveryFailed: "Niet aangekomen",
-			resend: "Opnieuw",
-			resendTitle: "Code opnieuw versturen",
-			resendFailed: "De codemail voor {name} is niet aangekomen.",
-			resendReason: "Reden: {reason}",
-			resendText:
-				"Iedereen die in deze mail zat krijgt een nieuwe code. De oude code is nooit aangekomen, maar blijft geldig omdat Voxa niet weet welke code het was.",
-			resendEmail: "E-mailadres",
-			resendEmailHint: "Verbeter het adres als het verkeerd was.",
-			resendNow: "Nieuwe code sturen",
-			resendDone: "Nieuwe code verstuurd.",
 		},
 		live: {
 			title: "Live beheer",
@@ -370,6 +377,7 @@ export default {
 			},
 		},
 		result: {
+			codesReset: "Codes gereset in deze vergadering",
 			hidden: "De uitslag blijft verborgen tot het punt gesloten is.",
 			back: "Terug",
 			eyebrow: "Uitslag punt {n}",

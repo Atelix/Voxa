@@ -72,6 +72,12 @@ export enum MailDelivery {
   Failed = "Failed",
 }
 
+/** How a reset code reaches the member. */
+export enum CodeResetMethod {
+  Mail = "Mail",
+  Paper = "Paper",
+}
+
 /** An item from the voter's point of view. */
 export enum BallotItemStatus {
   Pending = "Pending",
@@ -398,6 +404,11 @@ export interface MeetingModel {
   /** @format int32 */
   codesIssued: number;
   /**
+   * How many times the board replaced a member's code; each old code stopped working.
+   * @format int32
+   */
+  codesReset: number;
+  /**
    * Codes that voted at least once; known after archiving, or live while the codes exist.
    * @format int32
    */
@@ -464,6 +475,11 @@ export interface MeetingSummaryModel {
   /** @format int32 */
   codesIssued: number;
   /**
+   * How many times the board replaced a member's code; each old code stopped working.
+   * @format int32
+   */
+  codesReset: number;
+  /**
    * Codes that voted at least once; known after archiving, or live while the codes exist.
    * @format int32
    */
@@ -497,9 +513,15 @@ export interface OutboxMailModel {
   sentAt: string;
 }
 
-/** Fresh codes for paper slips. They are shown once and stored only as hashes. */
+export interface PaperCodeModel {
+  /** The member the slip is for. */
+  name: string;
+  code: string;
+}
+
+/** Fresh codes for paper slips, one per member. They are shown once and stored only as hashes. */
 export interface PaperCodesModel {
-  codes: string[];
+  codes: PaperCodeModel[];
 }
 
 export interface PaperCodesRequest {
@@ -533,15 +555,24 @@ export interface PaperVotesRequest {
   options: PaperOptionCount[];
 }
 
-/** Sends a new code to a voter whose code mail could not be delivered, optionally to a corrected address. */
-export interface ResendCodeRequest {
+/** Replaces a member's code with a new one; the old code stops working. */
+export interface ResetCodeRequest {
+  /** How a reset code reaches the member. */
+  method?: CodeResetMethod;
   /**
-   * The corrected address. Empty: the address on the list.
+   * With Voxa.Abstractions.Models.CodeResetMethod.Mail: a corrected address. Empty: the address on the list.
    * @format email
    * @minLength 0
    * @maxLength 320
    */
   email?: string | null;
+}
+
+export interface ResetCodeResultModel {
+  /** The members whose code was reset: the member, and with a mail that did not arrive, everyone in it. */
+  voters: VoterModel[];
+  /** With Voxa.Abstractions.Models.CodeResetMethod.Paper: the new code, shown once and stored only as a hash. */
+  paperCode: string | null;
 }
 
 /** The totals of a closed item. */
@@ -571,6 +602,12 @@ export interface ResultModel {
   votesNeeded: number;
   /** How an item ended. Elections and proposals use different values. */
   outcome: ResultOutcome;
+  /**
+   * How many times the board replaced a member's code in this meeting. Shown with the result, so a reset (which
+   * could be used to take over a member's vote) never goes unnoticed.
+   * @format int32
+   */
+  codesReset: number;
 }
 
 /**
@@ -695,10 +732,10 @@ export interface VoterListModel {
    */
   undelivered: number;
   /**
-   * Codes mailed again after a failed delivery; the undelivered codes stay valid.
+   * How many times a member's code was reset; each reset made the old code invalid.
    * @format int32
    */
-  codesResent: number;
+  codesReset: number;
   voters: VoterModel[];
 }
 
@@ -1539,18 +1576,18 @@ export class Api<
      * No description
      *
      * @tags AdminVoters
-     * @name AdminMeetingsVotersResendCreate
-     * @summary A new code for a voter whose code mail could not be delivered, optionally to a corrected address.
-     * @request POST:/api/admin/meetings/{meetingId}/voters/{voterId}/resend
+     * @name AdminMeetingsVotersResetCodeCreate
+     * @summary Replaces a member's code by mail or on paper; the old code stops working.
+     * @request POST:/api/admin/meetings/{meetingId}/voters/{voterId}/reset-code
      */
-    adminMeetingsVotersResendCreate: (
+    adminMeetingsVotersResetCodeCreate: (
       voterId: string,
       meetingId: string,
-      data: ResendCodeRequest,
+      data: ResetCodeRequest,
       params: RequestParams = {},
     ) =>
-      this.request<VoterModel, any>({
-        path: `/api/admin/meetings/${meetingId}/voters/${voterId}/resend`,
+      this.request<ResetCodeResultModel, any>({
+        path: `/api/admin/meetings/${meetingId}/voters/${voterId}/reset-code`,
         method: "POST",
         body: data,
         type: ContentType.Json,

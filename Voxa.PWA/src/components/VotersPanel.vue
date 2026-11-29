@@ -31,8 +31,8 @@
 			<v-alert v-if="list.undelivered" type="warning" variant="tonal" class="mb-4">
 				{{ $t("board.voters.undelivered", { n: list.undelivered }, list.undelivered) }}
 			</v-alert>
-			<p v-if="list.codesResent" class="text-body-small text-medium-emphasis mb-4">
-				{{ $t("board.voters.codesResent", { n: list.codesResent }, list.codesResent) }}
+			<p v-if="list.codesReset" class="text-body-small text-medium-emphasis mb-4">
+				{{ $t("board.voters.codesReset", { n: list.codesReset }, list.codesReset) }}
 			</p>
 
 			<div v-if="!list.codesSent" class="d-flex flex-wrap ga-2 mb-2">
@@ -108,9 +108,18 @@
 												color="error"
 												class="ml-2"
 												prepend-icon="mdi-email-sync-outline"
-												@click="openResend(voter)"
+												@click="openReset(voter)"
 												>{{ $t("board.voters.resend") }}</v-btn
 											>
+											<v-btn
+												v-else
+												icon="mdi-lock-reset"
+												size="small"
+												variant="text"
+												class="ml-1"
+												:aria-label="$t('board.voters.resetFor', { name: voter.name })"
+												:title="$t('board.voters.reset')"
+												@click="openReset(voter)" />
 										</template>
 										<v-btn
 											v-else
@@ -193,9 +202,10 @@
 					<template v-else>
 						<v-alert type="warning" variant="tonal" class="mb-4">{{ $t("board.voters.paperOnce") }}</v-alert>
 						<div class="voxa-paper">
-							<div v-for="code in paperCodes" :key="code" class="voxa-slip">
+							<div v-for="slip in paperCodes" :key="slip.code" class="voxa-slip">
 								<div class="text-body-small">{{ meeting.name }}</div>
-								<div class="voxa-heading" style="font-size: 1.4rem; letter-spacing: 0.15em">{{ code }}</div>
+								<div class="text-body-medium font-weight-bold">{{ slip.name }}</div>
+								<div class="voxa-heading" style="font-size: 1.4rem; letter-spacing: 0.15em">{{ slip.code }}</div>
 								<div class="text-body-small">{{ origin }}</div>
 							</div>
 						</div>
@@ -221,27 +231,62 @@
 				</v-card-actions>
 			</v-card>
 		</v-dialog>
-		<v-dialog v-model="resendDialog" max-width="520">
-			<v-card v-if="resendVoter" :title="$t('board.voters.resendTitle')">
+		<v-dialog v-model="resetDialog" max-width="520">
+			<v-card v-if="resetVoter" :title="$t('board.voters.resetTitle', { name: resetVoter.name })">
 				<v-card-text>
-					<p class="mb-2">{{ $t("board.voters.resendFailed", { name: resendVoter.name }) }}</p>
-					<p v-if="resendVoter.mailError" class="text-body-small text-medium-emphasis mb-4">
-						{{ $t("board.voters.resendReason", { reason: resendVoter.mailError }) }}
-					</p>
-					<p class="text-body-medium mb-4">{{ $t("board.voters.resendText") }}</p>
-					<v-text-field
-						v-model="resendEmail"
-						type="email"
-						:label="$t('board.voters.resendEmail')"
-						:hint="$t('board.voters.resendEmailHint')"
-						persistent-hint />
+					<template v-if="!resetPaperCode">
+						<template v-if="resetVoter.mailDelivery === MailDelivery.Failed">
+							<p class="mb-2">{{ $t("board.voters.resetFailed") }}</p>
+							<p v-if="resetVoter.mailError" class="text-body-small text-medium-emphasis mb-4">
+								{{ $t("board.voters.resetReason", { reason: resetVoter.mailError }) }}
+							</p>
+						</template>
+						<p class="text-body-medium mb-4">{{ $t("board.voters.resetText") }}</p>
+						<v-radio-group v-model="resetMethod" :label="$t('board.voters.resetHow')" hide-details class="mb-2">
+							<v-radio :value="CodeResetMethod.Mail" :label="$t('board.voters.resetByMail')" />
+							<v-radio :value="CodeResetMethod.Paper" :label="$t('board.voters.resetOnPaper')" />
+						</v-radio-group>
+						<v-text-field
+							v-if="resetMethod === CodeResetMethod.Mail"
+							v-model="resetEmail"
+							type="email"
+							:label="$t('board.voters.resetEmail')"
+							:hint="
+								resetVoter.mailDelivery === MailDelivery.Failed
+									? $t('board.voters.resetEmailHintFailed')
+									: $t('board.voters.resetEmailHint')
+							"
+							persistent-hint />
+					</template>
+					<template v-else>
+						<v-alert type="warning" variant="tonal" class="mb-4">{{ $t("board.voters.paperOnce") }}</v-alert>
+						<div class="voxa-paper">
+							<div class="voxa-slip">
+								<div class="text-body-small">{{ meeting.name }}</div>
+								<div class="text-body-medium font-weight-bold">{{ resetVoter.name }}</div>
+								<div class="voxa-heading" style="font-size: 1.4rem; letter-spacing: 0.15em">{{ resetPaperCode }}</div>
+								<div class="text-body-small">{{ origin }}</div>
+							</div>
+						</div>
+					</template>
 				</v-card-text>
 				<v-card-actions>
 					<v-spacer />
-					<v-btn variant="text" @click="resendDialog = false">{{ $t("common.cancel") }}</v-btn>
-					<v-btn color="primary" variant="flat" :disabled="!resendEmail" :loading="busy === 'resend'" @click="resend">{{
-						$t("board.voters.resendNow")
-					}}</v-btn>
+					<template v-if="!resetPaperCode">
+						<v-btn variant="text" @click="resetDialog = false">{{ $t("common.cancel") }}</v-btn>
+						<v-btn
+							color="primary"
+							variant="flat"
+							:disabled="resetMethod === CodeResetMethod.Mail && !resetEmail"
+							:loading="busy === 'reset'"
+							@click="resetCode"
+							>{{ $t("board.voters.resetNow") }}</v-btn
+						>
+					</template>
+					<template v-else>
+						<v-btn variant="text" prepend-icon="mdi-printer" @click="print">{{ $t("common.print") }}</v-btn>
+						<v-btn color="primary" variant="flat" @click="resetDialog = false">{{ $t("common.close") }}</v-btn>
+					</template>
 				</v-card-actions>
 			</v-card>
 		</v-dialog>
@@ -253,8 +298,14 @@
 import { computed, onMounted, reactive, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import ConfirmDialog from "@/components/ConfirmDialog.vue"
-import { MailDelivery } from "@/logic/api"
-import type { MeetingModel, SendCodesResultModel, VoterImportResultModel, VoterModel } from "@/logic/api"
+import { CodeResetMethod, MailDelivery } from "@/logic/api"
+import type {
+	MeetingModel,
+	PaperCodeModel,
+	SendCodesResultModel,
+	VoterImportResultModel,
+	VoterModel,
+} from "@/logic/api"
 import { normalizeApiError } from "@/logic/ApiError"
 import { useApi } from "@/services/useApi"
 import { useLoader } from "@/services/useLoader"
@@ -280,13 +331,15 @@ const testEmail = ref("")
 const confirmSend = ref(false)
 const paperDialog = ref(false)
 const paperCount = ref(1)
-const paperCodes = ref<string[]>([])
+const paperCodes = ref<PaperCodeModel[]>([])
 const snackbar = ref(false)
 const snackbarText = ref("")
 const origin = window.location.host
-const resendDialog = ref(false)
-const resendVoter = ref<VoterModel | null>(null)
-const resendEmail = ref("")
+const resetDialog = ref(false)
+const resetVoter = ref<VoterModel | null>(null)
+const resetMethod = ref<CodeResetMethod>(CodeResetMethod.Mail)
+const resetEmail = ref("")
+const resetPaperCode = ref<string | null>(null)
 
 /** How a voter's code mail is doing, as the mail provider reported it. */
 function deliveryLook(voter: VoterModel): { icon: string; color: string | undefined; label: string } {
@@ -378,29 +431,36 @@ async function send(): Promise<void> {
 	}
 }
 
-function openResend(voter: VoterModel): void {
-	resendVoter.value = voter
-	resendEmail.value = voter.email ?? ""
-	resendDialog.value = true
+function openReset(voter: VoterModel): void {
+	resetVoter.value = voter
+	resetMethod.value = voter.email ? CodeResetMethod.Mail : CodeResetMethod.Paper
+	resetEmail.value = voter.email ?? ""
+	resetPaperCode.value = null
+	resetDialog.value = true
 }
 
-async function resend(): Promise<void> {
-	const voter = resendVoter.value
+async function resetCode(): Promise<void> {
+	const voter = resetVoter.value
 	if (!voter) return
+	const method = resetMethod.value
 	const result = await act(
-		"resend",
+		"reset",
 		async () =>
 			(
-				await api.admin.adminMeetingsVotersResendCreate(voter.id, String(props.meeting.id), {
-					email: resendEmail.value,
+				await api.admin.adminMeetingsVotersResetCodeCreate(voter.id, String(props.meeting.id), {
+					method,
+					email: method === CodeResetMethod.Mail ? resetEmail.value : null,
 				})
 			).data,
-		t("board.voters.resendDone")
+		method === CodeResetMethod.Mail ? t("board.voters.resetMailed") : undefined
 	)
-	if (result) {
-		resendDialog.value = false
-		await loader.load()
+	if (!result) return
+	if (result.paperCode) {
+		resetPaperCode.value = result.paperCode
+	} else {
+		resetDialog.value = false
 	}
+	await loader.load()
 }
 
 async function createPaper(): Promise<void> {

@@ -41,8 +41,8 @@ public sealed record VoterListModel
     /// <summary>Voters whose code mail could not be delivered and can be sent again.</summary>
     public required int Undelivered { get; init; }
 
-    /// <summary>Codes mailed again after a failed delivery; the undelivered codes stay valid.</summary>
-    public required int CodesResent { get; init; }
+    /// <summary>How many times a member's code was reset; each reset made the old code invalid.</summary>
+    public required int CodesReset { get; init; }
 
     public required IReadOnlyList<VoterModel> Voters { get; init; }
 }
@@ -107,13 +107,34 @@ public sealed record SendCodesResultModel
     public required int WithoutEmail { get; init; }
 }
 
-/// <summary>Sends a new code to a voter whose code mail could not be delivered, optionally to a corrected address.</summary>
-public sealed class ResendCodeRequest
+/// <summary>How a reset code reaches the member.</summary>
+public enum CodeResetMethod
 {
-    /// <summary>The corrected address. Empty: the address on the list.</summary>
+    /// <summary>By mail, to the address on the list or a corrected one.</summary>
+    Mail = 0,
+
+    /// <summary>On a paper slip: the code is shown once to print or hand over.</summary>
+    Paper = 1,
+}
+
+/// <summary>Replaces a member's code with a new one; the old code stops working.</summary>
+public sealed class ResetCodeRequest
+{
+    public CodeResetMethod Method { get; init; }
+
+    /// <summary>With <see cref="CodeResetMethod.Mail"/>: a corrected address. Empty: the address on the list.</summary>
     [StringLength(320)]
     [EmailAddress]
     public string? Email { get; init; }
+}
+
+public sealed record ResetCodeResultModel
+{
+    /// <summary>The members whose code was reset: the member, and with a mail that did not arrive, everyone in it.</summary>
+    public required IReadOnlyList<VoterModel> Voters { get; init; }
+
+    /// <summary>With <see cref="CodeResetMethod.Paper"/>: the new code, shown once and stored only as a hash.</summary>
+    public required string? PaperCode { get; init; }
 }
 
 public sealed class PaperCodesRequest
@@ -122,10 +143,18 @@ public sealed class PaperCodesRequest
     public int Count { get; init; }
 }
 
-/// <summary>Fresh codes for paper slips. They are shown once and stored only as hashes.</summary>
+/// <summary>Fresh codes for paper slips, one per member. They are shown once and stored only as hashes.</summary>
 public sealed record PaperCodesModel
 {
-    public required IReadOnlyList<string> Codes { get; init; }
+    public required IReadOnlyList<PaperCodeModel> Codes { get; init; }
+}
+
+public sealed record PaperCodeModel
+{
+    /// <summary>The member the slip is for.</summary>
+    public required string Name { get; init; }
+
+    public required string Code { get; init; }
 }
 
 public sealed class TestMailRequest

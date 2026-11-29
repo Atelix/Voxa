@@ -99,6 +99,8 @@ public class VoxaContext(DbContextOptions<VoxaContext> options) : DbContext(opti
             voter.Property(static v => v.GuardianName).HasMaxLength(200);
             voter.Property(static v => v.MailError).HasMaxLength(Logic.MailEventLogic.ErrorLength);
             voter.HasIndex(static v => v.MailReference);
+            voter.HasIndex(static v => v.VotingCodeId).IsUnique();
+            voter.HasOne(static v => v.VotingCode).WithMany().HasForeignKey(static v => v.VotingCodeId).OnDelete(DeleteBehavior.SetNull);
         });
     }
 }

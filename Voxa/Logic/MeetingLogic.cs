@@ -226,6 +226,7 @@ public sealed class MeetingLogic(VoxaContext context, ClubSettingsStore club, Ti
             ItemCount = summary.ItemCount,
             VoterCount = summary.VoterCount,
             CodesIssued = summary.CodesIssued,
+            CodesReset = summary.CodesReset,
             CodesUsed = summary.CodesUsed,
             ArchivedAt = summary.ArchivedAt,
             EarliestAdvanceOpensAt = EarliestAdvance(meeting.StartsAt, settings.AdvanceVotingMaxDays),

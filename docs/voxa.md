@@ -19,7 +19,9 @@ sender and statute rules are settings in the app, so the same code runs for ever
    (**Papieren codes**). Voters who share an address, such as a parent of several youth members, get one mail with a
    code per member and one link that opens the voting page with all of those codes.
    With Mailgun webhooks set up ([Delivery confirmation](#delivery-confirmation)) the member list shows per member
-   whether the mail arrived; a mail that bounced can be sent again with a new code, to a corrected address if needed.
+   whether the mail arrived. A member who lost their code, or whose mail bounced, gets a new one with **Nieuwe code**
+   (or **Opnieuw**): by mail, to a corrected address if needed, or on paper. The old code stops working
+   ([Resetting a code](#resetting-a-code)).
 6. **Meeting night** (`/admin/meeting/<id>/live`): open the hall screen (`/hall/<id>`) on the projector; it shows
    the QR code to the voting page. Open an item, let people vote, close it. Only then the result appears; add paper
    votes on the result page and show it on the hall screen.
@@ -34,16 +36,20 @@ sender and statute rules are settings in the app, so the same code runs for ever
 ## Secrecy and privacy
 
 - A code is 12 random characters (`XXXX-XXXX-XXXX`, 60 bits, no look-alike characters). The database stores only its
-  HMAC-SHA256 hash with the server's `Codes:Pepper`; the readable code exists only in memory while its mail is sent.
-- Nothing links a code to a voter: voters are mailed in random order, and the voter record only notes that a code
-  was sent.
+  HMAC-SHA256 hash with the server's `Codes:Pepper`; the readable code exists only in memory while its mail is sent
+  or its slip is shown.
+- Like a password, each member's record points to the hash of their code, so the board can reset a lost code
+  ([Resetting a code](#resetting-a-code)). The database therefore knows which member holds which code and on which
+  items that code voted (the "used" marks), but never what it voted: votes are counters only. The board's screens
+  show neither link.
 - Every code is the vote of one member, also when one person holds several (a parent voting for their children). The
   voting page can hold several codes: a vote goes out once per selected code, all selected by default, and the voter
   can untick a code to vote differently for that member. The codes stay in the browser tab; the server gets each vote
   as a separate request and does not learn which codes were used together.
 - A vote raises counters (ballots per item and channel, choices per option and channel) and marks the code as used
-  for that item, in one transaction. There is no row per vote, no timestamp and no code next to a choice, so neither
-  the board nor a database administrator can tell who voted what or in which order.
+  for that item, in one transaction. There is no row per vote, no timestamp and no code next to a choice, so the
+  board cannot tell who voted what. See [Remaining risk](#remaining-risk-timing) for someone who watches the live
+  database while people vote.
 - While an item is open, the board and the hall screen see only the number of ballots. Results are visible after the
   item is closed.
 - The code travels in the request body and in the URL fragment of the mail link (`#code=...`), which browsers never
@@ -54,7 +60,7 @@ sender and statute rules are settings in the app, so the same code runs for ever
   million guesses an hour for two weeks finds a code with a chance of about one in a million.
 - The board login allows 5 wrong passwords per address and 100 from all addresses together per 10 minutes; the
   password must be at least 16 characters. Paper codes are only made for members without an email address who have
-  no code yet, so there is never more than one code per member.
+  no code yet, and a reset replaces a code instead of adding one, so there is never more than one code per member.
 - Delivery confirmation is kept per voter (by address), never per code: the mail carries a random reference that
   names the mail, not the code, and only the latest state is stored, without a time, so it says nothing about the
   order in which mails and codes went out. It is deleted with the voter list.
@@ -103,11 +109,9 @@ bounce, an unknown address or a refused message, with the reason).
   changes nothing. A replayed genuine event is therefore harmless.
 - Opens are not tracked: open tracking stays off, because it would tell the board who read the mail and adds a
   tracking pixel to it.
-- **Opnieuw** on a member whose mail did not arrive sends one new mail with a new code for every member in that
-  mail (a shared address), to the address on the list or a corrected one. Only a failure Mailgun reported allows it,
-  once per failure. The undelivered code cannot be found among the hashes (nothing links it to the member), so it
-  stays valid: it exists only in Mailgun's copy of the message. The member list shows how many codes were sent
-  again; they do not count towards the turnout.
+- **Opnieuw** on a member whose mail did not arrive resets the codes of everyone in that mail (a shared address)
+  and sends them one new mail, to the address on the list or a corrected one; see
+  [Resetting a code](#resetting-a-code).
 - In the test mailbox every code mail counts as delivered at once.
 
 ### Setting it up in Mailgun
@@ -122,6 +126,32 @@ bounce, an unknown address or a refused message, with the reason).
    means the signing key does not match.
 5. Send the codes. Within minutes the member list shows which mails were delivered. (A test mail from the meeting
    page has no reference, so it shows up only in Mailgun's logs.)
+
+## Resetting a code
+
+**Nieuwe code** next to a member in the member list replaces their code, like a password reset: by mail (to the
+address on the list or a corrected one) or on paper (shown once, to print or hand over at the desk).
+
+- The stored hash is replaced, so the old code stops working at once, also in a voting page that still has it open.
+- The items the old code voted on stay voted for the new one, so a reset never gives a second vote.
+- Only this member's code changes; others at the same address keep theirs. After a bounced mail (**Opnieuw**)
+  everyone in that mail gets a new code, in one new mail.
+- Every reset counts on the meeting. The member list and every result page show the number, so a reset cannot go
+  unnoticed. Resets do not change the number of codes issued (the turnout's base).
+- A reset could be misused by a board member to take over someone's vote: the new code works and the member's own
+  code no longer does. The member notices when their code is refused; check identity before handing out a paper
+  code, and compare the reset count with the resets you know of.
+
+### Remaining risk: timing
+
+Because the database knows which member holds which code, a vote by that code is linked to a member in time: the
+code's "used" mark for an item and the counter it raised are written in the same transaction. Someone with direct
+access to the running database (a server administrator, or anyone with its write-ahead log or a backup taken while
+an item is open) could watch the counters change vote by vote and see which member's code was marked used at the
+same moment, and so learn how that member voted. Before codes were linked to members the same observation showed
+only an anonymous code. The board's screens and the API never show this link. To keep the risk small: limit access
+to the server and database, do not keep database backups or log archives from voting periods, and archive the
+meeting soon after it ends (archiving deletes the codes and the links).
 
 ## Trial mode
 

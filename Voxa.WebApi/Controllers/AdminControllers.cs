@@ -137,10 +137,10 @@ public class AdminVotersController(IVoterLogic voterLogic) : ControllerBase
     public async Task<ActionResult<SendCodesResultModel>> Send(Guid meetingId, CancellationToken cancellationToken) =>
         await voterLogic.SendCodesAsync(meetingId, cancellationToken);
 
-    /// <summary>A new code for a voter whose code mail could not be delivered, optionally to a corrected address.</summary>
-    [HttpPost("{voterId:guid}/resend")]
-    public async Task<ActionResult<VoterModel>> Resend(Guid voterId, ResendCodeRequest request, CancellationToken cancellationToken) =>
-        await voterLogic.ResendCodeAsync(voterId, request, cancellationToken);
+    /// <summary>Replaces a member's code by mail or on paper; the old code stops working.</summary>
+    [HttpPost("{voterId:guid}/reset-code")]
+    public async Task<ActionResult<ResetCodeResultModel>> ResetCode(Guid voterId, ResetCodeRequest request, CancellationToken cancellationToken) =>
+        await voterLogic.ResetCodeAsync(voterId, request, cancellationToken);
 
     /// <summary>Codes for paper slips, shown once.</summary>
     [HttpPost("paper")]

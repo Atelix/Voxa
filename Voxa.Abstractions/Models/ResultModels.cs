@@ -72,6 +72,12 @@ public sealed record ResultModel
     public required int VotesNeeded { get; init; }
 
     public required ResultOutcome Outcome { get; init; }
+
+    /// <summary>
+    /// How many times the board replaced a member's code in this meeting. Shown with the result, so a reset (which
+    /// could be used to take over a member's vote) never goes unnoticed.
+    /// </summary>
+    public required int CodesReset { get; init; }
 }
 
 public sealed record LiveItemModel
