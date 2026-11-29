@@ -36,7 +36,7 @@ public sealed class LanguageTests : IDisposable
     {
         var mail = CodeMail.Build(Meeting(language: null), Club("en"), [new MailedCode(new Voter { Name = "Jeugd Een", GuardianName = "Ouder" }, "AAAA-BBBB")], "ouder@example.org", App());
 
-        Assert.Equal("Your personal voting code for the ALV 2027", mail.Subject);
+        Assert.Equal("Your voting code for the ALV 2027", mail.Subject);
         Assert.Contains("Hi Ouder,", mail.Text, StringComparison.Ordinal);
         Assert.Contains("On Tuesday 2 February 2027, 18:45 in Kantine, Club holds the ALV 2027.", mail.Text, StringComparison.Ordinal);
         Assert.Contains("With this code you vote on behalf of Jeugd Een.", mail.Text, StringComparison.Ordinal);

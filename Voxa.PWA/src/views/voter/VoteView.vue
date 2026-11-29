@@ -15,7 +15,6 @@
 			</v-avatar>
 			<h1 class="voxa-heading text-primary text-headline-small mb-2">{{ $t("vote.receivedTitle") }}</h1>
 			<p class="text-title-medium mb-3">{{ item.title }}</p>
-			<p class="text-body-medium text-medium-emphasis mb-2">{{ $t("vote.receivedSecret") }}</p>
 			<p v-if="counted > 1" class="text-body-medium mb-2">{{ $t("vote.receivedFor", { n: counted }) }}</p>
 			<p class="text-body-medium text-medium-emphasis mb-6">{{ $t("vote.receivedResult") }}</p>
 			<v-btn v-if="available.length" color="primary" size="large" block class="mb-2" @click="again">{{
@@ -66,9 +65,7 @@
 					<p class="text-body-medium">{{ selected.map(maskCode).join(", ") }}</p>
 				</template>
 			</v-card>
-			<v-alert type="info" variant="tonal" icon="mdi-shield-lock-outline" class="mb-4">{{
-				$t("vote.finalNotice")
-			}}</v-alert>
+			<v-alert type="info" variant="tonal" class="mb-4">{{ $t("vote.finalNotice") }}</v-alert>
 			<v-alert v-if="action.error.value" type="error" variant="tonal" class="mb-4">{{ errorText }}</v-alert>
 			<action-bar>
 				<v-btn color="primary" size="x-large" block :loading="action.pending.value" @click="send">{{

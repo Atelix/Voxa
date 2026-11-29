@@ -55,7 +55,6 @@ public static class CodeMail
         var keep = T(several ? "Mail.KeepSeveral" : "Mail.KeepOne");
         // Members often cannot find the mail in the hall, or do not have this mailbox on their phone.
         var bring = T(several ? "Mail.BringSeveral" : "Mail.BringOne");
-        var secret = T("Mail.Secret");
 
         var lines = new List<string?> { F("Mail.Greeting", greeting), string.Empty, intro };
         if (several)
@@ -71,7 +70,7 @@ public static class CodeMail
             lines.Add($"{T("Mail.YourCode")}: {codes[0].Code}");
         }
 
-        lines.AddRange([$"{T("Mail.VotingPage")}: {link}", string.Empty, bring, string.Empty, keep, advance, string.Empty, secret, F("Mail.SignOff", club.ClubName)]);
+        lines.AddRange([$"{T("Mail.VotingPage")}: {link}", string.Empty, bring, string.Empty, keep, advance, string.Empty, F("Mail.SignOff", club.ClubName)]);
         var text = string.Join("\n", lines.Where(static line => line is not null));
 
         static string E(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
@@ -100,7 +99,7 @@ public static class CodeMail
             <p><a href="{E(link)}" style="display:inline-block;background:{E(club.PrimaryColor)};color:#FFFFFF;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:600">{E(T("Mail.OpenVotingPage"))}</a></p>
             <p style="font-weight:600">{E(bring)}</p>
             <p style="font-size:14px;color:#5A5784">{E(keep)}</p>
-            <p style="font-size:14px;color:#5A5784">{E(advance)} {E(secret)}</p>
+            <p style="font-size:14px;color:#5A5784">{E(advance)}</p>
             </td></tr></table></td></tr></table></body></html>
             """;
         var from = $"{club.MailFromName} <{club.MailFromAddress}>";
