@@ -31,13 +31,10 @@
 
 	<div class="px-6 pt-6 d-flex flex-column ga-3 text-body-medium">
 		<div class="d-flex ga-3">
-			<v-icon icon="mdi-shield-lock-outline" color="primary" />
-			<span>
-				{{ $t("start.secret") }}
-				<router-link :to="{ name: 'privacy' }" class="text-primary font-weight-bold">{{
-					$t("start.howItWorks")
-				}}</router-link>
-			</span>
+			<v-icon icon="mdi-information-outline" color="primary" />
+			<router-link :to="{ name: 'privacy' }" class="text-primary font-weight-bold">{{
+				$t("start.howItWorks")
+			}}</router-link>
 		</div>
 		<div class="d-flex ga-3">
 			<v-icon icon="mdi-email-outline" color="primary" />

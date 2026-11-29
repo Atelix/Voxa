@@ -190,10 +190,10 @@
     <value>Proefgegevens en de testmailbox bestaan alleen in de proefopstelling (Mail__Mode=Outbox).</value>
   </data>
   <data name="Mail.SubjectOne" xml:space="preserve">
-    <value>Je persoonlijke stemcode voor de {0}</value>
+    <value>Je stemcode voor de {0}</value>
   </data>
   <data name="Mail.SubjectSeveral" xml:space="preserve">
-    <value>Je persoonlijke stemcodes voor de {0}</value>
+    <value>Je stemcodes voor de {0}</value>
   </data>
   <data name="Mail.Greeting" xml:space="preserve">
     <value>Hoi {0},</value>
@@ -217,7 +217,7 @@
     <value>Met deze code stem je namens {0}.</value>
   </data>
   <data name="Mail.Several" xml:space="preserve">
-    <value>Dit adres hoort bij {0} stemgerechtigde leden, dus je krijgt {0} codes: elke code is de stem van één lid. Met de knop open je de stempagina met alle codes. Je stemt dan voor alle leden tegelijk, of per lid apart.</value>
+    <value>Dit adres hoort bij {0} stemgerechtigde leden, dus je krijgt {0} codes, één per lid. De knop opent de stempagina met alle codes. Je stemt voor iedereen tegelijk of per lid apart.</value>
   </data>
   <data name="Mail.CodeFor" xml:space="preserve">
     <value>Stemcode voor {0}</value>
@@ -232,10 +232,10 @@
     <value>Open de stempagina</value>
   </data>
   <data name="Mail.KeepOne" xml:space="preserve">
-    <value>Deze code is alleen voor jou. Deel hem niet: wie de code heeft, kan er één keer per stempunt mee stemmen.</value>
+    <value>Deel deze code niet: wie hem heeft, kan ermee stemmen.</value>
   </data>
   <data name="Mail.KeepSeveral" xml:space="preserve">
-    <value>Deze codes zijn alleen voor jou. Deel ze niet: wie een code heeft, kan er één keer per stempunt mee stemmen.</value>
+    <value>Deel deze codes niet: wie een code heeft, kan ermee stemmen.</value>
   </data>
   <data name="Mail.Advance" xml:space="preserve">
     <value>Vooraf stemmen kan vanaf {0} tot het begin van de vergadering.</value>
@@ -248,9 +248,6 @@
   </data>
   <data name="Mail.BringSeveral" xml:space="preserve">
     <value>Je hebt deze codes in de zaal nodig. Zorg dat je deze mail op je telefoon kunt openen, of maak een screenshot van de codes.</value>
-  </data>
-  <data name="Mail.Secret" xml:space="preserve">
-    <value>Je stem is geheim: niemand, ook het bestuur niet, kan zien wat jij hebt gestemd.</value>
   </data>
   <data name="Mail.SignOff" xml:space="preserve">
     <value>Groet, het bestuur van {0}</value>

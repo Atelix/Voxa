@@ -137,7 +137,7 @@
 					<div class="d-flex justify-center mb-2"><qr-code :value="origin" :size="180" /></div>
 					<p class="voxa-heading text-primary">{{ host }}</p>
 				</v-card>
-				<p class="text-body-small text-medium-emphasis mt-4">{{ $t("board.live.secrecy") }}</p>
+				<p class="text-body-small text-medium-emphasis mt-4">{{ $t("board.live.qrHelp") }}</p>
 			</v-col>
 		</v-row>
 		<v-snackbar v-model="snackbar" timeout="4000">{{ snackbarText }}</v-snackbar>
