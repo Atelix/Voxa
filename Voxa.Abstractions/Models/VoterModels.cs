@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Voxa.Persistence.Entity;
 
 namespace Voxa.Abstractions.Models;
 
@@ -13,6 +14,18 @@ public sealed record VoterModel
     public required string? GuardianName { get; init; }
 
     public required bool CodeSent { get; init; }
+
+    /// <summary>What the mail provider reported about the code mail.</summary>
+    public required MailDelivery MailDelivery { get; init; }
+
+    /// <summary>Why the code mail could not be delivered, when <see cref="MailDelivery"/> is Failed.</summary>
+    public required string? MailError { get; init; }
+
+    /// <summary>
+    /// The agenda items this member's code has voted on (with an earlier code too, after a reset). It says that the
+    /// member voted, never what.
+    /// </summary>
+    public required IReadOnlyList<Guid> VotedItemIds { get; init; }
 }
 
 public sealed record VoterListModel
@@ -24,6 +37,18 @@ public sealed record VoterListModel
     public required int WithoutEmail { get; init; }
 
     public required int CodesSent { get; init; }
+
+    /// <summary>
+    /// True when delivery is reported: Mailgun with a webhook signing key, or the test mailbox. Otherwise every mailed
+    /// code stays at Sent.
+    /// </summary>
+    public required bool DeliveryTracking { get; init; }
+
+    /// <summary>Voters whose code mail could not be delivered and can be sent again.</summary>
+    public required int Undelivered { get; init; }
+
+    /// <summary>How many times a member's code was reset; each reset made the old code invalid.</summary>
+    public required int CodesReset { get; init; }
 
     public required IReadOnlyList<VoterModel> Voters { get; init; }
 }
@@ -88,16 +113,54 @@ public sealed record SendCodesResultModel
     public required int WithoutEmail { get; init; }
 }
 
+/// <summary>How a reset code reaches the member.</summary>
+public enum CodeResetMethod
+{
+    /// <summary>By mail, to the address on the list or a corrected one.</summary>
+    Mail = 0,
+
+    /// <summary>On a paper slip: the code is shown once to print or hand over.</summary>
+    Paper = 1,
+}
+
+/// <summary>Replaces a member's code with a new one; the old code stops working.</summary>
+public sealed class ResetCodeRequest
+{
+    public CodeResetMethod Method { get; init; }
+
+    /// <summary>With <see cref="CodeResetMethod.Mail"/>: a corrected address. Empty: the address on the list.</summary>
+    [StringLength(320)]
+    [EmailAddress]
+    public string? Email { get; init; }
+}
+
+public sealed record ResetCodeResultModel
+{
+    /// <summary>The members whose code was reset: the member, and with a mail that did not arrive, everyone in it.</summary>
+    public required IReadOnlyList<VoterModel> Voters { get; init; }
+
+    /// <summary>With <see cref="CodeResetMethod.Paper"/>: the new code, shown once and stored only as a hash.</summary>
+    public required string? PaperCode { get; init; }
+}
+
 public sealed class PaperCodesRequest
 {
     [Range(1, 500)]
     public int Count { get; init; }
 }
 
-/// <summary>Fresh codes for paper slips. They are shown once and stored only as hashes.</summary>
+/// <summary>Fresh codes for paper slips, one per member. They are shown once and stored only as hashes.</summary>
 public sealed record PaperCodesModel
 {
-    public required IReadOnlyList<string> Codes { get; init; }
+    public required IReadOnlyList<PaperCodeModel> Codes { get; init; }
+}
+
+public sealed record PaperCodeModel
+{
+    /// <summary>The member the slip is for.</summary>
+    public required string Name { get; init; }
+
+    public required string Code { get; init; }
 }
 
 public sealed class TestMailRequest

@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Voxa.Abstractions.Services;
+using Voxa.Logic;
 
 namespace Voxa.Services;
 
@@ -29,6 +30,12 @@ public sealed class MailgunMailSender(HttpClient http, IOptions<MailOptions> opt
             new("o:tracking-clicks", "no"),
             new("o:tracking-opens", "no"),
         };
+        if (mail.Reference is { } reference)
+        {
+            // Comes back in the delivery events (user-variables), so the event finds its mail without the address.
+            fields.Add(new("v:" + MailEventLogic.ReferenceVariable, reference.ToString("N")));
+        }
+
         if (!string.IsNullOrWhiteSpace(mail.ReplyTo))
         {
             fields.Add(new("h:Reply-To", mail.ReplyTo));

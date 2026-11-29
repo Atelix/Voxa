@@ -25,6 +25,12 @@ public class Meeting
     /// <summary>How many voting codes were issued (mail and paper). Kept after archiving for the turnout.</summary>
     public int CodesIssued { get; set; }
 
+    /// <summary>
+    /// How many times the board replaced a member's code (lost, or the mail did not arrive). The old code stops
+    /// working; the count is shown with the results so a reset cannot go unnoticed.
+    /// </summary>
+    public int CodesReset { get; set; }
+
     /// <summary>How many codes voted at least once. Saved when the meeting is archived, when the codes are deleted.</summary>
     public int? CodesUsedAtArchive { get; set; }
 

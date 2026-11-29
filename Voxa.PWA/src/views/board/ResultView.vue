@@ -48,6 +48,9 @@
 					<div class="d-flex justify-space-between text-medium-emphasis">
 						<span>{{ $t("board.result.paper") }}</span><span>{{ result.ballots.paper }}</span>
 					</div>
+					<div class="d-flex justify-space-between text-medium-emphasis mt-2">
+						<span>{{ $t("board.result.codesReset") }}</span><span>{{ result.codesReset }}</span>
+					</div>
 				</v-card>
 				<v-card class="pa-5 voxa-no-print">
 					<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.result.paperTitle") }}</h2>

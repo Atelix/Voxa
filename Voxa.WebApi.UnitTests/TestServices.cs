@@ -14,6 +14,32 @@ internal sealed class TestClient : IClientIdentity
     public string Network { get; set; } = "192.0.2.1";
 }
 
+/// <summary>
+/// Puts mail in the test mailbox. With <see cref="AsProvider"/> it acts like Mailgun (not a trial, so deliveries wait
+/// for events), and with <see cref="Refuse"/> the provider refuses every mail. <see cref="Last"/> is the last mail.
+/// </summary>
+internal sealed class SwitchableMailSender(OutboxMailSender outbox) : IMailSender
+{
+    public bool AsProvider { get; set; }
+
+    public bool Refuse { get; set; }
+
+    public OutgoingMail? Last { get; private set; }
+
+    public bool IsTrial => !AsProvider;
+
+    public async Task<bool> SendAsync(OutgoingMail mail, CancellationToken cancellationToken)
+    {
+        if (Refuse)
+        {
+            return false;
+        }
+
+        Last = mail;
+        return await outbox.SendAsync(mail, cancellationToken);
+    }
+}
+
 /// <summary>Every logic class on one in-memory database, with mail in the test mailbox and a fake clock.</summary>
 internal sealed class TestServices : IDisposable
 {
@@ -24,11 +50,13 @@ internal sealed class TestServices : IDisposable
         Club = new ClubSettingsStore(Context);
         Codes = new CodeService(Options.Create(new CodeOptions { Pepper = "test-pepper" }));
         Outbox = new OutboxMailSender(Time);
+        Mail = new SwitchableMailSender(Outbox);
         Limiter = new AttemptLimiter(Time);
         Meetings = new MeetingLogic(Context, Club, Time);
         Agenda = new AgendaLogic(Context);
         Results = new ResultLogic(Context, Time);
-        Voters = new VoterLogic(Context, Club, Codes, Outbox, Options.Create(new AppOptions { PublicUrl = "https://stem.example.org" }));
+        Voters = new VoterLogic(Context, Club, Codes, Mail, Options.Create(new AppOptions { PublicUrl = "https://stem.example.org" }), MailSettings);
+        MailEvents = new MailEventLogic(Context, MailSettings);
         Ballot = new BallotLogic(Context, Codes, Limiter, Client, Time);
     }
 
@@ -41,6 +69,15 @@ internal sealed class TestServices : IDisposable
     public CodeService Codes { get; }
 
     public OutboxMailSender Outbox { get; }
+
+    /// <summary>The mail sender the logic uses: the test mailbox, or a stand-in for Mailgun.</summary>
+    public SwitchableMailSender Mail { get; }
+
+    public const string WebhookKey = "test-webhook-signing-key";
+
+    public IOptions<MailOptions> MailSettings { get; } = Options.Create(new MailOptions { Mode = "Mailgun", Mailgun = new MailgunOptions { WebhookSigningKey = WebhookKey } });
+
+    public MailEventLogic MailEvents { get; }
 
     public AttemptLimiter Limiter { get; }
 

@@ -30,12 +30,21 @@ public interface IVoterLogic
     Task DeleteAsync(Guid voterId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Creates a code for every voter with an address who has none yet and mails it. Only the hash is stored, and
-    /// nothing records which code went to whom.
+    /// Creates a code for every voter with an address who has none yet and mails it. Only the hash is stored, linked
+    /// to the voter like a password.
     /// </summary>
     Task<SendCodesResultModel> SendCodesAsync(Guid meetingId, CancellationToken cancellationToken);
 
-    /// <summary>Creates codes for paper slips, marking that many voters without an address as served.</summary>
+    /// <summary>
+    /// Replaces a member's code with a new one, by mail or on paper; the old code stops working at once and the items
+    /// it voted on stay voted. When the member's code mail did not arrive, a reset by mail covers everyone in that mail
+    /// (a shared address). Every reset is counted on the meeting.
+    /// </summary>
+    /// <exception cref="DomainConflictException">The member has no code linked to them yet.</exception>
+    /// <exception cref="DomainValidationException">No address to mail to, or the provider refused the mail.</exception>
+    Task<ResetCodeResultModel> ResetCodeAsync(Guid voterId, ResetCodeRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Creates a code on a paper slip for that many voters without an address who have no code yet.</summary>
     Task<PaperCodesModel> CreatePaperCodesAsync(Guid meetingId, PaperCodesRequest request, CancellationToken cancellationToken);
 
     /// <summary>Sends an example code mail with a code that does not work.</summary>

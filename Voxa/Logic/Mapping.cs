@@ -20,6 +20,7 @@ internal static class Mapping
         ItemCount = meeting.Items.Count,
         VoterCount = voterCount,
         CodesIssued = meeting.CodesIssued,
+        CodesReset = meeting.CodesReset,
         CodesUsed = meeting.CodesUsedAtArchive ?? codesUsed,
         ArchivedAt = meeting.ArchivedAt,
     };

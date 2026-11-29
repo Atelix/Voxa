@@ -147,6 +147,18 @@
   <data name="Error.TestMailRefused" xml:space="preserve">
     <value>The mail provider refused the test mail.</value>
   </data>
+  <data name="Error.WebhookSignature" xml:space="preserve">
+    <value>The webhook signature is missing or wrong.</value>
+  </data>
+  <data name="Error.ResetNoCode" xml:space="preserve">
+    <value>This member has no code to reset yet. Send the codes or make a paper code first.</value>
+  </data>
+  <data name="Error.ResetNoEmail" xml:space="preserve">
+    <value>Enter the address to send the new code to.</value>
+  </data>
+  <data name="Error.ResetRefused" xml:space="preserve">
+    <value>The mail provider refused the new mail. Nothing was changed; the old code still works.</value>
+  </data>
   <data name="Error.ListCodesSent" xml:space="preserve">
     <value>Codes have been sent from this list. Add new members one by one.</value>
   </data>

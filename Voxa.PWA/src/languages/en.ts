@@ -133,8 +133,8 @@ export default {
 		lead: "Digital voting works like a ballot box: the board sees how many voted, never who voted what.",
 		points: {
 			1: {
-				title: "A code nobody links to you",
-				text: "Your code is random and stored only in hashed form. Once it is sent, the system no longer knows whose code it is.",
+				title: "Your code works like a password",
+				text: "Your code is random and stored only as an irreversible hash, just like a password. That lets the board replace a lost code; the old one then stops working. Your code is never stored with your vote.",
 			},
 			2: {
 				title: "Counters, not ballots",
@@ -142,7 +142,7 @@ export default {
 			},
 			3: {
 				title: "Once per item",
-				text: "Your code only records that it voted on an item, so nobody can vote twice.",
+				text: "Your code only records that you voted on an item, so nobody can vote twice. That lets the board see who voted on which item, like an attendance list, but never what.",
 			},
 			4: {
 				title: "Results after closing",
@@ -318,6 +318,33 @@ export default {
 			paperCount: "Number of codes",
 			paperOnce: "Print the codes now. They are not stored and cannot be shown again.",
 			paperCreate: "Create codes",
+			codesReset:
+				"One code reset. The old code no longer works; the count is also shown with the result. | {n} codes reset. The old codes no longer work; the count is also shown with the result.",
+			votedOn: "Voted on item {items}",
+			resend: "Resend",
+			reset: "New code",
+			resetFor: "New code for {name}",
+			resetTitle: "New code for {name}",
+			resetFailed: "The code mail did not arrive.",
+			resetReason: "Reason: {reason}",
+			resetText:
+				"The old code stops working. Items already voted on with the old code stay voted. Every reset is counted and shown with the result.",
+			resetHow: "How does the member get the new code?",
+			resetByMail: "By email",
+			resetOnPaper: "On paper (print or hand over now)",
+			resetEmail: "Email address",
+			resetEmailHint: "Correct the address if it was wrong.",
+			resetEmailHintFailed:
+				"Everyone who was in the failed mail gets one new mail together. Correct the address if it was wrong.",
+			resetNow: "Reset code",
+			resetMailed: "New code sent. The old code no longer works.",
+			delivered: "delivered",
+			undelivered:
+				"One code mail did not arrive. Send it again from the member list, to a corrected address if needed. | {n} code mails did not arrive. Send them again from the member list, to a corrected address if needed.",
+			deliverySent: "Sent, no delivery confirmation yet",
+			deliveryDeferred: "Delayed: the receiving server refuses for now, Mailgun tries again",
+			deliveryDelivered: "Delivered to the member's mail server",
+			deliveryFailed: "Did not arrive",
 		},
 		live: {
 			title: "Live control",
@@ -347,6 +374,7 @@ export default {
 			},
 		},
 		result: {
+			codesReset: "Codes reset in this meeting",
 			hidden: "The result stays hidden until the item is closed.",
 			back: "Back",
 			eyebrow: "Result of item {n}",

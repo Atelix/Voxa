@@ -147,6 +147,18 @@
   <data name="Error.TestMailRefused" xml:space="preserve">
     <value>De mailprovider heeft de testmail geweigerd.</value>
   </data>
+  <data name="Error.WebhookSignature" xml:space="preserve">
+    <value>De handtekening van de webhook ontbreekt of klopt niet.</value>
+  </data>
+  <data name="Error.ResetNoCode" xml:space="preserve">
+    <value>Dit lid heeft nog geen code om te resetten. Verstuur eerst de codes of maak een papieren code.</value>
+  </data>
+  <data name="Error.ResetNoEmail" xml:space="preserve">
+    <value>Vul het adres in waar de nieuwe code naartoe moet.</value>
+  </data>
+  <data name="Error.ResetRefused" xml:space="preserve">
+    <value>De mailprovider heeft de nieuwe mail geweigerd. Er is niets veranderd; de oude code werkt nog.</value>
+  </data>
   <data name="Error.ListCodesSent" xml:space="preserve">
     <value>Vanuit deze lijst zijn al codes verstuurd. Voeg nieuwe leden een voor een toe.</value>
   </data>

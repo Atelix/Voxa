@@ -37,7 +37,7 @@ public sealed class VotingFlowTests : IDisposable
     }
 
     [Fact]
-    public async Task TheDatabaseHoldsNoCodeAndNoLinkToAVoter()
+    public async Task TheDatabaseHoldsOnlyTheHashOfEachMembersCode()
     {
         await ReadyMeetingAsync();
         var mailed = _services.MailedCodes();
@@ -46,9 +46,14 @@ public sealed class VotingFlowTests : IDisposable
         Assert.Equal(mailed.Count, hashes.Count);
         Assert.All(mailed, code => Assert.DoesNotContain(code.Replace("-", string.Empty, StringComparison.Ordinal), hashes));
         Assert.All(mailed, code => Assert.Contains(_services.Codes.Hash(_services.Codes.Normalize(code)!), hashes));
-        // VotingCode has no voter column, and Voter has no code column: the entities themselves cannot link them.
-        Assert.DoesNotContain(typeof(VotingCode).GetProperties(), static p => p.Name.Contains("Voter", StringComparison.Ordinal));
+        // Like a password: each member with a code points to its hash, and nothing else is stored.
+        var voters = await _services.Context.Voters.Include(static v => v.VotingCode).Where(static v => v.Email != null).ToListAsync();
+        Assert.All(voters, static v => Assert.NotNull(v.VotingCode));
+        Assert.Equal(voters.Count, voters.Select(static v => v.VotingCodeId).Distinct().Count());
         Assert.DoesNotContain(typeof(Voter).GetProperties(), static p => p.Name.Contains("Hash", StringComparison.Ordinal));
+        // Votes never point to a code: there is no vote row, only counters.
+        Assert.DoesNotContain(typeof(OptionTally).GetProperties(), static p => p.Name.Contains("Code", StringComparison.Ordinal));
+        Assert.DoesNotContain(typeof(BallotTally).GetProperties(), static p => p.Name.Contains("Code", StringComparison.Ordinal));
         Assert.All(await _services.Context.Voters.ToListAsync(), static v => Assert.True(v.CodeSent || v.Email is null));
     }
 
@@ -257,7 +262,7 @@ public sealed class VotingFlowTests : IDisposable
         var paper = await _services.Voters.CreatePaperCodesAsync(meeting.Id, new PaperCodesRequest { Count = 2 }, CancellationToken.None);
         await Assert.ThrowsAsync<DomainValidationException>(() => _services.Voters.CreatePaperCodesAsync(meeting.Id, new PaperCodesRequest { Count = 1 }, CancellationToken.None));
 
-        Assert.Equal(2, paper.Codes.Count);
+        Assert.Equal(["Zonder Mail Een", "Zonder Mail Twee"], paper.Codes.Select(static c => c.Name));
         // Four mailed codes and two slips: one code per member, never more.
         Assert.Equal(6, await _services.Context.VotingCodes.CountAsync());
         Assert.Equal(await _services.Context.Voters.CountAsync(), await _services.Context.VotingCodes.CountAsync());

@@ -1,8 +1,9 @@
 namespace Voxa.Persistence.Entity;
 
 /// <summary>
-/// A voting code, stored only as a keyed hash. It names no member: the link between code and member exists only in
-/// the e-mail that was sent.
+/// A voting code, stored only as a keyed hash, like a password. Its member's <see cref="Voter"/> points to it, so the
+/// board can reset it; a reset replaces the hash and keeps the uses, so the member cannot vote twice. No vote refers
+/// to a code: votes are counters.
 /// </summary>
 public class VotingCode
 {

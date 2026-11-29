@@ -14,6 +14,7 @@ public sealed class TestApi : WebApplicationFactory<Program>
 {
     public const string Password = "test-board-password";
     public const string ImportKey = "test-import-key-0123456789abcdef0123456789";
+    public const string WebhookKey = "test-webhook-signing-key";
 
     /// <summary>
     /// A test sets the client's network address with this header, as the forwarded-headers middleware does behind the
@@ -30,6 +31,7 @@ public sealed class TestApi : WebApplicationFactory<Program>
         builder.UseSetting("APP_VERSION", "1.2.3");
         builder.UseSetting("Admin:Password", Password);
         builder.UseSetting("Import:ApiKey", ImportKey);
+        builder.UseSetting("Mail:Mailgun:WebhookSigningKey", WebhookKey);
         builder.ConfigureServices(services =>
         {
             services.AddSingleton<IStartupFilter>(new ClientAddressFilter());

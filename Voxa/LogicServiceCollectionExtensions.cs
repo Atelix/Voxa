@@ -45,6 +45,7 @@ public static class LogicServiceCollectionExtensions
         services.AddScoped<IAgendaLogic, AgendaLogic>();
         services.AddScoped<IResultLogic, ResultLogic>();
         services.AddScoped<IVoterLogic, VoterLogic>();
+        services.AddScoped<IMailEventLogic, MailEventLogic>();
         services.AddScoped<IBallotLogic, BallotLogic>();
         services.AddScoped<IAdminAuthLogic, AdminAuthLogic>();
         services.AddScoped<ITrialLogic, TrialLogic>();

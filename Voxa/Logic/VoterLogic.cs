@@ -11,30 +11,40 @@ using Voxa.Services;
 namespace Voxa.Logic;
 
 /// <summary>
-/// The voter list and the codes. A code exists in readable form only in memory while its mail is sent: the database
-/// gets its hash, and nothing records which voter it went to. Voters are sent in random order, so the order of the
-/// stored hashes says nothing about the order of the list either.
+/// The voter list and the codes. A code exists in readable form only in memory while its mail is sent or its slip is
+/// shown: the database gets its keyed hash, linked to the member like a password, so the board can reset a lost code.
+/// Votes never refer to a code (they are counters), so the link tells who holds a code, not what they voted.
 /// </summary>
 public sealed class VoterLogic(
     VoxaContext context,
     ClubSettingsStore club,
     ICodeService codes,
     IMailSender mail,
-    IOptions<AppOptions> app) : IVoterLogic
+    IOptions<AppOptions> app,
+    IOptions<MailOptions> mailOptions) : IVoterLogic
 {
     private const int SaveEvery = 25;
 
     public async Task<VoterListModel> ListAsync(Guid meetingId, CancellationToken cancellationToken)
     {
-        await EnsureMeetingAsync(meetingId, cancellationToken);
+        var meeting = await EnsureMeetingAsync(meetingId, cancellationToken);
         var voters = await context.Voters.AsNoTracking().Where(v => v.MeetingId == meetingId).OrderBy(static v => v.Name).ToListAsync(cancellationToken);
+        // Which items each member's code voted on: participation only, the choice is never stored.
+        var voted = (await context.CodeUses.AsNoTracking()
+                                  .Where(u => u.VotingCode.MeetingId == meetingId)
+                                  .Select(static u => new { u.VotingCodeId, u.AgendaItemId })
+                                  .ToListAsync(cancellationToken))
+                    .ToLookup(static u => u.VotingCodeId, static u => u.AgendaItemId);
         return new VoterListModel
         {
             Total = voters.Count,
             ViaGuardian = voters.Count(static v => v.GuardianName is not null),
             WithoutEmail = voters.Count(static v => v.Email is null),
             CodesSent = voters.Count(static v => v.CodeSent),
-            Voters = [.. voters.Select(ToModel)],
+            DeliveryTracking = mailOptions.Value.TracksDelivery,
+            Undelivered = voters.Count(static v => v.MailDelivery == MailDelivery.Failed),
+            CodesReset = meeting.CodesReset,
+            Voters = [.. voters.Select(v => ToModel(v, v.VotingCodeId is { } codeId ? [.. voted[codeId]] : []))],
         };
     }
 
@@ -134,19 +144,10 @@ public sealed class VoterLogic(
         int sent = 0, failed = 0, unsaved = 0;
         foreach (var batch in batches)
         {
-            var mailed = batch.Select(v => new MailedCode(v, codes.Generate())).ToArray();
-            var message = CodeMail.Build(meeting, settings, mailed, batch[0].Email!, app.Value);
-            if (!await mail.SendAsync(message, cancellationToken))
+            if (!await MailCodesAsync(meeting, settings, batch, batch[0].Email!, (voter, code) => voter.VotingCode = Issue(meeting, code), cancellationToken))
             {
                 failed += batch.Count;
                 continue;
-            }
-
-            RandomNumberGenerator.Shuffle(mailed.AsSpan());
-            foreach (var (voter, code) in mailed)
-            {
-                Issue(meeting, code);
-                voter!.CodeSent = true;
             }
 
             sent += batch.Count;
@@ -162,12 +163,59 @@ public sealed class VoterLogic(
         return new SendCodesResultModel { Sent = sent, Failed = failed, WithoutEmail = withoutEmail };
     }
 
+    public async Task<ResetCodeResultModel> ResetCodeAsync(Guid voterId, ResetCodeRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var voter = await context.Voters.Include(static v => v.VotingCode).FirstOrDefaultAsync(v => v.Id == voterId, cancellationToken)
+                    ?? throw new ObjectNotFoundException(nameof(Voter), voterId);
+        var meeting = await EnsureMeetingAsync(voter.MeetingId, cancellationToken);
+        if (voter.VotingCode is null)
+        {
+            throw new DomainConflictException(Texts.Get("Error.ResetNoCode"));
+        }
+
+        if (request.Method == CodeResetMethod.Paper)
+        {
+            var code = codes.Generate();
+            Rehash(meeting, voter, code);
+            voter.MailDelivery = MailDelivery.None;
+            voter.MailReference = null;
+            voter.MailError = null;
+            _ = await context.SaveChangesAsync(cancellationToken);
+            return new ResetCodeResultModel { Voters = [ToModel(voter)], PaperCode = code };
+        }
+
+        var settings = await club.GetAsync(cancellationToken);
+        EnsureSender(settings);
+        var to = Mapping.Clean(request.Email) ?? voter.Email
+                 ?? throw new DomainValidationException(Texts.Get("Error.ResetNoEmail"));
+        // A mail that did not arrive held the codes of everyone at that address, so they all get a new one; otherwise
+        // only this member's code is replaced.
+        var batch = voter.MailDelivery == MailDelivery.Failed && voter.MailReference is { } reference
+            ? await context.Voters.Include(static v => v.VotingCode)
+                           .Where(v => v.MeetingId == voter.MeetingId && v.MailReference == reference && v.VotingCode != null)
+                           .OrderBy(static v => v.Name).ToListAsync(cancellationToken)
+            : [voter];
+        if (!await MailCodesAsync(meeting, settings, batch, to, (member, code) => Rehash(meeting, member, code), cancellationToken))
+        {
+            throw new DomainValidationException(Texts.Get("Error.ResetRefused"));
+        }
+
+        foreach (var member in batch)
+        {
+            member.Email = to;
+        }
+
+        _ = await context.SaveChangesAsync(cancellationToken);
+        return new ResetCodeResultModel { Voters = [.. batch.Select(ToModel)], PaperCode = null };
+    }
+
     public async Task<PaperCodesModel> CreatePaperCodesAsync(Guid meetingId, PaperCodesRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var meeting = await EnsureMeetingAsync(meetingId, cancellationToken);
         // One code per member: slips only for members without an address who have no code yet, so the board cannot
-        // make extra codes (which would be extra votes nobody could trace).
+        // make extra codes. Each slip names its member and its hash is linked to them, so a lost slip can be reset.
         var served = await context.Voters.Where(v => v.MeetingId == meetingId && !v.CodeSent && v.Email == null)
                                   .OrderBy(static v => v.Name).Take(request.Count + 1).ToListAsync(cancellationToken);
         if (request.Count > served.Count)
@@ -175,18 +223,13 @@ public sealed class VoterLogic(
             throw new DomainValidationException(Texts.Format("Error.PaperTooMany", served.Count));
         }
 
-        var created = new List<string>(request.Count);
-        for (var i = 0; i < request.Count; i++)
-        {
-            var code = codes.Generate();
-            Issue(meeting, code);
-            created.Add(code);
-        }
-
-        // Mark that many voters without an address as served, so they are not counted twice.
+        var created = new List<PaperCodeModel>(request.Count);
         foreach (var voter in served.Take(request.Count))
         {
+            var code = codes.Generate();
+            voter.VotingCode = Issue(meeting, code);
             voter.CodeSent = true;
+            created.Add(new PaperCodeModel { Name = voter.Name, Code = code });
         }
 
         _ = await context.SaveChangesAsync(cancellationToken);
@@ -293,11 +336,54 @@ public sealed class VoterLogic(
     private static bool SameVoter(Voter a, Voter b) =>
         string.Equals(a.Name, b.Name, StringComparison.OrdinalIgnoreCase) && string.Equals(a.Email, b.Email, StringComparison.OrdinalIgnoreCase);
 
-    private void Issue(Meeting meeting, string code)
+    /// <summary>
+    /// Mails a fresh code to each voter of one address and, once the provider took the mail, has
+    /// <paramref name="store"/> store each hash for its voter. The mail carries a new random reference for the
+    /// delivery events.
+    /// </summary>
+    /// <returns>False when the provider refused the mail; nothing is stored then.</returns>
+    private async Task<bool> MailCodesAsync(Meeting meeting, ClubSettings settings, IReadOnlyList<Voter> batch, string to, Action<Voter, string> store, CancellationToken cancellationToken)
     {
-        _ = context.VotingCodes.Add(new VotingCode { Id = Guid.NewGuid(), MeetingId = meeting.Id, Hash = codes.Hash(codes.Normalize(code)!) });
+        var reference = Guid.NewGuid();
+        var mailed = batch.Select(v => new MailedCode(v, codes.Generate())).ToArray();
+        var message = CodeMail.Build(meeting, settings, mailed, to, app.Value) with { Reference = reference };
+        if (!await mail.SendAsync(message, cancellationToken))
+        {
+            return false;
+        }
+
+        RandomNumberGenerator.Shuffle(mailed.AsSpan());
+        foreach (var (voter, code) in mailed)
+        {
+            store(voter!, code);
+            voter!.CodeSent = true;
+            voter.MailReference = reference;
+            // The test mailbox has nobody to bounce, so its mail counts as delivered at once.
+            voter.MailDelivery = mail.IsTrial ? MailDelivery.Delivered : MailDelivery.Sent;
+            voter.MailError = null;
+        }
+
+        return true;
+    }
+
+    /// <summary>Stores a new code's hash for one member.</summary>
+    private VotingCode Issue(Meeting meeting, string code)
+    {
+        var stored = new VotingCode { Id = Guid.NewGuid(), MeetingId = meeting.Id, Hash = codes.Hash(codes.Normalize(code)!) };
+        _ = context.VotingCodes.Add(stored);
         meeting.CodesIssued++;
         meeting.Status = MeetingStatus.Ready;
+        return stored;
+    }
+
+    /// <summary>
+    /// Replaces a member's code like a password reset: the stored hash changes, so the old code stops working, and the
+    /// uses stay, so the items the old code voted on count as voted for the new one. The turnout's base does not change.
+    /// </summary>
+    private void Rehash(Meeting meeting, Voter voter, string code)
+    {
+        voter.VotingCode!.Hash = codes.Hash(codes.Normalize(code)!);
+        meeting.CodesReset++;
     }
 
     private void EnsureSender(ClubSettings settings)
@@ -316,12 +402,17 @@ public sealed class VoterLogic(
         return meeting;
     }
 
-    private static VoterModel ToModel(Voter voter) => new()
+    private static VoterModel ToModel(Voter voter) => ToModel(voter, []);
+
+    private static VoterModel ToModel(Voter voter, IReadOnlyList<Guid> votedItemIds) => new()
     {
         Id = voter.Id,
         Name = voter.Name,
         Email = voter.Email,
         GuardianName = voter.GuardianName,
         CodeSent = voter.CodeSent,
+        MailDelivery = voter.MailDelivery,
+        MailError = voter.MailError,
+        VotedItemIds = votedItemIds,
     };
 }

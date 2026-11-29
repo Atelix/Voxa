@@ -64,6 +64,20 @@ export enum MajorityRule {
   TwoThirds = "TwoThirds",
 }
 
+export enum MailDelivery {
+  None = "None",
+  Sent = "Sent",
+  Deferred = "Deferred",
+  Delivered = "Delivered",
+  Failed = "Failed",
+}
+
+/** How a reset code reaches the member. */
+export enum CodeResetMethod {
+  Mail = "Mail",
+  Paper = "Paper",
+}
+
 /** An item from the voter's point of view. */
 export enum BallotItemStatus {
   Pending = "Pending",
@@ -390,6 +404,11 @@ export interface MeetingModel {
   /** @format int32 */
   codesIssued: number;
   /**
+   * How many times the board replaced a member's code; each old code stopped working.
+   * @format int32
+   */
+  codesReset: number;
+  /**
    * Codes that voted at least once; known after archiving, or live while the codes exist.
    * @format int32
    */
@@ -456,6 +475,11 @@ export interface MeetingSummaryModel {
   /** @format int32 */
   codesIssued: number;
   /**
+   * How many times the board replaced a member's code; each old code stopped working.
+   * @format int32
+   */
+  codesReset: number;
+  /**
    * Codes that voted at least once; known after archiving, or live while the codes exist.
    * @format int32
    */
@@ -489,9 +513,15 @@ export interface OutboxMailModel {
   sentAt: string;
 }
 
-/** Fresh codes for paper slips. They are shown once and stored only as hashes. */
+export interface PaperCodeModel {
+  /** The member the slip is for. */
+  name: string;
+  code: string;
+}
+
+/** Fresh codes for paper slips, one per member. They are shown once and stored only as hashes. */
 export interface PaperCodesModel {
-  codes: string[];
+  codes: PaperCodeModel[];
 }
 
 export interface PaperCodesRequest {
@@ -525,6 +555,26 @@ export interface PaperVotesRequest {
   options: PaperOptionCount[];
 }
 
+/** Replaces a member's code with a new one; the old code stops working. */
+export interface ResetCodeRequest {
+  /** How a reset code reaches the member. */
+  method?: CodeResetMethod;
+  /**
+   * With Voxa.Abstractions.Models.CodeResetMethod.Mail: a corrected address. Empty: the address on the list.
+   * @format email
+   * @minLength 0
+   * @maxLength 320
+   */
+  email?: string | null;
+}
+
+export interface ResetCodeResultModel {
+  /** The members whose code was reset: the member, and with a mail that did not arrive, everyone in it. */
+  voters: VoterModel[];
+  /** With Voxa.Abstractions.Models.CodeResetMethod.Paper: the new code, shown once and stored only as a hash. */
+  paperCode: string | null;
+}
+
 /** The totals of a closed item. */
 export interface ResultModel {
   /** @format uuid */
@@ -552,6 +602,12 @@ export interface ResultModel {
   votesNeeded: number;
   /** How an item ended. Elections and proposals use different values. */
   outcome: ResultOutcome;
+  /**
+   * How many times the board replaced a member's code in this meeting. Shown with the result, so a reset (which
+   * could be used to take over a member's vote) never goes unnoticed.
+   * @format int32
+   */
+  codesReset: number;
 }
 
 /**
@@ -665,6 +721,21 @@ export interface VoterListModel {
   withoutEmail: number;
   /** @format int32 */
   codesSent: number;
+  /**
+   * True when delivery is reported: Mailgun with a webhook signing key, or the test mailbox. Otherwise every mailed
+   * code stays at Sent.
+   */
+  deliveryTracking: boolean;
+  /**
+   * Voters whose code mail could not be delivered and can be sent again.
+   * @format int32
+   */
+  undelivered: number;
+  /**
+   * How many times a member's code was reset; each reset made the old code invalid.
+   * @format int32
+   */
+  codesReset: number;
   voters: VoterModel[];
 }
 
@@ -675,6 +746,14 @@ export interface VoterModel {
   email: string | null;
   guardianName: string | null;
   codeSent: boolean;
+  mailDelivery: MailDelivery;
+  /** Why the code mail could not be delivered, when Voxa.Abstractions.Models.VoterModel.MailDelivery is Failed. */
+  mailError: string | null;
+  /**
+   * The agenda items this member's code has voted on (with an earlier code too, after a reset). It says that the
+   * member voted, never what.
+   */
+  votedItemIds: string[];
 }
 
 export interface VoterRequest {
@@ -1494,6 +1573,29 @@ export class Api<
       this.request<SendCodesResultModel, any>({
         path: `/api/admin/meetings/${meetingId}/voters/send`,
         method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AdminVoters
+     * @name AdminMeetingsVotersResetCodeCreate
+     * @summary Replaces a member's code by mail or on paper; the old code stops working.
+     * @request POST:/api/admin/meetings/{meetingId}/voters/{voterId}/reset-code
+     */
+    adminMeetingsVotersResetCodeCreate: (
+      voterId: string,
+      meetingId: string,
+      data: ResetCodeRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<ResetCodeResultModel, any>({
+        path: `/api/admin/meetings/${meetingId}/voters/${voterId}/reset-code`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
         format: "json",
         ...params,
       }),

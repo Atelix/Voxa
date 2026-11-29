@@ -43,6 +43,34 @@ public sealed class MigrationTests(PostgresFixture database)
     }
 
     [Fact]
+    public async Task AMembersCodeIsLinkedOnceAndDeletingTheMeetingRemovesBoth()
+    {
+        Guid meetingId;
+        await using (var setup = database.CreateContext())
+        {
+            var meeting = new Meeting { Name = "ALV", StartsAt = DateTime.UtcNow, CreatedAt = DateTime.UtcNow };
+            var code = new VotingCode { Id = Guid.NewGuid(), Meeting = meeting, Hash = Guid.NewGuid().ToString("N") };
+            _ = setup.Voters.Add(new Voter { Name = "Lid Een", Meeting = meeting, VotingCode = code, CodeSent = true });
+            _ = await setup.SaveChangesAsync();
+            meetingId = meeting.Id;
+
+            // One code belongs to one member.
+            _ = setup.Voters.Add(new Voter { Name = "Lid Twee", MeetingId = meeting.Id, VotingCodeId = code.Id });
+            _ = await Assert.ThrowsAsync<DbUpdateException>(() => setup.SaveChangesAsync());
+        }
+
+        // The database cascade removes voters and codes together, whichever goes first.
+        await using (var context = database.CreateContext())
+        {
+            _ = await context.Meetings.Where(m => m.Id == meetingId).ExecuteDeleteAsync();
+        }
+
+        await using var check = database.CreateContext();
+        Assert.False(await check.Voters.AnyAsync(v => v.MeetingId == meetingId));
+        Assert.False(await check.VotingCodes.AnyAsync(c => c.MeetingId == meetingId));
+    }
+
+    [Fact]
     public async Task VotesAtTheSameMomentAreAllCountedAndACodeOnlyOnce()
     {
         var codes = new CodeService(Options.Create(new CodeOptions { Pepper = "pg" }));
