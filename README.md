@@ -59,4 +59,3 @@ After changing a controller or an API model, regenerate the client with
 - [docs/deployment.md](docs/deployment.md): beta and production, secrets, server, DNS and certificate setup, the PWA image, rollbacks
 - [docs/security-configuration.md](docs/security-configuration.md): settings, secrets and what is in place
 - [docs/ai-development.md](docs/ai-development.md): the agent instructions and skills
-- [docs/sonarqube.md](docs/sonarqube.md): optional weekly SonarQube Cloud analysis

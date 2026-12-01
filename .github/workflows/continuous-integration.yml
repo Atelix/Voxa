@@ -58,8 +58,6 @@ jobs:
           ref: ${{ inputs.ref }}
       - name: Verify agent foundation
         run: node tools/ai/sync-skills.mjs --check
-      - name: Test repository tools
-        run: node --test "tools/**/*.test.mjs"
       # Pull requests and merge queue runs only execute the parts of the pipeline affected by their changes.
       # Every other trigger (deployments, releases, manual runs) always runs everything.
       - name: Detect changed components

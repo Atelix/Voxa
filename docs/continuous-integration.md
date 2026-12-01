@@ -46,7 +46,7 @@ Docker builds do not use the GitHub Actions layer cache. Importing and exporting
 ## Other checks
 
 - **Load settings** also runs `node tools/ai/sync-skills.mjs --check` (the agent skills are in sync, see
-  [ai-development.md](ai-development.md)) and the tests of the repository's own tools (`node --test "tools/**/*.test.mjs"`).
+  [ai-development.md](ai-development.md)).
 - **CodeQL** (`codeql.yml`) analyses the C#, TypeScript/Vue and workflow code on every ready pull request, on every
   push to `main` and weekly, with the `security-extended` queries (`.github/codeql/codeql-config.yml`). It builds
   nothing (`build-mode: none`). The languages are `code-analysis-languages` in `.github/CICD-Config.yml`. Findings are
@@ -55,7 +55,6 @@ Docker builds do not use the GitHub Actions layer cache. Importing and exporting
 - **Dependabot** (`.github/dependabot.yml`) raises one grouped pull request per ecosystem per month for minor and patch
   updates (actions, NuGet, the PWA's npm packages, the Dockerfile's base images and the server's Compose images), and a
   separate pull request per major update. PostgreSQL major versions are ignored: they need a manual dump and restore.
-- **SonarQube** (`sonarqube.yml`) runs weekly once configured; see [sonarqube.md](sonarqube.md).
 
 ## Workflow security
 
