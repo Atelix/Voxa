@@ -129,7 +129,7 @@ import { useApi } from "@/services/useApi"
 import { useAsyncAction } from "@/services/useAsyncAction"
 
 const props = defineProps<{ meeting: Pick<MeetingSummaryModel, "id" | "name">; list: VoterListModel }>()
-const emit = defineEmits<{ changed: [] }>()
+const emit = defineEmits<{ checkedIn: [result: CheckInResultModel]; changed: [] }>()
 const api = useApi()
 const { t } = useI18n()
 const action = useAsyncAction<CheckInResultModel | string | null>()
@@ -190,7 +190,7 @@ async function signIn(): Promise<void> {
 	result.value = done
 	code.value = done.paperCode
 	search.value = ""
-	emit("changed")
+	emit("checkedIn", done)
 }
 
 /** The mail is slow or not on the member's phone: replace the code with one shown here; the mailed one stops working. */

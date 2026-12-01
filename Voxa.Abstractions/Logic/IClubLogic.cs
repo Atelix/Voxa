@@ -7,6 +7,9 @@ public interface IClubLogic
 {
     Task<ClubBrandModel> BrandAsync(CancellationToken cancellationToken);
 
+    /// <exception cref="ObjectNotFoundException">The club has no logo.</exception>
+    Task<ClubLogoModel> LogoAsync(CancellationToken cancellationToken);
+
     Task<ClubSettingsModel> GetAsync(CancellationToken cancellationToken);
 
     /// <exception cref="DomainValidationException">A font is not bundled, or the logo is not an image data URL.</exception>

@@ -241,7 +241,11 @@ export interface ClubBrandModel {
   secondaryColor: string;
   headingFont: string;
   bodyFont: string;
-  logoDataUrl: string | null;
+  /**
+   * The logo's address relative to the API's base address (api/club/logo with its version), or null without a logo.
+   * The address changes with every new logo, so browsers may keep the image.
+   */
+  logoUrl: string | null;
 }
 
 /** Every club setting, for the board's settings page and to copy a club's setup to a new installation. */
@@ -574,6 +578,16 @@ export interface PaperVotesRequest {
    */
   ballots?: number;
   options: PaperOptionCount[];
+}
+
+export interface ProblemDetails {
+  type?: string | null;
+  title?: string | null;
+  /** @format int32 */
+  status?: number | null;
+  detail?: string | null;
+  instance?: string | null;
+  [key: string]: any;
 }
 
 /** Replaces a member's code with a new one; the old code stops working. */
@@ -1744,6 +1758,28 @@ export class Api<
         path: `/api/club`,
         method: "GET",
         format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Club
+     * @name ClubLogoList
+     * @summary The club's logo as an image. With the current version in `v` (the brand's logoUrl) browsers keep it for a year; a new logo gets a new address.
+     * @request GET:/api/club/logo
+     */
+    clubLogoList: (
+      query?: {
+        v?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<File, void | ProblemDetails>({
+        path: `/api/club/logo`,
+        method: "GET",
+        query: query,
+        format: "blob",
         ...params,
       }),
   };

@@ -483,6 +483,10 @@ web_modules/
 # Local database dumps of the backup container (docs/backups.md)
 /backups/
 
+# Files the API stores in Development (Storage:Path, such as the club logo)
+/data/
+/Voxa.WebApi/data/
+
 # parcel-bundler cache (https://parceljs.org/)
 .cache
 .parcel-cache

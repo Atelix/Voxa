@@ -128,7 +128,12 @@
 				<p class="text-body-medium text-medium-emphasis mt-2 mb-4">{{ $t("board.live.qrHelp") }}</p>
 				<v-card class="pa-5">
 					<v-skeleton-loader v-if="!voterList" type="list-item-two-line@2" />
-					<check-in-panel v-else :meeting="live.meeting" :list="voterList" @changed="voters.load()" />
+					<check-in-panel
+						v-else
+						:meeting="live.meeting"
+						:list="voterList"
+						@checked-in="checkedIn"
+						@changed="voters.load()" />
 				</v-card>
 			</v-col>
 		</v-row>
@@ -157,11 +162,18 @@ import BoardActionBar from "@/components/BoardActionBar.vue"
 import CheckInPanel from "@/components/CheckInPanel.vue"
 import MeetingPhases from "@/components/MeetingPhases.vue"
 import QrCode from "@/components/QrCode.vue"
-import { AgendaItemState, MeetingStatus, type LiveItemModel, type LiveModel } from "@/logic/api"
+import {
+	AgendaItemState,
+	MeetingStatus,
+	type CheckInResultModel,
+	type LiveItemModel,
+	type LiveModel,
+} from "@/logic/api"
 import { normalizeApiError } from "@/logic/ApiError"
 import { copyText, hallItemUrl } from "@/services/hallLink"
 import { useApi } from "@/services/useApi"
 import { useLoader } from "@/services/useLoader"
+import { withVoter } from "@/services/voterList"
 import { usePolling } from "@/services/usePolling"
 
 const props = defineProps<{ id: string }>()
@@ -188,6 +200,15 @@ onMounted(() => void voters.load())
 watch(archived, (value) => {
 	if (value) void router.replace({ name: "after", params: { id: props.id } })
 })
+
+/**
+ * A member signed in at the door. Only that member changes, so the list is updated in place; the meeting is loaded
+ * again only when this first code makes it ready to open items.
+ */
+function checkedIn(result: CheckInResultModel): void {
+	if (voters.data.value) voters.data.value = withVoter(voters.data.value, result.voter)
+	if (result.codeIssued && live.value?.meeting.status !== MeetingStatus.Ready) void load()
+}
 
 async function load(): Promise<void> {
 	try {

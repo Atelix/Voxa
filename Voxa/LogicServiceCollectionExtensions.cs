@@ -21,9 +21,11 @@ public static class LogicServiceCollectionExtensions
         services.Configure<AppOptions>(configuration.GetSection(AppOptions.Section));
         services.Configure<ImportOptions>(configuration.GetSection(ImportOptions.Section));
         services.Configure<AdminOptions>(configuration.GetSection(AdminOptions.Section));
+        services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.Section));
 
         services.AddSingleton<ICodeService, CodeService>();
         services.AddSingleton<IAttemptLimiter, AttemptLimiter>();
+        services.AddSingleton<ILogoStore, FileLogoStore>();
         services.AddScoped<IClientIdentity, ClientIdentity>();
         services.AddScoped<ClubSettingsStore>();
 
