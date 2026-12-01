@@ -76,12 +76,11 @@ public sealed class ResultLogic(VoxaContext context, TimeProvider time) : IResul
             var count = counts.GetValueOrDefault(option.Id);
             if (tally is null)
             {
-                option.Tallies.Add(new OptionTally { ItemOptionId = option.Id, Channel = VoteChannel.Paper, Count = count, Version = Guid.NewGuid() });
+                option.Tallies.Add(new OptionTally { ItemOptionId = option.Id, Channel = VoteChannel.Paper, Count = count });
             }
             else
             {
                 tally.Count = count;
-                tally.Version = Guid.NewGuid();
             }
         }
 
@@ -151,12 +150,11 @@ public sealed class ResultLogic(VoxaContext context, TimeProvider time) : IResul
         var tally = tallies.FirstOrDefault(static t => t.Channel == VoteChannel.Paper);
         if (tally is null)
         {
-            tallies.Add(new BallotTally { AgendaItemId = itemId, Channel = VoteChannel.Paper, Count = count, Version = Guid.NewGuid() });
+            tallies.Add(new BallotTally { AgendaItemId = itemId, Channel = VoteChannel.Paper, Count = count });
         }
         else
         {
             tally.Count = count;
-            tally.Version = Guid.NewGuid();
         }
     }
 

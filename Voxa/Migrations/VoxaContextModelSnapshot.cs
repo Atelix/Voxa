@@ -79,10 +79,6 @@ namespace Voxa.Migrations
                     b.Property<int>("Count")
                         .HasColumnType("integer");
 
-                    b.Property<Guid>("Version")
-                        .IsConcurrencyToken()
-                        .HasColumnType("uuid");
-
                     b.HasKey("AgendaItemId", "Channel");
 
                     b.ToTable("BallotTallies");
@@ -274,10 +270,6 @@ namespace Voxa.Migrations
 
                     b.Property<int>("Count")
                         .HasColumnType("integer");
-
-                    b.Property<Guid>("Version")
-                        .IsConcurrencyToken()
-                        .HasColumnType("uuid");
 
                     b.HasKey("ItemOptionId", "Channel");
 
