@@ -5,27 +5,12 @@ using Voxa.Abstractions.Services;
 
 namespace Voxa.Services;
 
-public sealed class CodeOptions
-{
-    public const string Section = "Codes";
-
-    /// <summary>
-    /// The secret key of the code hash. Without it a stolen database cannot be used to try every possible code
-    /// offline. Required outside Development.
-    /// </summary>
-    public string? Pepper { get; set; }
-}
-
 public sealed class CodeService(IOptions<CodeOptions> options) : ICodeService
 {
     /// <summary>32 characters without 0, O, 1 and I, so a code read aloud or typed over cannot be confused.</summary>
     public const string Alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-    /// <summary>
-    /// Twelve characters of 5 bits: 60 bits, about 10^18 possible codes. With 500 codes out, a guess hits one in about
-    /// 2 * 10^15, so even a million guesses an hour for weeks stays far below one in a million; and a stolen database
-    /// together with the pepper still costs years of GPU time to reverse.
-    /// </summary>
+    /// <summary>Twelve characters of 5 bits: 60 bits, far too many to guess within the rate limits.</summary>
     public const int Length = 12;
 
     /// <summary>Characters between the dashes of a written code: XXXX-XXXX-XXXX.</summary>

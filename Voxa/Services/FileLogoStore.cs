@@ -5,15 +5,6 @@ using Voxa.Abstractions.Services;
 
 namespace Voxa.Services;
 
-/// <summary>Where the API keeps files. Production mounts a volume there (docker-compose-production.yml).</summary>
-public sealed class StorageOptions
-{
-    public const string Section = "Storage";
-
-    /// <summary>The folder for stored files; a relative path is relative to the API's working directory.</summary>
-    public string Path { get; set; } = "data";
-}
-
 /// <summary>
 /// The logo as <c>logo.png</c>, <c>logo.jpg</c>, <c>logo.svg</c> or <c>logo.webp</c> in the storage folder. Its version
 /// is the file's last write time, so asking for the version never reads the image.

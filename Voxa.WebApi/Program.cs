@@ -84,9 +84,7 @@ builder.Services.AddRequestLocalization(static options =>
     // Only the header counts: no query string or cookie can change the language behind the app's back.
     options.RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()];
 });
-// JSON travels compressed: a voter list or meeting is several times smaller. Over HTTPS this is safe here because no
-// response repeats a secret that an attacker could make the app request again with text of their own (BREACH): codes
-// are new random values each time, and the sign-in cookie is never part of a body.
+// JSON travels compressed. No response echoes a secret next to text an attacker controls, so BREACH does not apply.
 builder.Services.AddResponseCompression(static options =>
 {
     options.EnableForHttps = true;
@@ -154,7 +152,6 @@ app.UseCors(policy =>
 });
 
 // The deploy workflows wait until /api/health reports the version they just published.
-app.MapGet("/health", () => Results.Ok(new { status = "ok", version = appVersion })).AllowAnonymous().ExcludeFromDescription();
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok", version = appVersion })).AllowAnonymous().ExcludeFromDescription();
 app.UseAuthentication();
 app.UseAuthorization();

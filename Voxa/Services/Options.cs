@@ -41,6 +41,34 @@ public sealed class AppOptions
 {
     public const string Section = "App";
 
-    /// <summary>The voting page's address, used in mails, for example https://stem.sittardcondors.nl.</summary>
+    /// <summary>The voting page's address, used in mails, for example https://alv.sittardcondors.nl.</summary>
     public string PublicUrl { get; set; } = "http://localhost:3000";
+}
+
+public sealed class AdminOptions
+{
+    public const string Section = "Admin";
+
+    /// <summary>The board's shared password. Required outside Development.</summary>
+    public string? Password { get; set; }
+}
+
+public sealed class CodeOptions
+{
+    public const string Section = "Codes";
+
+    /// <summary>
+    /// The secret key of the code hash. Without it a stolen database cannot be used to try every possible code
+    /// offline. Required outside Development.
+    /// </summary>
+    public string? Pepper { get; set; }
+}
+
+/// <summary>Where the API keeps files. Production mounts a volume there (docker-compose-production.yml).</summary>
+public sealed class StorageOptions
+{
+    public const string Section = "Storage";
+
+    /// <summary>The folder for stored files; a relative path is relative to the API's working directory.</summary>
+    public string Path { get; set; } = "data";
 }
