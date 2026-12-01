@@ -21,6 +21,8 @@ services:
       # Production mode requires these secrets (Program.cs); the values come from your local .env.
       - Admin__Password=${VOXA_DEV_ADMIN_PASSWORD:?Set VOXA_DEV_ADMIN_PASSWORD in your local .env file}
       - Codes__Pepper=${VOXA_DEV_CODES_PEPPER:?Set VOXA_DEV_CODES_PEPPER in your local .env file}
+      # Trial mail: codes go to the board's test mailbox.
+      - Mail__Mode=Outbox
       - Cors__AllowedOrigins__0=http://localhost:3000
       - Cors__AllowedOrigins__1=http://localhost:8080
 

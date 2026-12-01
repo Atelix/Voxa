@@ -15,6 +15,9 @@ public sealed class MailOptions
 
     public bool IsMailgun => string.Equals(Mode, "Mailgun", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Whether <see cref="Mode"/> is one of the two modes.</summary>
+    public bool IsKnownMode => IsMailgun || string.Equals(Mode, "Outbox", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>True when the board can see whether code mails arrived: the test mailbox, or Mailgun with webhooks.</summary>
     public bool TracksDelivery => !IsMailgun || !string.IsNullOrWhiteSpace(Mailgun.WebhookSigningKey);
 }

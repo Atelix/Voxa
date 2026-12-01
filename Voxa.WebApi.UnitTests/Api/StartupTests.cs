@@ -16,7 +16,19 @@ public sealed class StartupTests
         Assert.Contains("Admin:Password must be at least 16 characters", error.Message, StringComparison.Ordinal);
     }
 
-    private sealed class ProductionApi(string password) : WebApplicationFactory<Program>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Smtp")]
+    public void AMissingOrUnknownMailModeStopsTheApi(string? mode)
+    {
+        using var api = new ProductionApi("een-lang-genoeg-wachtwoord", mode);
+
+        var error = Assert.Throws<InvalidOperationException>(() => api.CreateClient());
+
+        Assert.Contains("Set Mail:Mode to Mailgun (real mail) or Outbox", error.Message, StringComparison.Ordinal);
+    }
+
+    private sealed class ProductionApi(string password, string? mailMode = "Outbox") : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -24,6 +36,10 @@ public sealed class StartupTests
             builder.UseSetting("ConnectionString", "Host=localhost;Database=none");
             builder.UseSetting("Codes:Pepper", "test-pepper");
             builder.UseSetting("Admin:Password", password);
+            if (mailMode is not null)
+            {
+                builder.UseSetting("Mail:Mode", mailMode);
+            }
         }
     }
 }

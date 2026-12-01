@@ -30,7 +30,13 @@ if (!builder.Environment.IsDevelopment())
         throw new InvalidOperationException($"Admin:Password must be at least {AdminAuthLogic.MinPasswordLength} characters. Use a long passphrase or generate one with: openssl rand -base64 24");
     }
 
+    // Trial mode keeps every code mail in memory, so a server must choose it on purpose instead of by a missing setting.
     var mail = builder.Configuration.GetSection(MailOptions.Section).Get<MailOptions>() ?? new MailOptions();
+    if (string.IsNullOrWhiteSpace(builder.Configuration[$"{MailOptions.Section}:{nameof(MailOptions.Mode)}"]) || !mail.IsKnownMode)
+    {
+        throw new InvalidOperationException("Set Mail:Mode to Mailgun (real mail) or Outbox (trial: no mail leaves the server).");
+    }
+
     if (mail.IsMailgun && (string.IsNullOrWhiteSpace(mail.Mailgun.ApiKey) || string.IsNullOrWhiteSpace(mail.Mailgun.Domain)))
     {
         throw new InvalidOperationException("Mail:Mode is Mailgun, so Mail:Mailgun:ApiKey and Mail:Mailgun:Domain are required.");

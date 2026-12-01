@@ -11,7 +11,7 @@ namespace Voxa.Logic;
 /// The trial setup. It only works while mail goes to the in-memory test mailbox, so demo codes can never reach a
 /// member: the test voters have example.org addresses, and the mailbox shows their codes to the board.
 /// </summary>
-public sealed class TrialLogic(IMeetingLogic meetings, IAgendaLogic agenda, IVoterLogic voters, IMailSender mail, IOutbox? outbox, TimeProvider time) : ITrialLogic
+public sealed class TrialLogic(IMeetingLogic meetings, IAgendaLogic agenda, IVoterLogic voters, IMailSender mail, TimeProvider time) : ITrialLogic
 {
     public async Task<MeetingModel> CreateDemoAsync(CancellationToken cancellationToken)
     {
@@ -69,7 +69,7 @@ public sealed class TrialLogic(IMeetingLogic meetings, IAgendaLogic agenda, IVot
     public IReadOnlyList<OutboxMailModel> Outbox()
     {
         EnsureTrial();
-        return outbox?.Messages() ?? [];
+        return (mail as IOutbox)?.Messages() ?? [];
     }
 
     private void EnsureTrial()

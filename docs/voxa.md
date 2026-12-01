@@ -83,7 +83,7 @@ Set these as environment variables (in `.env.api` next to `docker-compose-produc
 | `Admin__Password` | yes | The board's shared password. |
 | `Codes__Pepper` | yes | Secret for hashing codes. Generate with `openssl rand -hex 32`; keep it for the life of a meeting. |
 | `App__PublicUrl` | yes for mail | The app's public address, used for the link in the code mail. |
-| `Mail__Mode` | no | `Outbox` (default, trial: nothing leaves the server) or `Mailgun`. |
+| `Mail__Mode` | yes | `Mailgun`, or `Outbox` for a trial: nothing leaves the server. Development defaults to `Outbox`. |
 | `Mail__Mailgun__Domain`, `Mail__Mailgun__ApiKey` | with Mailgun | Sending domain and API key. `Mail__Mailgun__BaseUrl` defaults to the EU region. |
 | `Mail__Mailgun__WebhookSigningKey` | no | Mailgun's HTTP webhook signing key. With it the board sees whether each code mail arrived; see [Delivery confirmation](#delivery-confirmation). |
 | `Mail__RedirectTo` | no | Sends every mail to this address instead, for a dress rehearsal. |
@@ -175,7 +175,7 @@ present, while the whole member list is imported. Search a member by name and ta
 
 ## Trial mode
 
-With `Mail__Mode=Outbox` (the default, and always in Development) no mail is sent. The board gets a **Testmailbox**
+With `Mail__Mode=Outbox` (the default in Development) no mail is sent. The board gets a **Testmailbox**
 with every mail the app would have sent, and **Proefvergadering maken** creates a meeting three days ahead with four
 items, nine test members at `example.org` (two minors via the same parent, one without email, one suspended) and sends their
 codes to the test mailbox. Open a mail there and use **Stemlink openen** to vote as that member.
