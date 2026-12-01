@@ -12,9 +12,8 @@ using Voxa.Services;
 namespace Voxa.Logic;
 
 /// <summary>
-/// Mailgun's delivery events. An event finds its mail through the random reference that went out with it, never
-/// through the code, and only the latest state per voter is kept, without a time, so the events say nothing about the
-/// order in which the mails (and therefore the codes) went out.
+/// Mailgun's delivery events. An event finds its voters through the random reference that went out with the mail, and
+/// only the latest state per voter is kept.
 /// </summary>
 public sealed class MailEventLogic(VoxaContext context, IOptions<MailOptions> options) : IMailEventLogic
 {

@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Voxa.Abstractions;
@@ -95,10 +94,8 @@ public sealed class VoterLogic(
         EnsureSender(settings);
         var pending = await context.Voters.Where(v => v.MeetingId == meetingId && !v.CodeSent && v.Email != null).ToListAsync(cancellationToken);
         var withoutEmail = await context.Voters.CountAsync(v => v.MeetingId == meetingId && !v.CodeSent && v.Email == null, cancellationToken);
-        // One mail per address: a parent of several youth members gets all their codes together. The mails go out in
-        // random order, and so do the codes within one mail's batch, so no order in the database follows the list.
+        // One mail per address: a parent of several youth members gets all their codes together.
         var batches = pending.GroupBy(static v => v.Email!.Trim().ToUpperInvariant()).Select(static g => g.OrderBy(static v => v.Name).ToList()).ToArray();
-        RandomNumberGenerator.Shuffle(batches.AsSpan());
 
         int sent = 0, failed = 0;
         foreach (var chunk in batches.Chunk(SaveEvery))
@@ -356,9 +353,7 @@ public sealed class VoterLogic(
 
     private void StoreCodes(PreparedMail prepared, Action<Voter, string> store)
     {
-        var mailed = prepared.Codes;
-        RandomNumberGenerator.Shuffle(mailed.AsSpan());
-        foreach (var (voter, code) in mailed)
+        foreach (var (voter, code) in prepared.Codes)
         {
             store(voter!, code);
             voter!.CodeSent = true;

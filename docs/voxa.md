@@ -64,9 +64,8 @@ sender and statute rules are settings in the app, so the same code runs for ever
 - The board login allows 5 wrong passwords per address and 100 from all addresses together per 10 minutes; the
   password must be at least 16 characters. Paper codes are only made for members without an email address who have
   no code yet, and a reset replaces a code instead of adding one, so there is never more than one code per member.
-- Delivery confirmation is kept per voter (by address), never per code: the mail carries a random reference that
-  names the mail, not the code, and only the latest state is stored, without a time, so it says nothing about the
-  order in which mails and codes went out. It is deleted with the voter list.
+- Delivery confirmation is kept per voter (by address): the mail carries a random reference that comes back in the
+  provider's events, and only the latest state is stored. It is deleted with the voter list.
 - Archiving deletes the codes and the voter list. **Alles wissen** deletes everything except the settings.
 - Mailgun keeps its own logs of sent mails (recipient, subject, delivery) for its retention period; open and click
   tracking is switched off. Mailgun can also keep the message itself, including the code, for a few days, so it
@@ -168,7 +167,7 @@ present, while the whole member list is imported. Search a member by name and ta
   mailed code with one shown on the screen (a normal reset: the mailed code stops working and the reset is counted).
 - A member who already has a code (mailed beforehand) is only marked present; no second code is made.
 - If the provider refuses the mail, the member is not signed in and gets no code; give one on paper instead.
-- The member list marks who is present and counts them. Presence is a yes/no without a time, deleted with the list
+- The member list marks who is present and counts them. Presence is a yes/no, deleted with the list
   when the meeting is archived. The turnout's base is the number of codes issued, so with sign-in only that is the
   number of members present who got a code. Advance voting needs codes beforehand, so turn it off for such a meeting.
 - There is no sign-out: a member who leaves early keeps their code.
