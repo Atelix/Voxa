@@ -75,7 +75,7 @@ public sealed class MigrationTests(PostgresFixture database)
     {
         var codes = new CodeService(Options.Create(new CodeOptions { Pepper = "pg" }));
         Guid itemId, optionId;
-        var plain = Enumerable.Range(0, 20).Select(_ => codes.Generate()).ToList();
+        var plain = Enumerable.Range(0, 200).Select(_ => codes.Generate()).ToList();
         await using (var setup = database.CreateContext())
         {
             var meeting = new Meeting { Name = "ALV", StartsAt = DateTime.UtcNow.AddHours(1), CreatedAt = DateTime.UtcNow, Status = MeetingStatus.Ready };

@@ -12,18 +12,6 @@ public interface IVoterLogic
     /// <exception cref="DomainConflictException">Codes have already been sent; add members one by one instead.</exception>
     Task<VoterImportResultModel> ImportAsync(Guid meetingId, VoterImportRequest request, CancellationToken cancellationToken);
 
-    /// <summary>The meetings the import API can send a member list to, soonest first.</summary>
-    Task<IReadOnlyList<ImportMeetingModel>> ImportTargetsAsync(CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Takes the member list a member administration sends. Until the first code is sent it replaces the voter list;
-    /// after that it only adds members whose name is not on the list yet, so a later push never takes away a code's voter.
-    /// </summary>
-    /// <exception cref="ObjectNotFoundException">The meeting does not exist.</exception>
-    /// <exception cref="DomainConflictException">The meeting is archived.</exception>
-    /// <exception cref="DomainValidationException">Replacing, and no member is entitled to vote.</exception>
-    Task<VoterImportResultModel> ImportMembersAsync(Guid meetingId, MemberImportRequest request, CancellationToken cancellationToken);
-
     Task<VoterModel> AddAsync(Guid meetingId, VoterRequest request, CancellationToken cancellationToken);
 
     /// <exception cref="DomainConflictException">This voter already received a code.</exception>

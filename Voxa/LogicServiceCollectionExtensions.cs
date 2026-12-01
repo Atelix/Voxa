@@ -19,7 +19,6 @@ public static class LogicServiceCollectionExtensions
         services.Configure<CodeOptions>(configuration.GetSection(CodeOptions.Section));
         services.Configure<MailOptions>(configuration.GetSection(MailOptions.Section));
         services.Configure<AppOptions>(configuration.GetSection(AppOptions.Section));
-        services.Configure<ImportOptions>(configuration.GetSection(ImportOptions.Section));
         services.Configure<AdminOptions>(configuration.GetSection(AdminOptions.Section));
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.Section));
 
@@ -33,13 +32,10 @@ public static class LogicServiceCollectionExtensions
         if (mail.IsMailgun)
         {
             services.AddHttpClient<IMailSender, MailgunMailSender>();
-            services.AddSingleton<IOutbox?>(_ => null);
         }
         else
         {
-            services.AddSingleton<OutboxMailSender>();
-            services.AddSingleton<IMailSender>(static s => s.GetRequiredService<OutboxMailSender>());
-            services.AddSingleton<IOutbox?>(static s => s.GetRequiredService<OutboxMailSender>());
+            services.AddSingleton<IMailSender, OutboxMailSender>();
         }
 
         services.AddScoped<IClubLogic, ClubLogic>();

@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Voxa.Abstractions;
@@ -56,53 +55,7 @@ public sealed class VoterLogic(
     public async Task<VoterImportResultModel> ImportAsync(Guid meetingId, VoterImportRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return await ApplyAsync(meetingId, MemberCsv.Parse(request.Csv), addAfterCodes: false, cancellationToken);
-    }
-
-    public async Task<IReadOnlyList<ImportMeetingModel>> ImportTargetsAsync(CancellationToken cancellationToken)
-    {
-        var meetings = await context.Meetings.AsNoTracking()
-                                    .Where(static m => m.Status != MeetingStatus.Archived)
-                                    .OrderBy(static m => m.StartsAt)
-                                    .Select(m => new
-                                    {
-                                        m.Id,
-                                        m.Name,
-                                        m.StartsAt,
-                                        m.Status,
-                                        Voters = context.Voters.Count(v => v.MeetingId == m.Id),
-                                        CodesSent = context.Voters.Any(v => v.MeetingId == m.Id && v.CodeSent),
-                                    })
-                                    .ToListAsync(cancellationToken);
-        return [.. meetings.Select(static m => new ImportMeetingModel
-        {
-            Id = m.Id,
-            Name = m.Name,
-            StartsAt = m.StartsAt,
-            Status = m.Status,
-            VoterCount = m.Voters,
-            ImportMode = m.CodesSent ? VoterImportMode.Added : VoterImportMode.Replaced,
-        })];
-    }
-
-    public async Task<VoterImportResultModel> ImportMembersAsync(Guid meetingId, MemberImportRequest request, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        var members = request.Members.Select(static m =>
-        {
-            // The code goes to the first parent or guardian with an address, and the mail greets that person.
-            var guardian = m.Guardians?.FirstOrDefault(static g => Mapping.Clean(g.Email) is not null) ?? m.Guardians?.FirstOrDefault();
-            return new ImportedMember
-            {
-                Name = m.Name,
-                Email = m.Email,
-                BirthDate = m.BirthDate,
-                Suspended = m.Suspended,
-                GuardianName = guardian?.Name,
-                GuardianEmail = guardian?.Email,
-            };
-        }).ToList();
-        return await ApplyAsync(meetingId, members, addAfterCodes: true, cancellationToken);
+        return await ApplyAsync(meetingId, MemberCsv.Parse(request.Csv), cancellationToken);
     }
 
     public async Task<VoterModel> AddAsync(Guid meetingId, VoterRequest request, CancellationToken cancellationToken)
@@ -141,10 +94,8 @@ public sealed class VoterLogic(
         EnsureSender(settings);
         var pending = await context.Voters.Where(v => v.MeetingId == meetingId && !v.CodeSent && v.Email != null).ToListAsync(cancellationToken);
         var withoutEmail = await context.Voters.CountAsync(v => v.MeetingId == meetingId && !v.CodeSent && v.Email == null, cancellationToken);
-        // One mail per address: a parent of several youth members gets all their codes together. The mails go out in
-        // random order, and so do the codes within one mail's batch, so no order in the database follows the list.
+        // One mail per address: a parent of several youth members gets all their codes together.
         var batches = pending.GroupBy(static v => v.Email!.Trim().ToUpperInvariant()).Select(static g => g.OrderBy(static v => v.Name).ToList()).ToArray();
-        RandomNumberGenerator.Shuffle(batches.AsSpan());
 
         int sent = 0, failed = 0;
         foreach (var chunk in batches.Chunk(SaveEvery))
@@ -305,15 +256,13 @@ public sealed class VoterLogic(
 
     /// <summary>
     /// Applies the club's rules (suspension, minors) to a member list and makes it the meeting's voter list. Once codes
-    /// have been sent the list is never replaced: with <paramref name="addAfterCodes"/> the members who are not on it yet
-    /// are added, otherwise the import is refused.
+    /// have been sent the list is never replaced.
     /// </summary>
-    private async Task<VoterImportResultModel> ApplyAsync(Guid meetingId, IReadOnlyList<ImportedMember> members, bool addAfterCodes, CancellationToken cancellationToken)
+    private async Task<VoterImportResultModel> ApplyAsync(Guid meetingId, IReadOnlyList<ImportedMember> members, CancellationToken cancellationToken)
     {
         var meeting = await EnsureMeetingAsync(meetingId, cancellationToken);
         var existing = await context.Voters.Where(v => v.MeetingId == meetingId).ToListAsync(cancellationToken);
-        var adding = existing.Any(static v => v.CodeSent);
-        if (adding && !addAfterCodes)
+        if (existing.Any(static v => v.CodeSent))
         {
             throw new DomainConflictException(Texts.Get("Error.ListCodesSent"));
         }
@@ -354,30 +303,17 @@ public sealed class VoterLogic(
             voters.Add(voter);
         }
 
-        var alreadyListed = 0;
-        if (adding)
+        if (voters.Count == 0)
         {
-            // By name only: a member whose address changed after the codes went out must not get a second code. Two
-            // members with the same name are rare; the board adds the second one by hand.
-            alreadyListed = voters.RemoveAll(v => existing.Any(e => string.Equals(e.Name, v.Name, StringComparison.OrdinalIgnoreCase)));
-        }
-        else
-        {
-            if (voters.Count == 0)
-            {
-                throw new DomainValidationException(Texts.Get("Error.ListEmpty"));
-            }
-
-            context.Voters.RemoveRange(existing);
+            throw new DomainValidationException(Texts.Get("Error.ListEmpty"));
         }
 
+        context.Voters.RemoveRange(existing);
         context.Voters.AddRange(voters);
         _ = await context.SaveChangesAsync(cancellationToken);
         return new VoterImportResultModel
         {
-            Mode = adding ? VoterImportMode.Added : VoterImportMode.Replaced,
             Imported = voters.Count,
-            AlreadyListed = alreadyListed,
             ViaGuardian = voters.Count(static v => v.GuardianName is not null),
             WithoutEmail = voters.Count(static v => v.Email is null),
             Skipped = skipped,
@@ -417,9 +353,7 @@ public sealed class VoterLogic(
 
     private void StoreCodes(PreparedMail prepared, Action<Voter, string> store)
     {
-        var mailed = prepared.Codes;
-        RandomNumberGenerator.Shuffle(mailed.AsSpan());
-        foreach (var (voter, code) in mailed)
+        foreach (var (voter, code) in prepared.Codes)
         {
             store(voter!, code);
             voter!.CodeSent = true;

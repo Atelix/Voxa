@@ -15,9 +15,23 @@ public class AdminClubController(IClubLogic clubLogic) : ControllerBase
     public async Task<ActionResult<ClubSettingsModel>> Get(CancellationToken cancellationToken) => await clubLogic.GetAsync(cancellationToken);
 
     [HttpPut]
-    [RequestSizeLimit(2_000_000)]
-    public async Task<ActionResult<ApiResponse<ClubSettingsModel>>> Update(ClubSettingsRequest request, CancellationToken cancellationToken) =>
-        new ApiResponse<ClubSettingsModel>(await clubLogic.UpdateAsync(request, cancellationToken), "Settings saved");
+    public async Task<ActionResult<ClubSettingsModel>> Update(ClubSettingsRequest request, CancellationToken cancellationToken) =>
+        await clubLogic.UpdateAsync(request, cancellationToken);
+
+    /// <summary>Replaces the logo: a PNG, JPEG, SVG or WebP file of at most 700 kB, as multipart form field <c>file</c>.</summary>
+    [HttpPut("logo")]
+    [RequestSizeLimit(1_000_000)]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<ClubSettingsModel>> SetLogo(IFormFile file, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        using var data = new MemoryStream();
+        await file.CopyToAsync(data, cancellationToken);
+        return await clubLogic.SetLogoAsync(file.ContentType, data.ToArray(), cancellationToken);
+    }
+
+    [HttpDelete("logo")]
+    public async Task<ActionResult<ClubSettingsModel>> DeleteLogo(CancellationToken cancellationToken) => await clubLogic.DeleteLogoAsync(cancellationToken);
 }
 
 [ApiController]

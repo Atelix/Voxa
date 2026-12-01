@@ -18,12 +18,6 @@ export enum VotingPhase {
   Ended = "Ended",
 }
 
-/** What an import did with the voter list. */
-export enum VoterImportMode {
-  Replaced = "Replaced",
-  Added = "Added",
-}
-
 /** How an item ended. Elections and proposals use different values. */
 export enum ResultOutcome {
   NoVotes = "NoVotes",
@@ -258,7 +252,8 @@ export interface ClubSettingsModel {
   secondaryColor: string;
   headingFont: string;
   bodyFont: string;
-  logoDataUrl: string | null;
+  /** The logo's address, as in Voxa.Abstractions.Models.ClubBrandModel.LogoUrl, or null without a logo. */
+  logoUrl: string | null;
   mailFromName: string;
   mailFromAddress: string | null;
   mailReplyTo: string | null;
@@ -268,23 +263,8 @@ export interface ClubSettingsModel {
   minorVoting: MinorVoting;
   /** @format int32 */
   adultAge: number;
-  /**
-   * Whether the server has a key for the member import API (`Import__ApiKey`), so a member administration can
-   * send the member list. The key itself is never sent.
-   */
-  importApiConfigured: boolean;
   /** The fonts the app bundles; the font settings must be one of these. */
   availableFonts: string[];
-}
-
-/**
- * The envelope for successful responses that carry a message next to the data, such as "Item saved".
- * Failures never use it: they are problem details written by Voxa.WebApi.DomainExceptionHandler.
- */
-export interface ClubSettingsModelApiResponse {
-  /** Every club setting, for the board's settings page and to copy a club's setup to a new installation. */
-  data: ClubSettingsModel;
-  message: string | null;
 }
 
 export interface ClubSettingsRequest {
@@ -325,12 +305,6 @@ export interface ClubSettingsRequest {
    * @maxLength 60
    */
   bodyFont: string;
-  /**
-   * A data URL of at most about 750 kB.
-   * @minLength 0
-   * @maxLength 1000000
-   */
-  logoDataUrl?: string | null;
   /**
    * @minLength 0
    * @maxLength 200
@@ -726,19 +700,13 @@ export interface VoterImportRequest {
   csv: string;
 }
 
+/** What an import did with the voter list, which it replaced. */
 export interface VoterImportResultModel {
-  /** What an import did with the voter list. */
-  mode: VoterImportMode;
   /**
-   * Voters put on the list: the whole list when replaced, the new voters when added.
+   * Voters put on the list.
    * @format int32
    */
   imported: number;
-  /**
-   * When adding: members who were already on the list (by name) and were left as they were.
-   * @format int32
-   */
-  alreadyListed: number;
   /** @format int32 */
   viaGuardian: number;
   /** @format int32 */
@@ -1111,11 +1079,50 @@ export class Api<
      * @request PUT:/api/admin/club
      */
     adminClubUpdate: (data: ClubSettingsRequest, params: RequestParams = {}) =>
-      this.request<ClubSettingsModelApiResponse, any>({
+      this.request<ClubSettingsModel, any>({
         path: `/api/admin/club`,
         method: "PUT",
         body: data,
         type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AdminClub
+     * @name AdminClubLogoUpdate
+     * @summary Replaces the logo: a PNG, JPEG, SVG or WebP file of at most 700 kB, as multipart form field `file`.
+     * @request PUT:/api/admin/club/logo
+     */
+    adminClubLogoUpdate: (
+      data: {
+        /** @format binary */
+        file?: File;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<ClubSettingsModel, any>({
+        path: `/api/admin/club/logo`,
+        method: "PUT",
+        body: data,
+        type: ContentType.FormData,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AdminClub
+     * @name AdminClubLogoDelete
+     * @request DELETE:/api/admin/club/logo
+     */
+    adminClubLogoDelete: (params: RequestParams = {}) =>
+      this.request<ClubSettingsModel, any>({
+        path: `/api/admin/club/logo`,
+        method: "DELETE",
         format: "json",
         ...params,
       }),

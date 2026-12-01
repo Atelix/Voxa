@@ -4,7 +4,6 @@
  * Bootstraps Vuetify and the other plugins, then mounts the app.
  */
 import App from "./App.vue"
-import "./registerServiceWorker"
 
 import { createApp } from "vue"
 import { registerPlugins } from "@/plugins"

@@ -13,9 +13,6 @@ public class BallotTally
     public VoteChannel Channel { get; set; }
 
     public int Count { get; set; }
-
-    /// <summary>Optimistic concurrency token: two votes at the same time cannot both write the same old count.</summary>
-    public Guid Version { get; set; }
 }
 
 /// <summary>The number of times an option was chosen through one channel.</summary>
@@ -28,6 +25,4 @@ public class OptionTally
     public VoteChannel Channel { get; set; }
 
     public int Count { get; set; }
-
-    public Guid Version { get; set; }
 }

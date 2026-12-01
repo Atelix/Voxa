@@ -24,8 +24,8 @@ public class Voter
     public bool CodeSent { get; set; }
 
     /// <summary>
-    /// Signed in at the door: the board marked the member present at the meeting. Without a time, so the list says who
-    /// came, not in which order. It is deleted with the voter when the meeting is archived.
+    /// Signed in at the door: the board marked the member present at the meeting. Deleted with the voter when the
+    /// meeting is archived.
     /// </summary>
     public bool CheckedIn { get; set; }
 
@@ -36,7 +36,7 @@ public class Voter
 
     /// <summary>
     /// What the mail provider reported about this voter's code mail. It belongs to the address, so voters who share an
-    /// address share it. Only the latest state is kept, without a time, so it says nothing about the order of sending.
+    /// address share it. Only the latest state is kept.
     /// </summary>
     public MailDelivery MailDelivery { get; set; }
 

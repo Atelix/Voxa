@@ -19,7 +19,7 @@ FROM build AS publish
 RUN dotnet publish "Voxa.WebApi.csproj" -c Release -o /app/publish --no-restore /p:UseAppHost=false
 
 FROM base AS final
-# The PWA compares this version with its own and shows a maintenance screen when they differ
+# The PWA compares this version with its own and shows a banner while they differ
 ARG APP_VERSION=development
 ENV APP_VERSION=$APP_VERSION
 WORKDIR /app

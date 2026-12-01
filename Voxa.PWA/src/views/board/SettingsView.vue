@@ -73,17 +73,17 @@
 								<div
 									class="pa-2 rounded"
 									style="border: 1px solid rgba(var(--v-border-color), 0.2); min-width: 120px; min-height: 64px">
-									<img
-										v-if="form.logoDataUrl"
-										:src="form.logoDataUrl"
-										alt=""
-										style="max-height: 60px; max-width: 200px" />
+									<img v-if="logoSrc" :src="logoSrc" alt="" style="max-height: 60px; max-width: 200px" />
 									<span v-else class="text-medium-emphasis text-body-small">{{ $t("board.settings.noLogo") }}</span>
 								</div>
-								<v-btn variant="tonal" color="primary" @click="logoInput?.click()">{{
-									$t("board.settings.uploadLogo")
-								}}</v-btn>
-								<v-btn v-if="form.logoDataUrl" variant="text" @click="form.logoDataUrl = null">{{
+								<v-btn
+									variant="tonal"
+									color="primary"
+									:loading="logoAction.pending.value"
+									@click="logoInput?.click()"
+									>{{ $t("board.settings.uploadLogo") }}</v-btn
+								>
+								<v-btn v-if="logoUrl" variant="text" :disabled="logoAction.pending.value" @click="removeLogo">{{
 									$t("common.delete")
 								}}</v-btn>
 								<input
@@ -91,7 +91,7 @@
 									type="file"
 									accept="image/png,image/jpeg,image/svg+xml,image/webp"
 									hidden
-									@change="readLogo" />
+									@change="uploadLogo" />
 							</div>
 							<p class="text-body-small text-medium-emphasis mt-2">{{ $t("board.settings.logoHint") }}</p>
 						</v-card>
@@ -193,15 +193,6 @@
 					</v-alert>
 				</template>
 
-				<template v-else-if="section === 'members'">
-					<v-card class="pa-5 mb-4">
-						<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.settings.members") }}</h2>
-						<v-alert :type="settings.importApiConfigured ? 'success' : 'info'" variant="tonal" density="compact">
-							{{ settings.importApiConfigured ? $t("board.settings.importApi") : $t("board.settings.importApiOff") }}
-						</v-alert>
-					</v-card>
-				</template>
-
 				<template v-else>
 					<v-card class="pa-5 mb-4">
 						<h2 class="text-title-medium font-weight-bold mb-2">{{ $t("board.settings.exportTitle") }}</h2>
@@ -264,6 +255,7 @@ import { MinorVoting, type ClubSettingsModel, type ClubSettingsRequest } from "@
 import { normalizeApiError } from "@/logic/ApiError"
 import { defaultLocale, languageName, supportedLocales } from "@/plugins/i18n"
 import { brandColors, contrast } from "@/services/theme"
+import { API_URL } from "@/services/apiUrl"
 import { useApi } from "@/services/useApi"
 import { useAsyncAction } from "@/services/useAsyncAction"
 import { useLoader } from "@/services/useLoader"
@@ -275,6 +267,10 @@ const { t } = useI18n()
 const loader = useLoader(async () => (await api.admin.adminClubList()).data)
 const settings = computed(() => loader.data.value)
 const save = useAsyncAction<ClubSettingsModel>()
+const logoAction = useAsyncAction<ClubSettingsModel>()
+/** The logo is saved on its own, at once, so it is kept apart from the form's unsaved changes. */
+const logoUrl = ref<string | null>(null)
+const logoSrc = computed(() => (logoUrl.value ? `${API_URL}${logoUrl.value}` : null))
 const logoInput = ref<HTMLInputElement>()
 const importInput = ref<HTMLInputElement>()
 const wipeDialog = ref(false)
@@ -282,13 +278,12 @@ const wipeWord = ref("")
 const exporting = ref(false)
 const snackbar = ref(false)
 const snackbarText = ref("")
-type Section = "club" | "mail" | "rules" | "members" | "data"
+type Section = "club" | "mail" | "rules" | "data"
 const section = ref<Section>("club")
 const sections = computed<{ key: Section; label: string }[]>(() => [
 	{ key: "club", label: t("board.settings.sectionClub") },
 	{ key: "mail", label: t("board.settings.mail") },
 	{ key: "rules", label: t("board.settings.rules") },
-	{ key: "members", label: t("board.settings.members") },
 	{ key: "data", label: t("board.settings.data") },
 ])
 
@@ -300,7 +295,6 @@ const form = reactive<ClubSettingsRequest>({
 	secondaryColor: "#4FB3D9",
 	headingFont: "Montserrat",
 	bodyFont: "Open Sans",
-	logoDataUrl: null,
 	mailFromName: "",
 	mailFromAddress: null,
 	mailReplyTo: null,
@@ -330,7 +324,10 @@ const preview = computed(() => {
 
 onMounted(() => void loader.load())
 watch(settings, (value) => {
-	if (value) fill(value)
+	if (value) {
+		fill(value)
+		logoUrl.value = value.logoUrl
+	}
 })
 
 function fill(value: Partial<ClubSettingsRequest>): void {
@@ -357,26 +354,37 @@ function clean(): ClubSettingsRequest {
 }
 
 async function submit(): Promise<void> {
-	const saved = await save.run(async () => (await api.admin.adminClubUpdate(clean())).data.data)
+	const saved = await save.run(async () => (await api.admin.adminClubUpdate(clean())).data)
 	if (saved) {
 		loader.data.value = saved
-		// The brand carries the logo's new address; the settings carry the image itself.
 		await club.load()
 		notify(t("common.saved"))
 	}
 }
 
-function readLogo(event: Event): void {
+async function changeLogo(action: () => Promise<ClubSettingsModel>): Promise<void> {
+	const saved = await logoAction.run(action)
+	if (saved) {
+		logoUrl.value = saved.logoUrl
+		// The app's header shows the logo through the brand.
+		await club.load()
+		notify(t("common.saved"))
+	} else if (logoAction.error.value) {
+		notify(t(logoAction.error.value.messageKey))
+	}
+}
+
+async function uploadLogo(event: Event): Promise<void> {
 	const input = event.target as HTMLInputElement
 	const file = input.files?.[0]
 	input.value = ""
 	if (!file) return
 	if (file.size > 700_000) return notify(t("board.settings.logoTooBig"))
-	const reader = new FileReader()
-	reader.onload = (): void => {
-		if (typeof reader.result === "string") form.logoDataUrl = reader.result
-	}
-	reader.readAsDataURL(file)
+	await changeLogo(async () => (await api.admin.adminClubLogoUpdate({ file })).data)
+}
+
+async function removeLogo(): Promise<void> {
+	await changeLogo(async () => (await api.admin.adminClubLogoDelete()).data)
 }
 
 function download(name: string, content: string): void {

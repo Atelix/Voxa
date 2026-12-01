@@ -15,7 +15,7 @@ public enum MinorVoting
 
 /// <summary>
 /// The club this installation serves: its name, brand and voting rules. Voxa runs one installation per club, so there
-/// is a single row (id 1). Secrets such as the Mailgun and import API keys are not here but in the server's settings.
+/// is a single row (id 1). Secrets such as the Mailgun key are not here but in the server's settings.
 /// </summary>
 public class ClubSettings
 {

@@ -58,12 +58,10 @@ public class VoxaContext(DbContextOptions<VoxaContext> options) : DbContext(opti
         modelBuilder.Entity<BallotTally>(static tally =>
         {
             tally.HasKey(static t => new { t.AgendaItemId, t.Channel });
-            tally.Property(static t => t.Version).IsConcurrencyToken();
         });
         modelBuilder.Entity<OptionTally>(static tally =>
         {
             tally.HasKey(static t => new { t.ItemOptionId, t.Channel });
-            tally.Property(static t => t.Version).IsConcurrencyToken();
         });
         modelBuilder.Entity<VotingCode>(static code =>
         {

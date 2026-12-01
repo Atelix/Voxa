@@ -1,20 +1,26 @@
-name: Publish release images
+name: Release
 
-# Publishing a release tests its tag and publishes the Docker images right away. The production server is
-# only updated at night by "Deploy published release", which deploys these images without building them again.
-# Run this workflow by hand with a tag when the build after publishing failed, for example on a runner outage.
+# Publishing a release tests its tag, publishes the images and deploys them. Image tags: the version and the commit,
+# plus "beta" for a pre-release (such as 1.0.0-beta.2) and "latest" for a full release. A pre-release goes to the beta
+# server and a full release to production. Run it by hand to deploy a published release again, or to put a
+# pre-release on production.
 on:
   release:
     types: [published]
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Published release tag to build the images for, for example v1.4.0'
+        description: 'Published release tag, for example v1.4.0'
         type: string
         required: true
+      environment:
+        description: 'Server to deploy to; auto sends pre-releases to beta and full releases to production'
+        type: choice
+        options: [auto, beta, production]
+        default: auto
 
 concurrency:
-  group: release-images-${{ github.event.release.tag_name || inputs.tag }}
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
   cancel-in-progress: false
 
 permissions:
@@ -33,12 +39,15 @@ jobs:
       commit: ${{ steps.release.outputs.commit }}
       repository: ${{ steps.release.outputs.repository }}
       version: ${{ steps.release.outputs.version }}
+      channel: ${{ steps.select.outputs.channel }}
+      environment: ${{ steps.select.outputs.environment }}
     steps:
       - name: Require a published release
         id: select
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          REQUESTED_ENVIRONMENT: ${{ inputs.environment || 'auto' }}
         shell: bash
         run: |
           if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
@@ -46,12 +55,22 @@ jobs:
             exit 1
           fi
 
-          draft="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq '.draft' || true)"
-          if [[ "$draft" != "false" ]]; then
+          release="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" || true)"
+          if [[ "$(jq -r '.draft' <<< "$release")" != "false" ]]; then
             echo "No published release exists for tag $RELEASE_TAG." >&2
             exit 1
           fi
-          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+
+          if [[ "$(jq -r '.prerelease' <<< "$release")" == "true" ]]; then channel=beta; else channel=latest; fi
+          environment="$REQUESTED_ENVIRONMENT"
+          if [[ "$environment" == "auto" ]]; then
+            if [[ "$channel" == "beta" ]]; then environment=beta; else environment=production; fi
+          fi
+          {
+            echo "tag=$RELEASE_TAG"
+            echo "channel=$channel"
+            echo "environment=$environment"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Check out release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,15 +84,10 @@ jobs:
           RELEASE_TAG: ${{ steps.select.outputs.tag }}
         shell: bash
         run: |
-          if [[ ! "$RELEASE_TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)$ ]]; then
-            echo "Published release tag is not a supported semantic version: $RELEASE_TAG" >&2
-            exit 1
-          fi
-
           version="${RELEASE_TAG#v}"
           commit="$(git rev-parse "$RELEASE_TAG^{commit}")"
 
-          # Only code that reached main is published as a release image.
+          # Only code that reached main is published and deployed with the production credentials.
           git fetch --no-tags origin main
           if ! git merge-base --is-ancestor "$commit" origin/main; then
             echo "Release $RELEASE_TAG points at $commit, which is not on main. Publish releases from main only." >&2
@@ -98,13 +112,9 @@ jobs:
       skip-docker-build: true
       ref: ${{ needs.version.outputs.tag }}
 
-  # The images get the version and commit tags only. "latest", which the production server runs, moves to
-  # these images when "Deploy published release" deploys them.
   publish:
     name: Publish ${{ matrix.image }} image
-    needs:
-      - integration
-      - version
+    needs: [integration, version]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -139,21 +149,21 @@ jobs:
           tags: |
             ${{ env.REGISTRY }}/${{ needs.version.outputs.repository }}/${{ matrix.image }}:${{ needs.version.outputs.version }}
             ${{ env.REGISTRY }}/${{ needs.version.outputs.repository }}/${{ matrix.image }}:sha-${{ needs.version.outputs.commit }}
+            ${{ env.REGISTRY }}/${{ needs.version.outputs.repository }}/${{ matrix.image }}:${{ needs.version.outputs.channel }}
           labels: |
             org.opencontainers.image.revision=${{ needs.version.outputs.commit }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.version=${{ needs.version.outputs.version }}
-          # The API and PWA must share the version: the PWA shows a maintenance screen while they differ.
+          # The API and PWA must share the version: the PWA shows a banner while they differ.
           build-args: |
             APP_VERSION=${{ needs.version.outputs.version }}
             VITE_APP_VERSION=${{ needs.version.outputs.version }}
 
-      - name: Add image summary
-        env:
-          IMAGE: ${{ env.REGISTRY }}/${{ needs.version.outputs.repository }}/${{ matrix.image }}:${{ needs.version.outputs.version }}
-        run: |
-          {
-            echo "## Published \`$IMAGE\`"
-            echo
-            echo "Production runs it after the next nightly deploy (00:00 Europe/Amsterdam), or right away with Actions → Deploy published release → Run workflow."
-          } >> "$GITHUB_STEP_SUMMARY"
+  deploy:
+    needs: [version, publish]
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: ${{ needs.version.outputs.environment }}
+      tag: ${{ needs.version.outputs.version }}
+      version: ${{ needs.version.outputs.version }}
+    secrets: inherit

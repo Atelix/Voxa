@@ -75,8 +75,8 @@ public sealed class ApiTests(TestApi api) : IClassFixture<TestApi>
     [Fact]
     public async Task TheRateLimitFollowsTheClientThatTraefikReports()
     {
-        // Traefik (Docker network) appends the address it saw. Whatever the client put in front of it itself, or in
-        // CF-Connecting-IP, does not change who it is.
+        // Traefik (Docker network) appends the address it saw. Whatever the client put in front of it itself does not
+        // change who it is.
         async Task<HttpStatusCode> TryAsync(string forwardedFor)
         {
             using var client = api.CreateClient();
@@ -86,7 +86,6 @@ public sealed class ApiTests(TestApi api) : IClassFixture<TestApi>
             };
             request.Headers.Add(TestApi.ClientAddressHeader, "172.18.0.5");
             request.Headers.Add("X-Forwarded-For", forwardedFor);
-            request.Headers.Add("CF-Connecting-IP", Guid.NewGuid().ToString("N")[..8]);
             using var response = await client.SendAsync(request);
             return response.StatusCode;
         }

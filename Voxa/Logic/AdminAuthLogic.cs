@@ -13,14 +13,6 @@ using Voxa.Services;
 
 namespace Voxa.Logic;
 
-public sealed class AdminOptions
-{
-    public const string Section = "Admin";
-
-    /// <summary>The board's shared password. Required outside Development.</summary>
-    public string? Password { get; set; }
-}
-
 /// <summary>Signs the board in with a cookie. Wrong passwords are limited per client like wrong codes.</summary>
 public sealed class AdminAuthLogic(IHttpContextAccessor accessor, IOptions<AdminOptions> options, IAttemptLimiter limiter, IClientIdentity client, IMailSender mail) : IAdminAuthLogic
 {

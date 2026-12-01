@@ -1,14 +1,11 @@
 // public/service-worker.js
-// Only takes care of updates: a new release activates at once and the app reloads (src/registerServiceWorker.ts).
-// It caches nothing and imports no scripts, so its policy (serviceWorkerHeaders in src/worker.ts) only allows the
-// app's own origin. Add offline caching or push messages here when the app needs them.
+// The app no longer uses a service worker. Browsers that installed one from an earlier release fetch this file when
+// they check for an update; it then removes itself, without reloading any open page.
 
-self.addEventListener("message", (event) => {
-	if (event.data?.type === "SKIP_WAITING") {
-		self.skipWaiting()
-	}
+self.addEventListener("install", () => {
+	self.skipWaiting()
 })
 
 self.addEventListener("activate", (event) => {
-	event.waitUntil(self.clients.claim())
+	event.waitUntil(self.registration.unregister())
 })

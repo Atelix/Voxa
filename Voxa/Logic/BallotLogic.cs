@@ -21,9 +21,6 @@ public sealed class BallotLogic(VoxaContext context, ICodeService codes, IAttemp
     /// </summary>
     public const int AddressFailures = 60;
 
-    /// <summary>Tries when many votes arrive at once and the same counters change underneath.</summary>
-    private const int SaveAttempts = 25;
-
     public async Task<BallotSessionModel> SessionAsync(BallotCodeRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -76,30 +73,20 @@ public sealed class BallotLogic(VoxaContext context, ICodeService codes, IAttemp
         var channel = now < code.Meeting.StartsAt ? VoteChannel.Advance : VoteChannel.Hall;
         var codeId = code.Id;
         context.ChangeTracker.Clear();
-
-        for (var attempt = 1; ; attempt++)
+        try
         {
-            try
+            await WriteVoteAsync(codeId, item.Id, chosen, channel, cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // A second request with this code stored its use first: the use's primary key refuses this one.
+            context.ChangeTracker.Clear();
+            if (await context.CodeUses.AnyAsync(u => u.VotingCodeId == codeId && u.AgendaItemId == item.Id, cancellationToken))
             {
-                await WriteVoteAsync(codeId, item.Id, chosen, channel, cancellationToken);
-                return;
+                throw new DomainConflictException(Texts.Get("Error.AlreadyVoted"));
             }
-            catch (DbUpdateException)
-            {
-                // Another vote changed the same counter, or a second request with this code got there first.
-                context.ChangeTracker.Clear();
-                if (await context.CodeUses.AnyAsync(u => u.VotingCodeId == codeId && u.AgendaItemId == item.Id, cancellationToken))
-                {
-                    throw new DomainConflictException(Texts.Get("Error.AlreadyVoted"));
-                }
 
-                if (attempt >= SaveAttempts)
-                {
-                    throw;
-                }
-
-                await Task.Delay(TimeSpan.FromMilliseconds(System.Security.Cryptography.RandomNumberGenerator.GetInt32(5, 20 * attempt)), cancellationToken);
-            }
+            throw;
         }
     }
 
@@ -134,33 +121,65 @@ public sealed class BallotLogic(VoxaContext context, ICodeService codes, IAttemp
         return meeting.AdvanceVoting && meeting.AdvanceOpensAt <= now ? VotingPhase.Advance : VotingPhase.NotYetOpen;
     }
 
-    private async Task WriteVoteAsync(Guid codeId, Guid itemId, IReadOnlyList<Guid> chosen, VoteChannel channel, CancellationToken cancellationToken)
+    /// <summary>
+    /// Marks the code as used on the item and raises the counters, in one transaction. PostgreSQL raises each counter in
+    /// a single statement, so votes arriving together wait briefly for each other's row lock instead of failing.
+    /// </summary>
+    private async Task WriteVoteAsync(Guid codeId, Guid itemId, List<Guid> chosen, VoteChannel channel, CancellationToken cancellationToken)
     {
         _ = context.CodeUses.Add(new CodeUse { VotingCodeId = codeId, AgendaItemId = itemId });
+        if (!context.Database.IsRelational())
+        {
+            // The in-memory provider of the unit tests runs no SQL and has no transactions.
+            await IncrementTrackedAsync(itemId, chosen, channel, cancellationToken);
+            return;
+        }
 
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        _ = await context.SaveChangesAsync(cancellationToken);
+        var channelValue = (int)channel;
+        _ = await context.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO "BallotTallies" ("AgendaItemId", "Channel", "Count") VALUES ({itemId}, {channelValue}, 1)
+            ON CONFLICT ("AgendaItemId", "Channel") DO UPDATE SET "Count" = "BallotTallies"."Count" + 1
+            """,
+            cancellationToken);
+        // Always in the same order, so two ballots for the same candidates cannot wait on each other's locks.
+        foreach (var optionId in chosen.Order())
+        {
+            _ = await context.Database.ExecuteSqlInterpolatedAsync(
+                $"""
+                INSERT INTO "OptionTallies" ("ItemOptionId", "Channel", "Count") VALUES ({optionId}, {channelValue}, 1)
+                ON CONFLICT ("ItemOptionId", "Channel") DO UPDATE SET "Count" = "OptionTallies"."Count" + 1
+                """,
+                cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    private async Task IncrementTrackedAsync(Guid itemId, List<Guid> chosen, VoteChannel channel, CancellationToken cancellationToken)
+    {
         var ballot = await context.BallotTallies.FirstOrDefaultAsync(t => t.AgendaItemId == itemId && t.Channel == channel, cancellationToken);
         if (ballot is null)
         {
-            _ = context.BallotTallies.Add(new BallotTally { AgendaItemId = itemId, Channel = channel, Count = 1, Version = Guid.NewGuid() });
+            _ = context.BallotTallies.Add(new BallotTally { AgendaItemId = itemId, Channel = channel, Count = 1 });
         }
         else
         {
             ballot.Count++;
-            ballot.Version = Guid.NewGuid();
         }
 
         var tallies = await context.OptionTallies.Where(t => chosen.Contains(t.ItemOptionId) && t.Channel == channel).ToListAsync(cancellationToken);
         foreach (var optionId in chosen)
         {
-            var tally = tallies.FirstOrDefault(t => t.ItemOptionId == optionId);
-            if (tally is null)
+            if (tallies.FirstOrDefault(t => t.ItemOptionId == optionId) is { } tally)
             {
-                _ = context.OptionTallies.Add(new OptionTally { ItemOptionId = optionId, Channel = channel, Count = 1, Version = Guid.NewGuid() });
+                tally.Count++;
             }
             else
             {
-                tally.Count++;
-                tally.Version = Guid.NewGuid();
+                _ = context.OptionTallies.Add(new OptionTally { ItemOptionId = optionId, Channel = channel, Count = 1 });
             }
         }
 

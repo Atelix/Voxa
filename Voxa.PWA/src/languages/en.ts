@@ -521,7 +521,7 @@ export default {
 			bodyFont: "Body font",
 			noLogo: "No logo",
 			uploadLogo: "Upload logo",
-			logoHint: "PNG or SVG, preferably landscape and under 700 kB.",
+			logoHint: "PNG or SVG, preferably landscape and under 700 kB. A new logo is saved right away.",
 			logoTooBig: "This file is too large. Choose a logo under 700 kB.",
 			mail: "Email",
 			fromName: "Sender name",
@@ -537,11 +537,6 @@ export default {
 			minorNone: "No vote",
 			adultAge: "Adult from age",
 			secretNote: "Voting by proxy is not possible. Each code is one vote.",
-			members: "Member administration",
-			importApi:
-				"The import API is on: the member administration can send the member list to a meeting. Until the first code is sent it replaces the voter list; after that it only adds new members.",
-			importApiOff:
-				"Upload the member list as CSV per meeting. To have the member administration send it, the administrator sets an import key on the server.",
 			export: "Export settings",
 			import: "Import settings",
 			imported: "Settings loaded. Save to keep them.",

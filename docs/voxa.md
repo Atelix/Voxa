@@ -9,11 +9,12 @@ sender and statute rules are settings in the app, so the same code runs for ever
 1. **Switch it on** a few weeks before the meeting (deploy, or start the server again).
 2. **Settings** (`/admin/settings`): club name, language ([languages.md](languages.md)), colours, fonts, logo,
    mail sender, advance-voting term, the article of the statutes, and how minors vote. Import a preset such as
-   [`clubs/sittard-condors.json`](../clubs/sittard-condors.json) with **Instellingen importeren**, then save.
+   [`clubs/sittard-condors.json`](../clubs/sittard-condors.json) with **Instellingen importeren**, save, and upload
+   its logo ([`clubs/sittard-condors-logo.png`](../clubs/sittard-condors-logo.png)).
 3. **Meeting** (`/admin`): create it, or copy last year's (the date moves a year ahead and the year in the name goes
    up). Add the agenda items: proposals (for/against/abstain, absolute or two-thirds majority) and elections
    (candidates and seats; a blank option is added). Per item choose whether advance voting is allowed.
-4. **Voters**: the member administration sends the list through the [import API](import-api.md), or upload a CSV. Suspended members drop out;
+4. **Voters**: upload the member list as CSV. Suspended members drop out;
    minors are left out, vote themselves, or get their code through a parent, as the settings say.
 5. **Codes**: send a test mail to yourself, then send the codes. Members without an email address get a printed code
    (**Papieren codes**). Voters who share an address, such as a parent of several youth members, get one mail with a
@@ -63,9 +64,8 @@ sender and statute rules are settings in the app, so the same code runs for ever
 - The board login allows 5 wrong passwords per address and 100 from all addresses together per 10 minutes; the
   password must be at least 16 characters. Paper codes are only made for members without an email address who have
   no code yet, and a reset replaces a code instead of adding one, so there is never more than one code per member.
-- Delivery confirmation is kept per voter (by address), never per code: the mail carries a random reference that
-  names the mail, not the code, and only the latest state is stored, without a time, so it says nothing about the
-  order in which mails and codes went out. It is deleted with the voter list.
+- Delivery confirmation is kept per voter (by address): the mail carries a random reference that comes back in the
+  provider's events, and only the latest state is stored. It is deleted with the voter list.
 - Archiving deletes the codes and the voter list. **Alles wissen** deletes everything except the settings.
 - Mailgun keeps its own logs of sent mails (recipient, subject, delivery) for its retention period; open and click
   tracking is switched off. Mailgun can also keep the message itself, including the code, for a few days, so it
@@ -83,11 +83,10 @@ Set these as environment variables (in `.env.api` next to `docker-compose-produc
 | `Admin__Password` | yes | The board's shared password. |
 | `Codes__Pepper` | yes | Secret for hashing codes. Generate with `openssl rand -hex 32`; keep it for the life of a meeting. |
 | `App__PublicUrl` | yes for mail | The app's public address, used for the link in the code mail. |
-| `Mail__Mode` | no | `Outbox` (default, trial: nothing leaves the server) or `Mailgun`. |
+| `Mail__Mode` | yes | `Mailgun`, or `Outbox` for a trial: nothing leaves the server. Development defaults to `Outbox`. |
 | `Mail__Mailgun__Domain`, `Mail__Mailgun__ApiKey` | with Mailgun | Sending domain and API key. `Mail__Mailgun__BaseUrl` defaults to the EU region. |
 | `Mail__Mailgun__WebhookSigningKey` | no | Mailgun's HTTP webhook signing key. With it the board sees whether each code mail arrived; see [Delivery confirmation](#delivery-confirmation). |
 | `Mail__RedirectTo` | no | Sends every mail to this address instead, for a dress rehearsal. |
-| `Import__ApiKey` | for the import API | The club's key for the [member import API](import-api.md), at least 32 characters (`openssl rand -hex 32`). Not set: the import API refuses every request. |
 
 The sender address in the club settings must belong to the Mailgun domain.
 
@@ -168,14 +167,14 @@ present, while the whole member list is imported. Search a member by name and ta
   mailed code with one shown on the screen (a normal reset: the mailed code stops working and the reset is counted).
 - A member who already has a code (mailed beforehand) is only marked present; no second code is made.
 - If the provider refuses the mail, the member is not signed in and gets no code; give one on paper instead.
-- The member list marks who is present and counts them. Presence is a yes/no without a time, deleted with the list
+- The member list marks who is present and counts them. Presence is a yes/no, deleted with the list
   when the meeting is archived. The turnout's base is the number of codes issued, so with sign-in only that is the
   number of members present who got a code. Advance voting needs codes beforehand, so turn it off for such a meeting.
 - There is no sign-out: a member who leaves early keeps their code.
 
 ## Trial mode
 
-With `Mail__Mode=Outbox` (the default, and always in Development) no mail is sent. The board gets a **Testmailbox**
+With `Mail__Mode=Outbox` (the default in Development) no mail is sent. The board gets a **Testmailbox**
 with every mail the app would have sent, and **Proefvergadering maken** creates a meeting three days ahead with four
 items, nine test members at `example.org` (two minors via the same parent, one without email, one suspended) and sends their
 codes to the test mailbox. Open a mail there and use **Stemlink openen** to vote as that member.
@@ -190,12 +189,7 @@ pnpm --dir Voxa.PWA dev                    # http://localhost:3000, board at /ad
 
 ## Member list
 
-**Import API**: a member administration, or an automation such as n8n, sends the club's members to
-`POST /api/import/meetings/{id}/members` with the club's key (`Import__ApiKey`). Each member has a name, email, birth
-date, a suspended flag and parents or guardians with name and email. The contract, examples and an n8n recipe are in
-[import-api.md](import-api.md).
-
-**CSV**: a header row, separated by `;`, `,` or tab, quotes allowed. Columns (Dutch or English names):
+Upload the list as CSV: a header row, separated by `;`, `,` or tab, quotes allowed. Columns (Dutch or English names):
 
 | Column | Names accepted |
 | --- | --- |
@@ -205,9 +199,8 @@ date, a suspended flag and parents or guardians with name and email. The contrac
 | Status | `status` or `geschorst` (`geschorst`, `ja`, `1` mean suspended) |
 | Parent | `naam ouder`, `e-mail ouder` |
 
-The list can be replaced until the first code is sent. After that a CSV is refused (add members one by one), and the
-import API only adds members whose name is not on the list yet; nobody is removed. Press **Codes
-versturen** again to mail the new voters.
+The list can be replaced until the first code is sent. After that a CSV is refused: add members one by one and press
+**Codes versturen** again to mail the new voters.
 
 ## Results
 
