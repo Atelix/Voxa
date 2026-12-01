@@ -39,8 +39,7 @@ server {
         try_files $uri =404;
     }
 
-    # The service worker's own response decides the policy it runs under. It imports no scripts, so it may only load
-    # scripts from the app itself.
+    # Only removes the service worker earlier releases installed; never cached, so browsers pick up that removal.
     location = /service-worker.js {
         add_header Content-Security-Policy "default-src 'self'; script-src 'self'; object-src 'none'" always;
         add_header X-Content-Type-Options "nosniff" always;
