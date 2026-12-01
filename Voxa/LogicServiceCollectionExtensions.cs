@@ -19,7 +19,6 @@ public static class LogicServiceCollectionExtensions
         services.Configure<CodeOptions>(configuration.GetSection(CodeOptions.Section));
         services.Configure<MailOptions>(configuration.GetSection(MailOptions.Section));
         services.Configure<AppOptions>(configuration.GetSection(AppOptions.Section));
-        services.Configure<ImportOptions>(configuration.GetSection(ImportOptions.Section));
         services.Configure<AdminOptions>(configuration.GetSection(AdminOptions.Section));
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.Section));
 

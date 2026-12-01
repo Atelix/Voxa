@@ -18,12 +18,6 @@ export enum VotingPhase {
   Ended = "Ended",
 }
 
-/** What an import did with the voter list. */
-export enum VoterImportMode {
-  Replaced = "Replaced",
-  Added = "Added",
-}
-
 /** How an item ended. Elections and proposals use different values. */
 export enum ResultOutcome {
   NoVotes = "NoVotes",
@@ -269,11 +263,6 @@ export interface ClubSettingsModel {
   minorVoting: MinorVoting;
   /** @format int32 */
   adultAge: number;
-  /**
-   * Whether the server has a key for the member import API (`Import__ApiKey`), so a member administration can
-   * send the member list. The key itself is never sent.
-   */
-  importApiConfigured: boolean;
   /** The fonts the app bundles; the font settings must be one of these. */
   availableFonts: string[];
 }
@@ -711,19 +700,13 @@ export interface VoterImportRequest {
   csv: string;
 }
 
+/** What an import did with the voter list, which it replaced. */
 export interface VoterImportResultModel {
-  /** What an import did with the voter list. */
-  mode: VoterImportMode;
   /**
-   * Voters put on the list: the whole list when replaced, the new voters when added.
+   * Voters put on the list.
    * @format int32
    */
   imported: number;
-  /**
-   * When adding: members who were already on the list (by name) and were left as they were.
-   * @format int32
-   */
-  alreadyListed: number;
   /** @format int32 */
   viaGuardian: number;
   /** @format int32 */

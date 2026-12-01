@@ -74,12 +74,6 @@ public sealed record ClubSettingsModel
 
     public required int AdultAge { get; init; }
 
-    /// <summary>
-    /// Whether the server has a key for the member import API (<c>Import__ApiKey</c>), so a member administration can
-    /// send the member list. The key itself is never sent.
-    /// </summary>
-    public required bool ImportApiConfigured { get; init; }
-
     /// <summary>The fonts the app bundles; the font settings must be one of these.</summary>
     public required IReadOnlyList<string> AvailableFonts { get; init; }
 }

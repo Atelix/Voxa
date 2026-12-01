@@ -193,15 +193,6 @@
 					</v-alert>
 				</template>
 
-				<template v-else-if="section === 'members'">
-					<v-card class="pa-5 mb-4">
-						<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.settings.members") }}</h2>
-						<v-alert :type="settings.importApiConfigured ? 'success' : 'info'" variant="tonal" density="compact">
-							{{ settings.importApiConfigured ? $t("board.settings.importApi") : $t("board.settings.importApiOff") }}
-						</v-alert>
-					</v-card>
-				</template>
-
 				<template v-else>
 					<v-card class="pa-5 mb-4">
 						<h2 class="text-title-medium font-weight-bold mb-2">{{ $t("board.settings.exportTitle") }}</h2>
@@ -287,13 +278,12 @@ const wipeWord = ref("")
 const exporting = ref(false)
 const snackbar = ref(false)
 const snackbarText = ref("")
-type Section = "club" | "mail" | "rules" | "members" | "data"
+type Section = "club" | "mail" | "rules" | "data"
 const section = ref<Section>("club")
 const sections = computed<{ key: Section; label: string }[]>(() => [
 	{ key: "club", label: t("board.settings.sectionClub") },
 	{ key: "mail", label: t("board.settings.mail") },
 	{ key: "rules", label: t("board.settings.rules") },
-	{ key: "members", label: t("board.settings.members") },
 	{ key: "data", label: t("board.settings.data") },
 ])
 

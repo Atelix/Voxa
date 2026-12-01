@@ -14,7 +14,7 @@ sender and statute rules are settings in the app, so the same code runs for ever
 3. **Meeting** (`/admin`): create it, or copy last year's (the date moves a year ahead and the year in the name goes
    up). Add the agenda items: proposals (for/against/abstain, absolute or two-thirds majority) and elections
    (candidates and seats; a blank option is added). Per item choose whether advance voting is allowed.
-4. **Voters**: the member administration sends the list through the [import API](import-api.md), or upload a CSV. Suspended members drop out;
+4. **Voters**: upload the member list as CSV. Suspended members drop out;
    minors are left out, vote themselves, or get their code through a parent, as the settings say.
 5. **Codes**: send a test mail to yourself, then send the codes. Members without an email address get a printed code
    (**Papieren codes**). Voters who share an address, such as a parent of several youth members, get one mail with a
@@ -88,7 +88,6 @@ Set these as environment variables (in `.env.api` next to `docker-compose-produc
 | `Mail__Mailgun__Domain`, `Mail__Mailgun__ApiKey` | with Mailgun | Sending domain and API key. `Mail__Mailgun__BaseUrl` defaults to the EU region. |
 | `Mail__Mailgun__WebhookSigningKey` | no | Mailgun's HTTP webhook signing key. With it the board sees whether each code mail arrived; see [Delivery confirmation](#delivery-confirmation). |
 | `Mail__RedirectTo` | no | Sends every mail to this address instead, for a dress rehearsal. |
-| `Import__ApiKey` | for the import API | The club's key for the [member import API](import-api.md), at least 32 characters (`openssl rand -hex 32`). Not set: the import API refuses every request. |
 
 The sender address in the club settings must belong to the Mailgun domain.
 
@@ -191,12 +190,7 @@ pnpm --dir Voxa.PWA dev                    # http://localhost:3000, board at /ad
 
 ## Member list
 
-**Import API**: a member administration, or an automation such as n8n, sends the club's members to
-`POST /api/import/meetings/{id}/members` with the club's key (`Import__ApiKey`). Each member has a name, email, birth
-date, a suspended flag and parents or guardians with name and email. The contract, examples and an n8n recipe are in
-[import-api.md](import-api.md).
-
-**CSV**: a header row, separated by `;`, `,` or tab, quotes allowed. Columns (Dutch or English names):
+Upload the list as CSV: a header row, separated by `;`, `,` or tab, quotes allowed. Columns (Dutch or English names):
 
 | Column | Names accepted |
 | --- | --- |
@@ -206,9 +200,8 @@ date, a suspended flag and parents or guardians with name and email. The contrac
 | Status | `status` or `geschorst` (`geschorst`, `ja`, `1` mean suspended) |
 | Parent | `naam ouder`, `e-mail ouder` |
 
-The list can be replaced until the first code is sent. After that a CSV is refused (add members one by one), and the
-import API only adds members whose name is not on the list yet; nobody is removed. Press **Codes
-versturen** again to mail the new voters.
+The list can be replaced until the first code is sent. After that a CSV is refused: add members one by one and press
+**Codes versturen** again to mail the new voters.
 
 ## Results
 

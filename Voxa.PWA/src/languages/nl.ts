@@ -540,11 +540,6 @@ export default {
 			minorNone: "Geen stemrecht",
 			adultAge: "Meerderjarig vanaf",
 			secretNote: "Stemmen bij volmacht is niet mogelijk. Elke code is één stem.",
-			members: "Ledenadministratie",
-			importApi:
-				"De import-API staat aan: de ledenadministratie kan de ledenlijst naar een vergadering sturen. Tot de eerste code verstuurd is, vervangt die lijst de stemgerechtigden; daarna worden alleen nieuwe leden toegevoegd.",
-			importApiOff:
-				"Upload de ledenlijst per vergadering als CSV. Wil je dat de ledenadministratie hem stuurt, dan stelt de beheerder een importsleutel in op de server.",
 			export: "Instellingen exporteren",
 			import: "Instellingen importeren",
 			imported: "Instellingen ingelezen. Sla op om ze te bewaren.",

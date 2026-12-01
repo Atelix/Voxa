@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Voxa.Abstractions;
 using Voxa.Abstractions.Logic;
 using Voxa.Abstractions.Models;
@@ -9,7 +8,7 @@ using Voxa.Services;
 
 namespace Voxa.Logic;
 
-public sealed class ClubLogic(VoxaContext context, ClubSettingsStore store, ILogoStore logos, IOptions<ImportOptions> import) : IClubLogic
+public sealed class ClubLogic(VoxaContext context, ClubSettingsStore store, ILogoStore logos) : IClubLogic
 {
     /// <summary>The largest logo the board can upload.</summary>
     public const int MaxLogoBytes = 700_000;
@@ -116,7 +115,6 @@ public sealed class ClubLogic(VoxaContext context, ClubSettingsStore store, ILog
         AdvanceVotingArticle = club.AdvanceVotingArticle,
         MinorVoting = club.MinorVoting,
         AdultAge = club.AdultAge,
-        ImportApiConfigured = import.Value.IsConfigured,
         AvailableFonts = ClubSettingsStore.Fonts,
     };
 }

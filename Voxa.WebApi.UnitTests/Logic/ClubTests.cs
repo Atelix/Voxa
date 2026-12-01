@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Options;
 using Voxa.Abstractions;
 using Voxa.Abstractions.Models;
 using Voxa.Logic;
@@ -133,7 +132,7 @@ public sealed class ClubTests
     }
 
     private static ClubLogic Logic(TestServices services) =>
-        new(services.Context, services.Club, services.Logos, Options.Create(new ImportOptions()));
+        new(services.Context, services.Club, services.Logos);
 
     private static ClubSettingsRequest Request() => new()
     {

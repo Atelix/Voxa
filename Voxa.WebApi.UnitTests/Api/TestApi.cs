@@ -13,7 +13,6 @@ namespace Voxa.WebApi.UnitTests.Api;
 public sealed class TestApi : WebApplicationFactory<Program>
 {
     public const string Password = "test-board-password";
-    public const string ImportKey = "test-import-key-0123456789abcdef0123456789";
     public const string WebhookKey = "test-webhook-signing-key";
 
     /// <summary>
@@ -33,7 +32,6 @@ public sealed class TestApi : WebApplicationFactory<Program>
         builder.UseEnvironment("Development");
         builder.UseSetting("APP_VERSION", "1.2.3");
         builder.UseSetting("Admin:Password", Password);
-        builder.UseSetting("Import:ApiKey", ImportKey);
         builder.UseSetting("Mail:Mailgun:WebhookSigningKey", WebhookKey);
         builder.UseSetting("Storage:Path", StoragePath);
         builder.ConfigureServices(services =>

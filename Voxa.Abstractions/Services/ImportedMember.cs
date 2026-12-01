@@ -1,6 +1,6 @@
 namespace Voxa.Abstractions.Services;
 
-/// <summary>A member as a member administration delivers it (CSV or the import API), before the club's voting rules are applied.</summary>
+/// <summary>A member as a member administration delivers it (as a CSV row), before the club's voting rules are applied.</summary>
 public sealed record ImportedMember
 {
     public required string Name { get; init; }
