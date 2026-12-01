@@ -10,6 +10,7 @@ export default {
 		language: "Taal",
 		languageDevice: "Zoals dit apparaat",
 		credit: {
+			version: "Versie {version}",
 			source: "Broncode op GitHub",
 			by: "Gemaakt door",
 			madeBy: "Gemaakt door Atelix",

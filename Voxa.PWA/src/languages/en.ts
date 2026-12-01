@@ -10,6 +10,7 @@ export default {
 		language: "Language",
 		languageDevice: "Same as this device",
 		credit: {
+			version: "Version {version}",
 			source: "Source code on GitHub",
 			by: "Made by",
 			madeBy: "Made by Atelix",

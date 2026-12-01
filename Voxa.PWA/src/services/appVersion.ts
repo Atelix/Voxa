@@ -18,3 +18,9 @@ export function versionsDiffer(app: string, api: string | null): boolean {
 	if (!api || app === "development" || api === "development") return false
 	return app !== api
 }
+
+/** The GitHub release page of a published version (tags are v + semver), or null for development and staging builds. */
+export function releaseUrl(version: string): string | null {
+	if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version)) return null
+	return `https://github.com/Atelix/voxa/releases/tag/v${version}`
+}
