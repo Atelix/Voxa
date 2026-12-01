@@ -194,7 +194,7 @@
 			</v-alert>
 
 			<v-divider class="my-6" />
-			<check-in-panel :meeting="meeting" :list="list" @changed="checkedIn" />
+			<check-in-panel :meeting="meeting" :list="list" @checked-in="checkedIn" @changed="loader.load()" />
 		</template>
 
 		<confirm-dialog
@@ -318,8 +318,9 @@ import { computed, onMounted, reactive, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import CheckInPanel from "@/components/CheckInPanel.vue"
 import ConfirmDialog from "@/components/ConfirmDialog.vue"
-import { CodeResetMethod, MailDelivery } from "@/logic/api"
+import { CodeResetMethod, MailDelivery, MeetingStatus } from "@/logic/api"
 import type {
+	CheckInResultModel,
 	MeetingModel,
 	PaperCodeModel,
 	SendCodesResultModel,
@@ -329,6 +330,7 @@ import type {
 import { normalizeApiError } from "@/logic/ApiError"
 import { useApi } from "@/services/useApi"
 import { useLoader } from "@/services/useLoader"
+import { withVoter } from "@/services/voterList"
 
 const props = defineProps<{ meeting: MeetingModel }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -459,10 +461,13 @@ async function send(): Promise<void> {
 	}
 }
 
-/** A member signed in at the door; the first code issued also makes the meeting ready to open items. */
-async function checkedIn(): Promise<void> {
-	await loader.load()
-	emit("changed")
+/**
+ * A member signed in at the door. Only that member changes, so the list is updated in place instead of loaded again;
+ * the meeting is loaded again only when this first code makes it ready to open items.
+ */
+function checkedIn(result: CheckInResultModel): void {
+	if (loader.data.value) loader.data.value = withVoter(loader.data.value, result.voter)
+	if (result.codeIssued && props.meeting.status !== MeetingStatus.Ready) emit("changed")
 }
 
 function openReset(voter: VoterModel): void {

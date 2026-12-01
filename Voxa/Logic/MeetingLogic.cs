@@ -21,7 +21,13 @@ public sealed class MeetingLogic(VoxaContext context, ClubSettingsStore club, Ti
 
     public async Task<MeetingModel> GetAsync(Guid id, CancellationToken cancellationToken)
     {
-        var meeting = await LoadAsync(id, cancellationToken);
+        // Read only: the agenda without the voter list, which ToModelAsync counts in the database.
+        var meeting = await context.Meetings.AsNoTracking()
+                                   .Include(static m => m.Items).ThenInclude(static i => i.Options)
+                                   .Include(static m => m.Items).ThenInclude(static i => i.Ballots)
+                                   .AsSplitQuery()
+                                   .FirstOrDefaultAsync(m => m.Id == id, cancellationToken)
+                      ?? throw new ObjectNotFoundException(nameof(Meeting), id);
         return await ToModelAsync(meeting, cancellationToken);
     }
 
@@ -210,8 +216,9 @@ public sealed class MeetingLogic(VoxaContext context, ClubSettingsStore club, Ti
     private async Task<MeetingModel> ToModelAsync(Meeting meeting, CancellationToken cancellationToken)
     {
         var settings = await club.GetAsync(cancellationToken);
-        var used = meeting.Id == Guid.Empty ? [] : await CodesUsedAsync(meeting.Id, cancellationToken);
-        var summary = Mapping.Summary(meeting, meeting.Voters.Count, used.GetValueOrDefault(meeting.Id));
+        var used = await CodesUsedAsync(meeting.Id, cancellationToken);
+        var voters = await context.Voters.CountAsync(v => v.MeetingId == meeting.Id, cancellationToken);
+        var summary = Mapping.Summary(meeting, voters, used.GetValueOrDefault(meeting.Id));
         return new MeetingModel
         {
             Id = summary.Id,

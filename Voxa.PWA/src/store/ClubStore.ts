@@ -1,6 +1,7 @@
 import { defineStore } from "pinia"
-import { ref } from "vue"
+import { computed, ref } from "vue"
 import type { ClubBrandModel } from "@/logic/api"
+import { API_URL } from "@/services/apiUrl"
 import { useApi } from "@/services/useApi"
 
 /** Shown until the club's own brand arrives (and if it cannot be loaded). Matches ClubSettingsStore.Defaults. */
@@ -12,13 +13,15 @@ export const DEFAULT_BRAND: ClubBrandModel = {
 	secondaryColor: "#4FB3D9",
 	headingFont: "Montserrat",
 	bodyFont: "Open Sans",
-	logoDataUrl: null,
+	logoUrl: null,
 }
 
 /** The club's name and brand. The app's colours and fonts follow it (see App.vue). */
 export const useClubStore = defineStore("club", () => {
 	const brand = ref<ClubBrandModel>(DEFAULT_BRAND)
 	const loaded = ref(false)
+	/** The logo's image address. It changes with every new logo, so the browser keeps the image in between. */
+	const logoSrc = computed(() => (brand.value.logoUrl ? `${API_URL}${brand.value.logoUrl}` : null))
 
 	async function load(): Promise<void> {
 		try {
@@ -30,9 +33,5 @@ export const useClubStore = defineStore("club", () => {
 		}
 	}
 
-	function set(value: ClubBrandModel): void {
-		brand.value = value
-	}
-
-	return { brand, loaded, load, set }
+	return { brand, loaded, logoSrc, load }
 })

@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using Voxa;
@@ -83,6 +84,16 @@ builder.Services.AddRequestLocalization(static options =>
     // Only the header counts: no query string or cookie can change the language behind the app's back.
     options.RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()];
 });
+// JSON travels compressed: a voter list or meeting is several times smaller. Over HTTPS this is safe here because no
+// response repeats a secret that an attacker could make the app request again with text of their own (BREACH): codes
+// are new random values each time, and the sign-in cookie is never part of a body.
+builder.Services.AddResponseCompression(static options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+    options.MimeTypes = ["application/json", "application/problem+json", "image/svg+xml"];
+});
 builder.Services.AddControllers().AddJsonOptions(static options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -124,6 +135,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.UseResponseCompression();
 app.UseRequestLocalization();
 app.UseExceptionHandler();
 app.UseStatusCodePages();

@@ -23,7 +23,11 @@ public sealed class VoterLogic(
     IOptions<AppOptions> app,
     IOptions<MailOptions> mailOptions) : IVoterLogic
 {
+    /// <summary>Mails sent between two saves, so a crash loses track of few codes.</summary>
     private const int SaveEvery = 25;
+
+    /// <summary>Mails sent at the same time; one after another, a few hundred members would take minutes.</summary>
+    private const int ParallelMails = 8;
 
     public async Task<VoterListModel> ListAsync(Guid meetingId, CancellationToken cancellationToken)
     {
@@ -142,25 +146,37 @@ public sealed class VoterLogic(
         var batches = pending.GroupBy(static v => v.Email!.Trim().ToUpperInvariant()).Select(static g => g.OrderBy(static v => v.Name).ToList()).ToArray();
         RandomNumberGenerator.Shuffle(batches.AsSpan());
 
-        int sent = 0, failed = 0, unsaved = 0;
-        foreach (var batch in batches)
+        int sent = 0, failed = 0;
+        foreach (var chunk in batches.Chunk(SaveEvery))
         {
-            if (!await MailCodesAsync(meeting, settings, batch, batch[0].Email!, (voter, code) => voter.VotingCode = Issue(meeting, code), cancellationToken))
+            // A mail that went out must keep its code, so a chunk is never cancelled halfway: a closed page or a timeout
+            // stops after the chunk is saved, and the members after it stay pending for the next send.
+            if (cancellationToken.IsCancellationRequested)
             {
-                failed += batch.Count;
-                continue;
+                break;
             }
 
-            sent += batch.Count;
-            unsaved += batch.Count;
-            if (unsaved >= SaveEvery)
+            var mails = chunk.Select(batch => PrepareCodes(meeting, settings, batch, batch[0].Email!)).ToArray();
+            var delivered = new bool[mails.Length];
+            await Parallel.ForEachAsync(
+                Enumerable.Range(0, mails.Length),
+                new ParallelOptions { MaxDegreeOfParallelism = ParallelMails },
+                async (i, token) => delivered[i] = await mail.SendAsync(mails[i].Message, token));
+            for (var i = 0; i < mails.Length; i++)
             {
-                _ = await context.SaveChangesAsync(cancellationToken);
-                unsaved = 0;
+                if (!delivered[i])
+                {
+                    failed += mails[i].Codes.Length;
+                    continue;
+                }
+
+                StoreCodes(mails[i], (voter, code) => voter.VotingCode = Issue(meeting, code));
+                sent += mails[i].Codes.Length;
             }
+
+            _ = await context.SaveChangesAsync(CancellationToken.None);
         }
 
-        _ = await context.SaveChangesAsync(cancellationToken);
         return new SendCodesResultModel { Sent = sent, Failed = failed, WithoutEmail = withoutEmail };
     }
 
@@ -380,26 +396,38 @@ public sealed class VoterLogic(
     /// <returns>False when the provider refused the mail; nothing is stored then.</returns>
     private async Task<bool> MailCodesAsync(Meeting meeting, ClubSettings settings, IReadOnlyList<Voter> batch, string to, Action<Voter, string> store, CancellationToken cancellationToken)
     {
-        var reference = Guid.NewGuid();
-        var mailed = batch.Select(v => new MailedCode(v, codes.Generate())).ToArray();
-        var message = CodeMail.Build(meeting, settings, mailed, to, app.Value) with { Reference = reference };
-        if (!await mail.SendAsync(message, cancellationToken))
+        var prepared = PrepareCodes(meeting, settings, batch, to);
+        if (!await mail.SendAsync(prepared.Message, cancellationToken))
         {
             return false;
         }
 
+        StoreCodes(prepared, store);
+        return true;
+    }
+
+    /// <summary>New codes for one address and the mail that carries them; nothing is stored until the mail went out.</summary>
+    private PreparedMail PrepareCodes(Meeting meeting, ClubSettings settings, IReadOnlyList<Voter> batch, string to)
+    {
+        var reference = Guid.NewGuid();
+        var mailed = batch.Select(v => new MailedCode(v, codes.Generate())).ToArray();
+        var message = CodeMail.Build(meeting, settings, mailed, to, app.Value) with { Reference = reference };
+        return new PreparedMail(mailed, message, reference);
+    }
+
+    private void StoreCodes(PreparedMail prepared, Action<Voter, string> store)
+    {
+        var mailed = prepared.Codes;
         RandomNumberGenerator.Shuffle(mailed.AsSpan());
         foreach (var (voter, code) in mailed)
         {
             store(voter!, code);
             voter!.CodeSent = true;
-            voter.MailReference = reference;
+            voter.MailReference = prepared.Reference;
             // The test mailbox has nobody to bounce, so its mail counts as delivered at once.
             voter.MailDelivery = mail.IsTrial ? MailDelivery.Delivered : MailDelivery.Sent;
             voter.MailError = null;
         }
-
-        return true;
     }
 
     /// <summary>Stores a new code's hash for one member.</summary>
@@ -452,4 +480,6 @@ public sealed class VoterLogic(
         MailError = voter.MailError,
         VotedItemIds = votedItemIds,
     };
+
+    private sealed record PreparedMail(MailedCode[] Codes, OutgoingMail Message, Guid Reference);
 }

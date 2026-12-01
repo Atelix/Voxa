@@ -42,9 +42,6 @@ public class ClubSettings
 
     public required string BodyFont { get; set; }
 
-    /// <summary>The logo as a data URL (PNG, JPEG, SVG or WebP), so the app needs no other host for it.</summary>
-    public string? LogoDataUrl { get; set; }
-
     public required string MailFromName { get; set; }
 
     /// <summary>The sending address, on the domain the mail provider is set up for.</summary>
