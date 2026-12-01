@@ -1,11 +1,11 @@
 <template>
 	<div>
-		<h2 class="text-title-medium font-weight-bold mb-1">6. {{ $t("board.checkIn.section") }}</h2>
+		<h2 class="text-title-medium font-weight-bold mb-1">{{ $t("board.checkIn.section") }}</h2>
 		<p class="text-body-medium text-medium-emphasis mb-4">{{ $t("board.checkIn.lead") }}</p>
-		<div class="d-flex flex-wrap ga-6 mb-4">
+		<div class="voxa-counts mb-4">
 			<div>
-				<div class="text-h5 text-primary">{{ list.checkedIn }}</div>
-				<div class="text-body-small">{{ $t("board.checkIn.present", { total: list.total }) }}</div>
+				<div class="voxa-counts__value">{{ list.checkedIn }}</div>
+				<div class="voxa-counts__label">{{ $t("board.checkIn.present", { total: list.total }) }}</div>
 			</div>
 		</div>
 		<v-text-field
@@ -32,7 +32,6 @@
 						v-else
 						color="primary"
 						variant="tonal"
-						size="small"
 						prepend-icon="mdi-login"
 						:aria-label="$t('board.checkIn.signInFor', { name: member.name })"
 						@click="open(member)"
@@ -71,7 +70,7 @@
 							<div class="d-flex justify-center mb-2"><qr-code :value="link(code)" :size="200" /></div>
 							<div class="text-body-small">{{ meeting.name }}</div>
 							<div class="text-body-medium font-weight-bold">{{ voter.name }}</div>
-							<div class="voxa-heading" style="font-size: 1.4rem; letter-spacing: 0.15em">{{ code }}</div>
+							<div class="voxa-heading voxa-slip__code">{{ code }}</div>
 							<div class="text-body-small">{{ host }}</div>
 						</div>
 					</template>
@@ -125,11 +124,11 @@ import { computed, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import QrCode from "@/components/QrCode.vue"
 import { CodeResetMethod } from "@/logic/api"
-import type { CheckInResultModel, MeetingModel, VoterListModel, VoterModel } from "@/logic/api"
+import type { CheckInResultModel, MeetingSummaryModel, VoterListModel, VoterModel } from "@/logic/api"
 import { useApi } from "@/services/useApi"
 import { useAsyncAction } from "@/services/useAsyncAction"
 
-const props = defineProps<{ meeting: MeetingModel; list: VoterListModel }>()
+const props = defineProps<{ meeting: Pick<MeetingSummaryModel, "id" | "name">; list: VoterListModel }>()
 const emit = defineEmits<{ changed: [] }>()
 const api = useApi()
 const { t } = useI18n()
@@ -216,12 +215,3 @@ function print(): void {
 	window.print()
 }
 </script>
-
-<style scoped>
-.voxa-slip {
-	border: 1px dashed rgba(var(--v-border-color), 0.5);
-	border-radius: 8px;
-	padding: 10px 12px;
-	text-align: center;
-}
-</style>

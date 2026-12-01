@@ -7,179 +7,239 @@
 		$t(loader.error.value.messageKey)
 	}}</v-alert>
 	<template v-else-if="settings">
-		<v-row>
-			<v-col cols="12" md="7">
-				<v-card class="pa-5 mb-4">
-					<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.settings.club") }}</h2>
-					<v-text-field v-model="form.clubName" :label="$t('board.settings.clubName')" />
-					<v-text-field
-						v-model="form.contactEmail"
-						:label="$t('board.settings.contactEmail')"
-						:hint="$t('board.settings.contactHint')"
-						persistent-hint
-						class="mb-2" />
-					<v-select
-						v-model="form.language"
-						:items="languages"
-						:label="$t('board.settings.language')"
-						:hint="$t('board.settings.languageHint')"
-						persistent-hint
-						class="mt-4 mb-2" />
-				</v-card>
+		<div class="voxa-settings">
+			<nav class="voxa-settings__nav" :aria-label="$t('board.settings.sections')">
+				<v-btn
+					v-for="item in sections"
+					:key="item.key"
+					:variant="section === item.key ? 'tonal' : 'text'"
+					:color="section === item.key ? 'primary' : undefined"
+					:aria-current="section === item.key ? 'true' : undefined"
+					class="voxa-settings__link"
+					@click="section = item.key"
+					>{{ item.label }}</v-btn
+				>
+			</nav>
 
-				<v-card class="pa-5 mb-4">
-					<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.settings.brand") }}</h2>
-					<div class="d-flex ga-4">
-						<v-text-field v-model="form.primaryColor" :label="$t('board.settings.primary')">
-							<template #append-inner
-								><input v-model="form.primaryColor" type="color" :aria-label="$t('board.settings.primary')"
-							/></template>
-						</v-text-field>
-						<v-text-field v-model="form.secondaryColor" :label="$t('board.settings.secondary')">
-							<template #append-inner
-								><input v-model="form.secondaryColor" type="color" :aria-label="$t('board.settings.secondary')"
-							/></template>
-						</v-text-field>
-					</div>
-					<v-alert v-if="lowContrast" type="warning" variant="tonal" density="compact" class="mb-4">{{
-						$t("board.settings.contrast")
-					}}</v-alert>
-					<div class="d-flex ga-4">
-						<v-select
-							v-model="form.headingFont"
-							:items="settings.availableFonts"
-							:label="$t('board.settings.headingFont')" />
-						<v-select v-model="form.bodyFont" :items="settings.availableFonts" :label="$t('board.settings.bodyFont')" />
-					</div>
-					<div class="d-flex align-center ga-4">
-						<div
-							class="pa-2 rounded"
-							style="border: 1px solid rgba(var(--v-border-color), 0.2); min-width: 120px; min-height: 64px">
-							<img v-if="form.logoDataUrl" :src="form.logoDataUrl" alt="" style="max-height: 60px; max-width: 200px" />
-							<span v-else class="text-medium-emphasis text-body-small">{{ $t("board.settings.noLogo") }}</span>
+			<div class="voxa-settings__main">
+				<div v-if="section === 'club'" class="voxa-settings__pair">
+					<div>
+						<v-card class="pa-5 mb-4">
+							<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.settings.club") }}</h2>
+							<v-text-field v-model="form.clubName" :label="$t('board.settings.clubName')" />
+							<v-text-field
+								v-model="form.contactEmail"
+								:label="$t('board.settings.contactEmail')"
+								:hint="$t('board.settings.contactHint')"
+								persistent-hint
+								class="mb-2" />
+							<v-select
+								v-model="form.language"
+								:items="languages"
+								:label="$t('board.settings.language')"
+								:hint="$t('board.settings.languageHint')"
+								persistent-hint
+								class="mt-4 mb-2" />
+						</v-card>
+
+						<v-card class="pa-5 mb-4">
+							<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.settings.brand") }}</h2>
+							<div class="voxa-field-row">
+								<v-text-field v-model="form.primaryColor" :label="$t('board.settings.primary')">
+									<template #append-inner
+										><input v-model="form.primaryColor" type="color" :aria-label="$t('board.settings.primary')"
+									/></template>
+								</v-text-field>
+								<v-text-field v-model="form.secondaryColor" :label="$t('board.settings.secondary')">
+									<template #append-inner
+										><input v-model="form.secondaryColor" type="color" :aria-label="$t('board.settings.secondary')"
+									/></template>
+								</v-text-field>
+							</div>
+							<v-alert v-if="lowContrast" type="warning" variant="tonal" density="compact" class="mb-4">{{
+								$t("board.settings.contrast")
+							}}</v-alert>
+							<div class="voxa-field-row">
+								<v-select
+									v-model="form.headingFont"
+									:items="settings.availableFonts"
+									:label="$t('board.settings.headingFont')" />
+								<v-select
+									v-model="form.bodyFont"
+									:items="settings.availableFonts"
+									:label="$t('board.settings.bodyFont')" />
+							</div>
+							<div class="d-flex align-center ga-4">
+								<div
+									class="pa-2 rounded"
+									style="border: 1px solid rgba(var(--v-border-color), 0.2); min-width: 120px; min-height: 64px">
+									<img
+										v-if="form.logoDataUrl"
+										:src="form.logoDataUrl"
+										alt=""
+										style="max-height: 60px; max-width: 200px" />
+									<span v-else class="text-medium-emphasis text-body-small">{{ $t("board.settings.noLogo") }}</span>
+								</div>
+								<v-btn variant="tonal" color="primary" @click="logoInput?.click()">{{
+									$t("board.settings.uploadLogo")
+								}}</v-btn>
+								<v-btn v-if="form.logoDataUrl" variant="text" @click="form.logoDataUrl = null">{{
+									$t("common.delete")
+								}}</v-btn>
+								<input
+									ref="logoInput"
+									type="file"
+									accept="image/png,image/jpeg,image/svg+xml,image/webp"
+									hidden
+									@change="readLogo" />
+							</div>
+							<p class="text-body-small text-medium-emphasis mt-2">{{ $t("board.settings.logoHint") }}</p>
+						</v-card>
+
+						<div class="d-flex flex-wrap ga-2">
+							<v-btn color="primary" size="large" :loading="save.pending.value" @click="submit">{{
+								$t("common.save")
+							}}</v-btn>
 						</div>
-						<v-btn variant="tonal" color="primary" @click="logoInput?.click()">{{
-							$t("board.settings.uploadLogo")
-						}}</v-btn>
-						<v-btn v-if="form.logoDataUrl" variant="text" @click="form.logoDataUrl = null">{{
-							$t("common.delete")
-						}}</v-btn>
-						<input
-							ref="logoInput"
-							type="file"
-							accept="image/png,image/jpeg,image/svg+xml,image/webp"
-							hidden
-							@change="readLogo" />
+						<v-alert v-if="save.error.value" type="error" variant="tonal" class="mt-4">
+							{{ $t(save.error.value.messageKey) }}
+							<div v-if="save.error.value.problem?.detail" class="text-body-small">
+								{{ save.error.value.problem.detail }}
+							</div>
+						</v-alert>
 					</div>
-					<p class="text-body-small text-medium-emphasis mt-2">{{ $t("board.settings.logoHint") }}</p>
-				</v-card>
-
-				<v-card class="pa-5 mb-4">
-					<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.settings.mail") }}</h2>
-					<v-text-field v-model="form.mailFromName" :label="$t('board.settings.fromName')" />
-					<v-text-field
-						v-model="form.mailFromAddress"
-						:label="$t('board.settings.fromAddress')"
-						:hint="$t('board.settings.fromHint')"
-						persistent-hint
-						class="mb-2" />
-					<v-text-field v-model="form.mailReplyTo" :label="$t('board.settings.replyTo')" />
-				</v-card>
-
-				<v-card class="pa-5 mb-4">
-					<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.settings.rules") }}</h2>
-					<div class="d-flex ga-4">
-						<v-text-field
-							v-model.number="form.advanceVotingMaxDays"
-							type="number"
-							min="0"
-							:label="$t('board.settings.advanceDays')" />
-						<v-text-field v-model="form.advanceVotingArticle" :label="$t('board.settings.article')" />
+					<div>
+						<p class="voxa-eyebrow text-medium-emphasis mb-2">{{ $t("board.settings.preview") }}</p>
+						<v-card class="overflow-hidden mb-6" :style="{ fontFamily: `'${form.bodyFont}'` }">
+							<div class="pa-5" :style="{ background: preview.primary, color: preview['on-primary'] }">
+								<div class="voxa-eyebrow" :style="{ color: form.secondaryColor, fontFamily: `'${form.headingFont}'` }">
+									{{ form.clubName }}
+								</div>
+								<div class="voxa-heading" :style="{ fontFamily: `'${form.headingFont}'`, fontSize: '1.8rem' }">
+									{{ $t("start.title") }}
+								</div>
+							</div>
+							<div class="pa-5">
+								<div class="mb-3">{{ $t("start.codeHelp") }}</div>
+								<div
+									class="rounded-lg text-center py-3 font-weight-bold"
+									:style="{ background: preview.primary, color: preview['on-primary'] }">
+									{{ $t("start.continue") }}
+								</div>
+							</div>
+						</v-card>
 					</div>
-					<div class="d-flex ga-4">
-						<v-select v-model="form.minorVoting" :items="minorOptions" :label="$t('board.settings.minors')" />
-						<v-text-field
-							v-model.number="form.adultAge"
-							type="number"
-							min="12"
-							max="21"
-							:label="$t('board.settings.adultAge')" />
-					</div>
-					<p class="text-body-small text-medium-emphasis">{{ $t("board.settings.secretNote") }}</p>
-				</v-card>
-
-				<v-card class="pa-5 mb-4">
-					<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.settings.members") }}</h2>
-					<v-alert :type="settings.importApiConfigured ? 'success' : 'info'" variant="tonal" density="compact">
-						{{ settings.importApiConfigured ? $t("board.settings.importApi") : $t("board.settings.importApiOff") }}
-					</v-alert>
-				</v-card>
-
-				<div class="d-flex flex-wrap ga-2">
-					<v-btn color="primary" size="large" :loading="save.pending.value" @click="submit">{{
-						$t("common.save")
-					}}</v-btn>
-					<v-btn variant="tonal" color="primary" prepend-icon="mdi-download" @click="exportSettings">{{
-						$t("board.settings.export")
-					}}</v-btn>
-					<v-btn variant="tonal" color="primary" prepend-icon="mdi-upload" @click="importInput?.click()">{{
-						$t("board.settings.import")
-					}}</v-btn>
-					<input ref="importInput" type="file" accept="application/json,.json" hidden @change="importSettings" />
 				</div>
-				<v-alert v-if="save.error.value" type="error" variant="tonal" class="mt-4">
-					{{ $t(save.error.value.messageKey) }}
-					<div v-if="save.error.value.problem?.detail" class="text-body-small">
-						{{ save.error.value.problem.detail }}
-					</div>
-				</v-alert>
-			</v-col>
 
-			<v-col cols="12" md="5">
-				<p class="voxa-eyebrow text-medium-emphasis mb-2">{{ $t("board.settings.preview") }}</p>
-				<v-card class="overflow-hidden mb-6" :style="{ fontFamily: `'${form.bodyFont}'` }">
-					<div class="pa-5" :style="{ background: preview.primary, color: preview['on-primary'] }">
-						<div class="voxa-eyebrow" :style="{ color: form.secondaryColor, fontFamily: `'${form.headingFont}'` }">
-							{{ form.clubName }}
-						</div>
-						<div class="voxa-heading" :style="{ fontFamily: `'${form.headingFont}'`, fontSize: '1.8rem' }">
-							{{ $t("start.title") }}
-						</div>
-					</div>
-					<div class="pa-5">
-						<div class="mb-3">{{ $t("start.codeHelp") }}</div>
-						<div
-							class="rounded-lg text-center py-3 font-weight-bold"
-							:style="{ background: preview.primary, color: preview['on-primary'] }">
-							{{ $t("start.continue") }}
-						</div>
-					</div>
-				</v-card>
+				<template v-else-if="section === 'mail'">
+					<v-card class="pa-5 mb-4">
+						<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.settings.mail") }}</h2>
+						<v-text-field v-model="form.mailFromName" :label="$t('board.settings.fromName')" />
+						<v-text-field
+							v-model="form.mailFromAddress"
+							:label="$t('board.settings.fromAddress')"
+							:hint="$t('board.settings.fromHint')"
+							persistent-hint
+							class="mb-2" />
+						<v-text-field v-model="form.mailReplyTo" :label="$t('board.settings.replyTo')" />
+					</v-card>
 
-				<v-card class="pa-5">
-					<h2 class="text-title-medium font-weight-bold mb-2">{{ $t("board.settings.data") }}</h2>
-					<p class="text-body-medium mb-4">{{ $t("board.settings.dataText") }}</p>
-					<v-btn
-						variant="tonal"
-						color="primary"
-						block
-						prepend-icon="mdi-download"
-						class="mb-2"
-						:loading="exporting"
-						@click="exportResults"
-						>{{ $t("board.settings.exportResults") }}</v-btn
-					>
-					<v-btn
-						color="error"
-						variant="tonal"
-						block
-						prepend-icon="mdi-delete-forever-outline"
-						@click="wipeDialog = true"
-						>{{ $t("board.settings.wipe") }}</v-btn
-					>
-				</v-card>
-			</v-col>
-		</v-row>
+					<div class="d-flex flex-wrap ga-2">
+						<v-btn color="primary" size="large" :loading="save.pending.value" @click="submit">{{
+							$t("common.save")
+						}}</v-btn>
+					</div>
+					<v-alert v-if="save.error.value" type="error" variant="tonal" class="mt-4">
+						{{ $t(save.error.value.messageKey) }}
+						<div v-if="save.error.value.problem?.detail" class="text-body-small">
+							{{ save.error.value.problem.detail }}
+						</div>
+					</v-alert>
+				</template>
+
+				<template v-else-if="section === 'rules'">
+					<v-card class="pa-5 mb-4">
+						<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.settings.rules") }}</h2>
+						<div class="voxa-field-row">
+							<v-text-field
+								v-model.number="form.advanceVotingMaxDays"
+								type="number"
+								min="0"
+								:label="$t('board.settings.advanceDays')" />
+							<v-text-field v-model="form.advanceVotingArticle" :label="$t('board.settings.article')" />
+						</div>
+						<div class="voxa-field-row">
+							<v-select v-model="form.minorVoting" :items="minorOptions" :label="$t('board.settings.minors')" />
+							<v-text-field
+								v-model.number="form.adultAge"
+								type="number"
+								min="12"
+								max="21"
+								:label="$t('board.settings.adultAge')" />
+						</div>
+						<p class="text-body-small text-medium-emphasis">{{ $t("board.settings.secretNote") }}</p>
+					</v-card>
+
+					<div class="d-flex flex-wrap ga-2">
+						<v-btn color="primary" size="large" :loading="save.pending.value" @click="submit">{{
+							$t("common.save")
+						}}</v-btn>
+					</div>
+					<v-alert v-if="save.error.value" type="error" variant="tonal" class="mt-4">
+						{{ $t(save.error.value.messageKey) }}
+						<div v-if="save.error.value.problem?.detail" class="text-body-small">
+							{{ save.error.value.problem.detail }}
+						</div>
+					</v-alert>
+				</template>
+
+				<template v-else-if="section === 'members'">
+					<v-card class="pa-5 mb-4">
+						<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.settings.members") }}</h2>
+						<v-alert :type="settings.importApiConfigured ? 'success' : 'info'" variant="tonal" density="compact">
+							{{ settings.importApiConfigured ? $t("board.settings.importApi") : $t("board.settings.importApiOff") }}
+						</v-alert>
+					</v-card>
+				</template>
+
+				<template v-else>
+					<v-card class="pa-5 mb-4">
+						<h2 class="text-title-medium font-weight-bold mb-2">{{ $t("board.settings.exportTitle") }}</h2>
+						<p class="text-body-medium mb-4">{{ $t("board.settings.exportText") }}</p>
+						<div class="d-flex flex-wrap ga-2">
+							<v-btn
+								variant="tonal"
+								color="primary"
+								prepend-icon="mdi-download"
+								:loading="exporting"
+								@click="exportResults"
+								>{{ $t("board.settings.exportResults") }}</v-btn
+							>
+							<v-btn variant="tonal" color="primary" prepend-icon="mdi-download" @click="exportSettings">{{
+								$t("board.settings.export")
+							}}</v-btn>
+							<v-btn variant="tonal" color="primary" prepend-icon="mdi-upload" @click="importInput?.click()">{{
+								$t("board.settings.import")
+							}}</v-btn>
+							<input ref="importInput" type="file" accept="application/json,.json" hidden @change="importSettings" />
+						</div>
+						<p class="text-body-medium text-medium-emphasis mt-3">{{ $t("board.settings.importNote") }}</p>
+					</v-card>
+					<!-- Wiping everything cannot be undone, so it stands apart. -->
+					<section class="voxa-danger">
+						<h2 class="text-title-medium font-weight-bold mb-1">{{ $t("board.settings.wipe") }}</h2>
+						<p class="mb-3">{{ $t("board.settings.dataText") }}</p>
+						<v-btn
+							color="error"
+							variant="outlined"
+							prepend-icon="mdi-delete-forever-outline"
+							@click="wipeDialog = true"
+							>{{ $t("board.settings.wipe") }}</v-btn
+						>
+					</section>
+				</template>
+			</div>
+		</div>
 
 		<confirm-dialog
 			v-model="wipeDialog"
@@ -222,6 +282,15 @@ const wipeWord = ref("")
 const exporting = ref(false)
 const snackbar = ref(false)
 const snackbarText = ref("")
+type Section = "club" | "mail" | "rules" | "members" | "data"
+const section = ref<Section>("club")
+const sections = computed<{ key: Section; label: string }[]>(() => [
+	{ key: "club", label: t("board.settings.sectionClub") },
+	{ key: "mail", label: t("board.settings.mail") },
+	{ key: "rules", label: t("board.settings.rules") },
+	{ key: "members", label: t("board.settings.members") },
+	{ key: "data", label: t("board.settings.data") },
+])
 
 const form = reactive<ClubSettingsRequest>({
 	clubName: "",
@@ -357,3 +426,49 @@ async function wipe(): Promise<void> {
 	}
 }
 </script>
+
+<style>
+@layer app {
+	.voxa-settings {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 24px;
+		align-items: flex-start;
+	}
+
+	.voxa-settings__nav {
+		display: flex;
+		flex: 1 1 200px;
+		flex-direction: column;
+		gap: 4px;
+	}
+
+	.voxa-settings__link {
+		justify-content: flex-start;
+	}
+
+	.voxa-settings__main {
+		flex: 999 1 560px;
+		min-width: 0;
+	}
+
+	/* House style beside its preview, so a change shows right away. */
+	.voxa-settings__pair {
+		display: grid;
+		grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+		gap: 24px;
+	}
+
+	@media (max-width: 959px) {
+		.voxa-settings__nav {
+			flex-direction: row;
+			flex-wrap: wrap;
+			flex-basis: 100%;
+		}
+
+		.voxa-settings__pair {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+}
+</style>

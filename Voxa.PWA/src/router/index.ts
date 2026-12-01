@@ -65,6 +65,13 @@ const router = createRouter({
 					props: true,
 				},
 				{
+					// Afterwards: the results and archiving.
+					path: `meeting/:id(${guid})/after`,
+					name: "after",
+					component: view(() => import("@/views/board/AfterView.vue")),
+					props: true,
+				},
+				{
 					path: `item/:id(${guid})/result`,
 					name: "result",
 					component: view(() => import("@/views/board/ResultView.vue")),

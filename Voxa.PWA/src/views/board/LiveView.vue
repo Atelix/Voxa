@@ -1,31 +1,21 @@
 <template>
 	<v-skeleton-loader v-if="!live" type="heading, card, table" />
 	<template v-else>
-		<v-btn variant="text" prepend-icon="mdi-arrow-left" class="px-0 mb-2" :to="{ name: 'meeting', params: { id } }">{{
-			live.meeting.name
-		}}</v-btn>
-		<div class="d-flex flex-wrap align-center ga-2 mb-1">
-			<h1 class="voxa-heading text-primary text-headline-small">
-				{{ archived ? $t("board.live.resultsTitle") : $t("board.live.title") }}
-			</h1>
-			<status-chip v-if="!archived" :tone="live.advanceOpenNow ? 'active' : 'live'">{{
+		<meeting-phases :meeting="live.meeting" phase="live">
+			<template #action>
+				<v-btn color="primary" size="large" prepend-icon="mdi-monitor" :href="hallUrl" target="_blank">{{
+					$t("board.live.openScreen")
+				}}</v-btn>
+			</template>
+		</meeting-phases>
+		<div class="d-flex flex-wrap align-center ga-2 mb-4">
+			<status-chip :tone="live.advanceOpenNow ? 'active' : 'live'">{{
 				live.advanceOpenNow ? $t("board.live.advanceRunning") : $t("board.live.live")
 			}}</status-chip>
-			<v-spacer />
-			<v-btn
-				v-if="!archived"
-				variant="tonal"
-				color="primary"
-				prepend-icon="mdi-monitor"
-				:href="hallUrl"
-				target="_blank"
-				>{{ $t("board.live.openScreen") }}</v-btn
-			>
+			<span v-if="live.meeting.status === MeetingStatus.Draft" class="text-body-medium text-medium-emphasis">{{
+				$t("board.live.noCodesYet")
+			}}</span>
 		</div>
-		<p class="text-body-medium text-medium-emphasis mb-6">
-			{{ formatDateTime(live.meeting.startsAt)
-			}}<span v-if="live.meeting.location"> · {{ live.meeting.location }}</span>
-		</p>
 
 		<v-row>
 			<v-col cols="12" md="8">
@@ -74,8 +64,7 @@
 					</div>
 					<v-list class="py-0 voxa-wrap">
 						<template v-for="item in live.items" :key="item.id">
-							<v-divider />
-							<v-list-item class="py-3" :title="item.title">
+							<v-list-item class="py-3 voxa-live-item" :title="item.title">
 								<template #prepend>
 									<v-avatar
 										:color="item.state === AgendaItemState.Open ? 'primary' : undefined"
@@ -95,10 +84,9 @@
 								</div>
 								<template #append>
 									<v-btn
-										v-if="!archived"
+										v-if="!archived && !smAndDown"
 										icon="mdi-link-variant"
 										variant="text"
-										size="small"
 										class="me-1"
 										:aria-label="$t('board.item.copyScreenLink')"
 										:title="$t('board.item.copyScreenLink')"
@@ -131,15 +119,29 @@
 					</v-list>
 				</v-card>
 			</v-col>
-			<v-col v-if="!archived" cols="12" md="4">
+			<v-col cols="12" md="4">
 				<v-card class="pa-5 text-center">
 					<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.live.qrTitle") }}</h2>
 					<div class="d-flex justify-center mb-2"><qr-code :value="origin" :size="180" /></div>
 					<p class="voxa-heading text-primary">{{ host }}</p>
 				</v-card>
-				<p class="text-body-small text-medium-emphasis mt-4">{{ $t("board.live.qrHelp") }}</p>
+				<p class="text-body-medium text-medium-emphasis mt-2 mb-4">{{ $t("board.live.qrHelp") }}</p>
+				<v-card class="pa-5">
+					<v-skeleton-loader v-if="!voterList" type="list-item-two-line@2" />
+					<check-in-panel v-else :meeting="live.meeting" :list="voterList" @changed="voters.load()" />
+				</v-card>
 			</v-col>
 		</v-row>
+		<board-action-bar v-if="phoneAction">
+			<v-btn
+				color="primary"
+				size="x-large"
+				block
+				:loading="busy === phoneAction.item.id"
+				@click="toggle(phoneAction.item.id, phoneAction.open)"
+				>{{ phoneAction.label }}</v-btn
+			>
+		</board-action-bar>
 		<v-snackbar v-model="snackbar" timeout="4000">{{ snackbarText }}</v-snackbar>
 	</template>
 </template>
@@ -147,14 +149,19 @@
 <script setup lang="ts">
 import StatusChip from "@/components/StatusChip.vue"
 import { itemTone } from "@/services/statusTone"
-import { computed, ref } from "vue"
+import { computed, onMounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
+import { useRouter } from "vue-router"
+import { useDisplay } from "vuetify"
+import BoardActionBar from "@/components/BoardActionBar.vue"
+import CheckInPanel from "@/components/CheckInPanel.vue"
+import MeetingPhases from "@/components/MeetingPhases.vue"
 import QrCode from "@/components/QrCode.vue"
 import { AgendaItemState, MeetingStatus, type LiveItemModel, type LiveModel } from "@/logic/api"
 import { normalizeApiError } from "@/logic/ApiError"
-import { formatDateTime } from "@/services/format"
 import { copyText, hallItemUrl } from "@/services/hallLink"
 import { useApi } from "@/services/useApi"
+import { useLoader } from "@/services/useLoader"
 import { usePolling } from "@/services/usePolling"
 
 const props = defineProps<{ id: string }>()
@@ -168,6 +175,19 @@ const origin = window.location.origin
 const host = window.location.host
 const hallUrl = computed(() => `/hall/${props.id}`)
 const archived = computed(() => live.value?.meeting.status === MeetingStatus.Archived)
+const { smAndDown } = useDisplay()
+// The member list for signing in at the door; it changes only when someone is signed in, so it is not polled.
+const voters = useLoader(async () => (await api.admin.adminMeetingsVotersList(props.id)).data)
+const voterList = computed(() => voters.data.value)
+
+const router = useRouter()
+
+onMounted(() => void voters.load())
+
+// An archived meeting has its results under Afterwards.
+watch(archived, (value) => {
+	if (value) void router.replace({ name: "after", params: { id: props.id } })
+})
 
 async function load(): Promise<void> {
 	try {
@@ -181,6 +201,15 @@ async function load(): Promise<void> {
 usePolling(load, 3000)
 
 const openItem = computed(() => live.value?.items.find((i) => i.state === AgendaItemState.Open))
+
+/** On a phone the one thing the chair does next: close the open item, else open the next one. */
+const phoneAction = computed(() => {
+	if (archived.value || live.value?.meeting.status !== MeetingStatus.Ready) return null
+	if (openItem.value)
+		return { item: openItem.value, open: false, label: t("board.live.closeItem", { n: openItem.value.position }) }
+	const next = live.value.items.find((i) => i.state === AgendaItemState.Pending)
+	return next ? { item: next, open: true, label: t("board.live.openItem", { n: next.position }) } : null
+})
 
 const kpis = computed(() => {
 	const value = live.value
@@ -230,7 +259,25 @@ async function toggle(itemId: string, open: boolean): Promise<void> {
 
 <style>
 @layer app {
+	.voxa-live-item + .voxa-live-item {
+		border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+	}
+
+	/* On a phone the button goes under the title, so the title keeps the full width. */
+	@media (max-width: 599.98px) {
+		.voxa-live-item {
+			grid-template-areas: "prepend content" "prepend append";
+			grid-template-columns: max-content minmax(0, 1fr);
+		}
+
+		.voxa-live-item > .v-list-item__append {
+			justify-self: start;
+			padding-top: 8px;
+		}
+	}
+
 	/* Three small counters side by side, also on a phone. */
+
 	.voxa-kpis {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
