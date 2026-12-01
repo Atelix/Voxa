@@ -1,4 +1,4 @@
-# Production and beta server: Traefik (HTTPS), the PWA, the API, PostgreSQL and Watchtower (deploys). See docs/deployment.md.
+# Production and beta server: Traefik (HTTPS), the PWA, the API and PostgreSQL. See docs/deployment.md.
 # Copy server.env.example to .env next to this file and fill it in.
 
 # Container logs (request logs with IP addresses) rotate by size, so old lines disappear instead of piling up
@@ -74,8 +74,8 @@ services:
 
     api:
         container_name: Voxa-API
-        # latest follows published releases through Watchtower; set APP_VERSION (for example 1.4.2) to pin a release.
-        image: ghcr.io/${IMAGE_REPOSITORY}/api:${APP_VERSION:-latest}
+        # The deploy workflows write the tag they deploy into APP_VERSION in .env (docs/deployment.md).
+        image: ghcr.io/${IMAGE_REPOSITORY}/api:${APP_VERSION:?Set APP_VERSION in .env}
         restart: unless-stopped
         logging: *logging
         depends_on:
@@ -91,7 +91,6 @@ services:
             - "traefik.http.routers.api.service=api"
             # The image runs as a non-root user and listens on 8080.
             - "traefik.http.services.api.loadbalancer.server.port=8080"
-            - "com.centurylinklabs.watchtower.enable=true"
         environment:
             - ConnectionString=Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
             - ASPNETCORE_URLS=http://+:8080
@@ -109,12 +108,12 @@ services:
     pwa:
         container_name: Voxa-PWA
         # Follows the same tag as the API: the deploy workflows update the API first and the PWA right after it.
-        image: ghcr.io/${IMAGE_REPOSITORY}/pwa:${APP_VERSION:-latest}
+        image: ghcr.io/${IMAGE_REPOSITORY}/pwa:${APP_VERSION:?Set APP_VERSION in .env}
         restart: unless-stopped
         logging: *logging
         labels:
             - "traefik.enable=true"
-            # Every path on the app's host that the API and Watchtower routers do not take.
+            # Every path on the app's host that the API router does not take.
             - "traefik.http.routers.pwa.rule=Host(`${APP_HOST}`)"
             - "traefik.http.routers.pwa.entrypoints=web-secure"
             - "traefik.http.routers.pwa.priority=100"
@@ -123,7 +122,6 @@ services:
             - "traefik.http.routers.pwa.service=pwa"
             # The image runs nginx as a non-root user on 8080 and only serves files, so it gets no other network.
             - "traefik.http.services.pwa.loadbalancer.server.port=8080"
-            - "com.centurylinklabs.watchtower.enable=true"
         read_only: true
         tmpfs:
             # nginx writes its config (filled in at start-up), cache and pid file here.
@@ -154,53 +152,6 @@ services:
             - ./db-data:/var/lib/postgresql
         networks:
             - database
-
-    # Maintained fork of containrrr/watchtower. The deploy workflows call its HTTP API to update the API and PWA
-    # containers after publishing the images; Watchtower never checks for new images on its own.
-    # Watchtower only updates containers labelled com.centurylinklabs.watchtower.enable=true (the API and the PWA), and
-    # the deploy workflows name the container to update (?container=Voxa-API, then ?container=Voxa-PWA).
-    # It publishes no ports and joins only the proxy network, so Traefik can route the token-protected update endpoint.
-    # A public image on ghcr.io is pulled anonymously. For a private one, run `docker login ghcr.io` on the server with a
-    # read:packages token and uncomment the config.json volume below, so Watchtower can pull it too.
-    # It needs the Docker socket itself (read-write in practice) because it pulls images and recreates containers.
-    watchtower:
-        # Pinned by digest, so a changed tag on ghcr.io cannot change what runs with the Docker socket.
-        # Update both the version and the digest together (docs/deployment.md).
-        image: ghcr.io/nicholas-fedor/watchtower:1.24.2@sha256:2d4f5c528311959333d57ff4630e695aa4df297806d3a5ff213ce4964f22d813
-        container_name: watchtower
-        restart: always
-        logging: *logging
-        labels:
-            - "traefik.enable=true"
-            # Served only as https://<APP_HOST>/api/watchtower/v1/update, the address the deploy workflows call
-            # (PRODUCTION_API_URL, BETA_API_URL); the prefix is stripped because Watchtower listens on /v1/update.
-            - "traefik.http.routers.watchtower.rule=Host(`${APP_HOST}`) && Path(`/api/watchtower/v1/update`)"
-            - "traefik.http.routers.watchtower.entrypoints=web-secure"
-            # Keep the deployment update endpoint ahead of the API router.
-            - "traefik.http.routers.watchtower.priority=400"
-            - "traefik.http.routers.watchtower.middlewares=watchtower-ratelimit,watchtower-strip"
-            # The workflows call it once per deploy from GitHub's runners, whose addresses change, so an IP allowlist
-            # cannot be used. The rate limit (per source address, the calling runner) slows down token guessing and
-            # repeated update calls.
-            - "traefik.http.middlewares.watchtower-ratelimit.ratelimit.average=6"
-            - "traefik.http.middlewares.watchtower-ratelimit.ratelimit.period=1m"
-            - "traefik.http.middlewares.watchtower-ratelimit.ratelimit.burst=3"
-            - "traefik.http.middlewares.watchtower-strip.stripprefix.prefixes=/api/watchtower"
-            - "traefik.http.routers.watchtower.tls=true"
-            - "traefik.http.routers.watchtower.tls.certresolver=le"
-            - "traefik.http.services.watchtower.loadbalancer.server.port=8080"
-        environment:
-            - WATCHTOWER_HTTP_API_TOKEN=${WATCHTOWER_HTTP_API_TOKEN}
-            # Enables only POST /v1/update (replaces the deprecated --http-api-update flag).
-            - WATCHTOWER_HTTP_API_ENDPOINTS=update
-        volumes:
-            - /var/run/docker.sock:/var/run/docker.sock:ro
-            # - ${HOME}/.docker/config.json:/config.json:ro
-        command: --cleanup --label-enable
-        networks:
-            - proxy
-        security_opt:
-            - no-new-privileges:true
 
 volumes:
     api-data: {}

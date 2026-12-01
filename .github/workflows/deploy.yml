@@ -1,0 +1,130 @@
+name: Deploy to a server
+
+# Called by "Deploy beta" and "Release" once the images are published. It logs in to the server over SSH, pins the
+# image tag in the server's .env, and replaces the API and then the PWA, so a new front end never runs against an old
+# API. Settings per GitHub environment (beta, production): see docs/deployment.md.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: 'GitHub environment and server to deploy to: beta or production'
+        type: string
+        required: true
+      tag:
+        description: 'Image tag to run, for example 1.4.0 or sha-<commit>'
+        type: string
+        required: true
+      version:
+        description: 'Version the API and the PWA report once the tag runs'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.tag }} to ${{ inputs.environment }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: ${{ inputs.environment }}
+    # One deploy per server at a time; a new one waits instead of stopping a running one halfway.
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    env:
+      APP_URL: ${{ vars.APP_URL }}
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+      DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      TAG: ${{ inputs.tag }}
+      EXPECTED_VERSION: ${{ inputs.version }}
+    steps:
+      - name: Set up SSH
+        shell: bash
+        run: |
+          for name in APP_URL DEPLOY_HOST DEPLOY_USER DEPLOY_PATH DEPLOY_KNOWN_HOSTS DEPLOY_SSH_KEY; do
+            if [[ -z "${!name}" ]]; then
+              echo "$name is not configured on the ${{ inputs.environment }} environment (docs/deployment.md)." >&2
+              exit 1
+            fi
+          done
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+
+      # The tag goes into the server's .env, so a later `docker compose up -d` on the server keeps running it.
+      - name: Update the API
+        shell: bash
+        run: |
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" bash -s -- "$DEPLOY_PATH" "$TAG" <<'EOF'
+          set -euo pipefail
+          cd "$1"
+          if grep -q '^APP_VERSION=' .env; then
+            sed -i "s/^APP_VERSION=.*/APP_VERSION=$2/" .env
+          else
+            echo "APP_VERSION=$2" >> .env
+          fi
+          docker compose -f docker-compose-production.yml pull api pwa
+          docker compose -f docker-compose-production.yml up -d api
+          EOF
+
+      # The API applies its migrations when it starts, so allow it up to five minutes.
+      - name: Wait for the API to run the new version
+        shell: bash
+        run: |
+          version=""
+          for attempt in {1..60}; do
+            version="$(curl --fail --silent --show-error --max-time 10 "$APP_URL/api/health" | jq -r '.version // empty' || true)"
+            if [[ "$version" == "$EXPECTED_VERSION" ]]; then
+              echo "API runs version $version"
+              exit 0
+            fi
+            echo "API reports version '${version:-unavailable}', expected '$EXPECTED_VERSION' (attempt $attempt), retrying in 5 seconds"
+            sleep 5
+          done
+          echo "API did not report version $EXPECTED_VERSION after the update." >&2
+          exit 1
+
+      - name: Update the PWA
+        shell: bash
+        run: |
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" bash -s -- "$DEPLOY_PATH" <<'EOF'
+          set -euo pipefail
+          cd "$1"
+          docker compose -f docker-compose-production.yml up -d pwa
+          docker image prune --force
+          EOF
+
+      # The PWA image reports its release in X-App-Version. A failed check leaves the run red, so a broken release is
+      # noticed right away instead of by the first voter (docs/deployment.md, "Rolling back").
+      - name: Check the deployed app
+        shell: bash
+        run: |
+          for attempt in {1..12}; do
+            headers="$(curl --fail --silent --show-error --max-time 10 --dump-header - --output /dev/null "$APP_URL/" | tr -d '\r' || true)"
+            status="$(head -n1 <<< "$headers" | cut -d' ' -f2)"
+            type="$(grep -i '^content-type:' <<< "$headers" | cut -d' ' -f2- || true)"
+            app_version="$(grep -i '^x-app-version:' <<< "$headers" | cut -d' ' -f2- || true)"
+            api_version="$(curl --fail --silent --show-error --max-time 10 "$APP_URL/api/health" | jq -r '.version // empty' || true)"
+            if [[ "$status" == "200" && "$type" == "text/html"* && "$app_version" == "$EXPECTED_VERSION" && "$api_version" == "$EXPECTED_VERSION" ]]; then
+              echo "The app loads and the app and API run version $EXPECTED_VERSION"
+              exit 0
+            fi
+            echo "App page: '${status:-unavailable} ${type}', app version: '${app_version:-unavailable}', API version: '${api_version:-unavailable}' (attempt $attempt), retrying in 10 seconds"
+            sleep 10
+          done
+          echo "The app at $APP_URL did not load, or the app or its API does not run version $EXPECTED_VERSION." >&2
+          exit 1
+
+      - name: Add deployment summary
+        run: |
+          {
+            echo "## Deployed to ${{ inputs.environment }}"
+            echo "- Image tag: \`$TAG\`"
+            echo "- Version: \`$EXPECTED_VERSION\`"
+            echo "- App: $APP_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
