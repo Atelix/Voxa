@@ -524,7 +524,7 @@ export default {
 			bodyFont: "Lettertype tekst",
 			noLogo: "Geen logo",
 			uploadLogo: "Logo uploaden",
-			logoHint: "PNG of SVG, liefst liggend en kleiner dan 700 kB.",
+			logoHint: "PNG of SVG, liefst liggend en kleiner dan 700 kB. Een nieuw logo wordt meteen opgeslagen.",
 			logoTooBig: "Dit bestand is te groot. Kies een logo kleiner dan 700 kB.",
 			mail: "E-mail",
 			fromName: "Naam afzender",

@@ -520,7 +520,7 @@ export default {
 			bodyFont: "Body font",
 			noLogo: "No logo",
 			uploadLogo: "Upload logo",
-			logoHint: "PNG or SVG, preferably landscape and under 700 kB.",
+			logoHint: "PNG or SVG, preferably landscape and under 700 kB. A new logo is saved right away.",
 			logoTooBig: "This file is too large. Choose a logo under 700 kB.",
 			mail: "Email",
 			fromName: "Sender name",

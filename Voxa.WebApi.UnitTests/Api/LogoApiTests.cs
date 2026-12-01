@@ -15,7 +15,11 @@ public sealed class LogoApiTests(TestApi api) : IClassFixture<TestApi>
         using var none = await client.GetAsync(new Uri("/api/club/logo", UriKind.Relative));
         Assert.Equal(HttpStatusCode.NotFound, none.StatusCode);
 
-        using var saved = await client.PutAsJsonAsync(new Uri("/api/admin/club", UriKind.Relative), Settings("data:image/png;base64,iVBORw0K"));
+        using var form = new MultipartFormDataContent();
+        using var file = new ByteArrayContent([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A]);
+        file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        form.Add(file, "file", "logo.png");
+        using var saved = await client.PutAsync(new Uri("/api/admin/club/logo", UriKind.Relative), form);
         saved.EnsureSuccessStatusCode();
         var brand = await client.GetFromJsonAsync<ClubBrandModel>(new Uri("/api/club", UriKind.Relative));
         Assert.StartsWith("/api/club/logo?v=", brand!.LogoUrl, StringComparison.Ordinal);
@@ -47,16 +51,4 @@ public sealed class LogoApiTests(TestApi api) : IClassFixture<TestApi>
         response.EnsureSuccessStatusCode();
         Assert.Equal("br", response.Content.Headers.ContentEncoding.Single());
     }
-
-    private static ClubSettingsRequest Settings(string logo) => new()
-    {
-        ClubName = "Club",
-        PrimaryColor = "#231E5B",
-        SecondaryColor = "#62CDF6",
-        HeadingFont = "Oswald",
-        BodyFont = "Hind",
-        LogoDataUrl = logo,
-        MailFromName = "Club",
-        AdvanceVotingMaxDays = 30,
-    };
 }

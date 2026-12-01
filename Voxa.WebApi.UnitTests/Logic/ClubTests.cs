@@ -12,9 +12,9 @@ public sealed class ClubTests
     public async Task SettingsAreSavedAndTheBrandIsPublic()
     {
         using var services = new TestServices(DateTimeOffset.UtcNow);
-        var logic = new ClubLogic(services.Context, services.Club, services.Logos, Options.Create(new ImportOptions()));
+        var logic = Logic(services);
 
-        _ = await logic.UpdateAsync(Request("data:image/png;base64,AAAA"), CancellationToken.None);
+        _ = await logic.UpdateAsync(Request(), CancellationToken.None);
         var brand = await logic.BrandAsync(CancellationToken.None);
 
         Assert.Equal("H.S.C. De Sittard Condors", brand.ClubName);
@@ -22,50 +22,53 @@ public sealed class ClubTests
         Assert.Equal("Oswald", brand.HeadingFont);
     }
 
+    private static readonly byte[] s_png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A];
+    private static readonly byte[] s_jpeg = [0xFF, 0xD8, 0xFF, 0xE0];
+    private static readonly byte[] s_webp = [.. "RIFF"u8, 0, 0, 0, 0, .. "WEBP"u8];
+
     [Fact]
     public async Task TheLogoGetsANewAddressOnlyWhenItChanges()
     {
         using var services = new TestServices(DateTimeOffset.UtcNow);
-        var logic = new ClubLogic(services.Context, services.Club, services.Logos, Options.Create(new ImportOptions()));
+        var logic = Logic(services);
 
-        _ = await logic.UpdateAsync(Request("data:image/png;base64,AAAA"), CancellationToken.None);
-        var first = (await logic.BrandAsync(CancellationToken.None)).LogoUrl;
-        var settings = await logic.UpdateAsync(Request("data:image/png;base64,AAAA"), CancellationToken.None);
-        var same = (await logic.BrandAsync(CancellationToken.None)).LogoUrl;
-        _ = await logic.UpdateAsync(Request("data:image/webp;base64,AQID"), CancellationToken.None);
-        var changed = (await logic.BrandAsync(CancellationToken.None)).LogoUrl;
+        var first = (await logic.SetLogoAsync("image/png", s_png, CancellationToken.None)).LogoUrl;
+        var same = (await logic.SetLogoAsync("image/png", s_png, CancellationToken.None)).LogoUrl;
+        var changed = (await logic.SetLogoAsync("image/webp", s_webp, CancellationToken.None)).LogoUrl;
         var logo = await logic.LogoAsync(CancellationToken.None);
 
-        Assert.Equal("data:image/png;base64,AAAA", settings.LogoDataUrl);
         Assert.NotNull(first);
         Assert.Equal(first, same);
         Assert.NotEqual(first, changed);
+        Assert.Equal(changed, (await logic.BrandAsync(CancellationToken.None)).LogoUrl);
         Assert.EndsWith(logo.Version, changed, StringComparison.Ordinal);
         Assert.Equal("image/webp", logo.ContentType);
-        Assert.Equal([1, 2, 3], logo.Data.ToArray());
+        Assert.Equal(s_webp, logo.Data.ToArray());
     }
 
     [Fact]
-    public async Task SettingsWithoutALogoSaveBeforeAnyFileExists()
+    public async Task SavingTheSettingsKeepsTheLogo()
     {
         using var services = new TestServices(DateTimeOffset.UtcNow);
-        var logic = new ClubLogic(services.Context, services.Club, services.Logos, Options.Create(new ImportOptions()));
+        var logic = Logic(services);
 
-        var saved = await logic.UpdateAsync(Request(null), CancellationToken.None);
+        var withLogo = await logic.SetLogoAsync("image/png", s_png, CancellationToken.None);
+        var saved = await logic.UpdateAsync(Request(), CancellationToken.None);
 
-        Assert.Null(saved.LogoDataUrl);
-        Assert.Null((await logic.BrandAsync(CancellationToken.None)).LogoUrl);
+        Assert.Equal(withLogo.LogoUrl, saved.LogoUrl);
+        Assert.NotNull(saved.LogoUrl);
     }
 
     [Fact]
     public async Task ARemovedLogoIsGone()
     {
         using var services = new TestServices(DateTimeOffset.UtcNow);
-        var logic = new ClubLogic(services.Context, services.Club, services.Logos, Options.Create(new ImportOptions()));
+        var logic = Logic(services);
 
-        _ = await logic.UpdateAsync(Request("data:image/png;base64,AAAA"), CancellationToken.None);
-        _ = await logic.UpdateAsync(Request(null), CancellationToken.None);
+        _ = await logic.SetLogoAsync("image/png", s_png, CancellationToken.None);
+        var settings = await logic.DeleteLogoAsync(CancellationToken.None);
 
+        Assert.Null(settings.LogoUrl);
         Assert.Null((await logic.BrandAsync(CancellationToken.None)).LogoUrl);
         _ = await Assert.ThrowsAsync<ObjectNotFoundException>(() => logic.LogoAsync(CancellationToken.None));
     }
@@ -74,14 +77,14 @@ public sealed class ClubTests
     public async Task TheLogoIsAFileInTheStorageFolder()
     {
         using var services = new TestServices(DateTimeOffset.UtcNow);
-        var logic = new ClubLogic(services.Context, services.Club, services.Logos, Options.Create(new ImportOptions()));
+        var logic = Logic(services);
 
-        _ = await logic.UpdateAsync(Request("data:image/png;base64,AAAA"), CancellationToken.None);
-        _ = await logic.UpdateAsync(Request("data:image/jpeg;base64,AQID"), CancellationToken.None);
+        _ = await logic.SetLogoAsync("image/png", s_png, CancellationToken.None);
+        _ = await logic.SetLogoAsync("image/jpeg", s_jpeg, CancellationToken.None);
 
         var file = Assert.Single(Directory.GetFiles(services.StoragePath));
         Assert.Equal("logo.jpg", Path.GetFileName(file));
-        Assert.Equal([1, 2, 3], await File.ReadAllBytesAsync(file));
+        Assert.Equal(s_jpeg, await File.ReadAllBytesAsync(file));
     }
 
     [Fact]
@@ -106,34 +109,39 @@ public sealed class ClubTests
     }
 
     [Theory]
-    [InlineData("data:text/html;base64,AAAA")]
-    [InlineData("data:image/png;base64,not base64!")]
-    public async Task OnlyAnImageDataUrlIsALogo(string logo)
+    [InlineData("text/html")]
+    [InlineData("image/png")]
+    [InlineData("image/gif")]
+    public async Task OnlyAnImageOfItsOwnTypeIsALogo(string contentType)
     {
         using var services = new TestServices(DateTimeOffset.UtcNow);
-        var logic = new ClubLogic(services.Context, services.Club, services.Logos, Options.Create(new ImportOptions()));
+        var logic = Logic(services);
 
-        _ = await Assert.ThrowsAsync<DomainValidationException>(() => logic.UpdateAsync(Request(logo), CancellationToken.None));
+        // JPEG bytes: not HTML, not a PNG, and GIF is not offered.
+        _ = await Assert.ThrowsAsync<DomainValidationException>(() => logic.SetLogoAsync(contentType, contentType == "image/gif" ? "GIF89a"u8.ToArray() : s_jpeg, CancellationToken.None));
     }
 
     [Fact]
     public async Task ALogoThatIsTooLargeIsRefused()
     {
         using var services = new TestServices(DateTimeOffset.UtcNow);
-        var logic = new ClubLogic(services.Context, services.Club, services.Logos, Options.Create(new ImportOptions()));
-        var logo = "data:image/png;base64," + new string('A', 1_000_000);
+        var logic = Logic(services);
+        var logo = new byte[ClubLogic.MaxLogoBytes + 1];
+        s_png.CopyTo(logo, 0);
 
-        _ = await Assert.ThrowsAsync<DomainValidationException>(() => logic.UpdateAsync(Request(logo), CancellationToken.None));
+        _ = await Assert.ThrowsAsync<DomainValidationException>(() => logic.SetLogoAsync("image/png", logo, CancellationToken.None));
     }
 
-    private static ClubSettingsRequest Request(string? logo) => new()
+    private static ClubLogic Logic(TestServices services) =>
+        new(services.Context, services.Club, services.Logos, Options.Create(new ImportOptions()));
+
+    private static ClubSettingsRequest Request() => new()
     {
         ClubName = "H.S.C. De Sittard Condors",
         PrimaryColor = "#231e5b",
         SecondaryColor = "#62CDF6",
         HeadingFont = "Oswald",
         BodyFont = "Hind",
-        LogoDataUrl = logo,
         MailFromName = "H.S.C. De Sittard Condors",
         AdvanceVotingMaxDays = 30,
     };

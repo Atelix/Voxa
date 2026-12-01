@@ -9,7 +9,8 @@ sender and statute rules are settings in the app, so the same code runs for ever
 1. **Switch it on** a few weeks before the meeting (deploy, or start the server again).
 2. **Settings** (`/admin/settings`): club name, language ([languages.md](languages.md)), colours, fonts, logo,
    mail sender, advance-voting term, the article of the statutes, and how minors vote. Import a preset such as
-   [`clubs/sittard-condors.json`](../clubs/sittard-condors.json) with **Instellingen importeren**, then save.
+   [`clubs/sittard-condors.json`](../clubs/sittard-condors.json) with **Instellingen importeren**, save, and upload
+   its logo ([`clubs/sittard-condors-logo.png`](../clubs/sittard-condors-logo.png)).
 3. **Meeting** (`/admin`): create it, or copy last year's (the date moves a year ahead and the year in the name goes
    up). Add the agenda items: proposals (for/against/abstain, absolute or two-thirds majority) and elections
    (candidates and seats; a blank option is added). Per item choose whether advance voting is allowed.

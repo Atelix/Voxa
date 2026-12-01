@@ -11,9 +11,8 @@ namespace Voxa.Logic;
 
 public sealed class ClubLogic(VoxaContext context, ClubSettingsStore store, ILogoStore logos, IOptions<ImportOptions> import) : IClubLogic
 {
-    /// <summary>A data URL of a 700 kB image, as base64 adds a third.</summary>
-    private const int MaxLogoLength = 960_000;
-
+    /// <summary>The largest logo the board can upload.</summary>
+    public const int MaxLogoBytes = 700_000;
 
     public async Task<ClubBrandModel> BrandAsync(CancellationToken cancellationToken)
     {
@@ -27,15 +26,14 @@ public sealed class ClubLogic(VoxaContext context, ClubSettingsStore store, ILog
             SecondaryColor = club.SecondaryColor,
             HeadingFont = club.HeadingFont,
             BodyFont = club.BodyFont,
-            LogoUrl = logos.Version() is { } version ? $"/api/club/logo?v={version}" : null,
+            LogoUrl = LogoUrl(),
         };
     }
 
     public async Task<ClubLogoModel> LogoAsync(CancellationToken cancellationToken) =>
         await logos.GetAsync(cancellationToken) ?? throw new ObjectNotFoundException("ClubLogo", ClubSettings.SingletonId);
 
-    public async Task<ClubSettingsModel> GetAsync(CancellationToken cancellationToken) =>
-        ToModel(await store.GetAsync(cancellationToken), await logos.GetAsync(cancellationToken));
+    public async Task<ClubSettingsModel> GetAsync(CancellationToken cancellationToken) => ToModel(await store.GetAsync(cancellationToken));
 
     public async Task<ClubSettingsModel> UpdateAsync(ClubSettingsRequest request, CancellationToken cancellationToken)
     {
@@ -50,14 +48,6 @@ public sealed class ClubLogic(VoxaContext context, ClubSettingsStore store, ILog
         {
             throw new DomainValidationException(Texts.Format("Error.LanguageInvalid", string.Join(", ", Languages.Supported)));
         }
-
-        var logoUrl = Mapping.Clean(request.LogoDataUrl);
-        if (logoUrl?.Length > MaxLogoLength)
-        {
-            throw new DomainValidationException(Texts.Get("Error.LogoTooLarge"));
-        }
-
-        (string ContentType, byte[] Data)? image = logoUrl is null ? null : LogoImage.Parse(logoUrl) ?? throw new DomainValidationException(Texts.Get("Error.LogoType"));
 
         var club = await context.ClubSettings.FirstOrDefaultAsync(cancellationToken);
         if (club is null)
@@ -81,19 +71,35 @@ public sealed class ClubLogic(VoxaContext context, ClubSettingsStore store, ILog
         club.MinorVoting = request.MinorVoting;
         club.AdultAge = request.AdultAge;
         _ = await context.SaveChangesAsync(cancellationToken);
-        if (image is { } value)
-        {
-            await logos.SaveAsync(value.ContentType, value.Data, cancellationToken);
-        }
-        else
-        {
-            logos.Delete();
-        }
-
-        return ToModel(club, await logos.GetAsync(cancellationToken));
+        return ToModel(club);
     }
 
-    private ClubSettingsModel ToModel(ClubSettings club, ClubLogoModel? logo) => new()
+    public async Task<ClubSettingsModel> SetLogoAsync(string contentType, byte[] data, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        if (data.Length > MaxLogoBytes)
+        {
+            throw new DomainValidationException(Texts.Get("Error.LogoTooLarge"));
+        }
+
+        if (!LogoImage.IsImage(contentType, data))
+        {
+            throw new DomainValidationException(Texts.Get("Error.LogoType"));
+        }
+
+        await logos.SaveAsync(contentType, data, cancellationToken);
+        return await GetAsync(cancellationToken);
+    }
+
+    public async Task<ClubSettingsModel> DeleteLogoAsync(CancellationToken cancellationToken)
+    {
+        logos.Delete();
+        return await GetAsync(cancellationToken);
+    }
+
+    private string? LogoUrl() => logos.Version() is { } version ? $"/api/club/logo?v={version}" : null;
+
+    private ClubSettingsModel ToModel(ClubSettings club) => new()
     {
         ClubName = club.ClubName,
         ContactEmail = club.ContactEmail,
@@ -102,7 +108,7 @@ public sealed class ClubLogic(VoxaContext context, ClubSettingsStore store, ILog
         SecondaryColor = club.SecondaryColor,
         HeadingFont = club.HeadingFont,
         BodyFont = club.BodyFont,
-        LogoDataUrl = logo is null ? null : $"data:{logo.ContentType};base64,{Convert.ToBase64String(logo.Data.Span)}",
+        LogoUrl = LogoUrl(),
         MailFromName = club.MailFromName,
         MailFromAddress = club.MailFromAddress,
         MailReplyTo = club.MailReplyTo,

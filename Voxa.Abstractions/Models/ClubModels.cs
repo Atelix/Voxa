@@ -57,7 +57,8 @@ public sealed record ClubSettingsModel
 
     public required string BodyFont { get; init; }
 
-    public required string? LogoDataUrl { get; init; }
+    /// <summary>The logo's address, as in <see cref="ClubBrandModel.LogoUrl"/>, or null without a logo.</summary>
+    public required string? LogoUrl { get; init; }
 
     public required string MailFromName { get; init; }
 
@@ -112,10 +113,6 @@ public sealed class ClubSettingsRequest
     [Required]
     [StringLength(60)]
     public required string BodyFont { get; init; }
-
-    /// <summary>A data URL of at most about 750 kB.</summary>
-    [StringLength(1_000_000)]
-    public string? LogoDataUrl { get; init; }
 
     [Required]
     [StringLength(200)]
