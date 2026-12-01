@@ -1,10 +1,23 @@
 <template>
 	<footer class="voxa-credit voxa-no-print text-body-small text-medium-emphasis">
-		<a :href="sourceUrl" target="_blank" rel="noopener" class="voxa-credit__link">
-			<v-icon icon="mdi-github" size="16" />
-			<span>{{ $t("app.credit.source") }}</span>
-		</a>
-		<span aria-hidden="true">·</span>
+		<span class="voxa-credit__group">
+			<a :href="sourceUrl" target="_blank" rel="noopener" class="voxa-credit__link">
+				<v-icon icon="mdi-github" size="16" />
+				<span>{{ $t("app.credit.source") }}</span>
+			</a>
+			<span aria-hidden="true">·</span>
+			<a
+				v-if="versionUrl"
+				:href="versionUrl"
+				target="_blank"
+				rel="noopener"
+				class="voxa-credit__link"
+				:aria-label="$t('app.credit.version', { version })">
+				<span>v{{ version }}</span>
+			</a>
+			<span v-else>{{ version }}</span>
+		</span>
+		<span class="voxa-credit__separator" aria-hidden="true">·</span>
 		<a :href="atelixUrl" target="_blank" rel="noopener" class="voxa-credit__link" :aria-label="$t('app.credit.madeBy')">
 			<span aria-hidden="true">{{ $t("app.credit.by") }}</span>
 			<!-- The Atelix wordmark from atelix.dev, in the text colour so it stays quiet in light and dark. -->
@@ -18,10 +31,14 @@
 </template>
 
 <script setup lang="ts">
+import { APP_VERSION, releaseUrl } from "@/services/appVersion"
+
 /**
- * A quiet credit at the end of the voter and board screens: where the source code lives and who made Voxa.
- * Not on the hall screen, which is projected in the meeting.
+ * A quiet credit at the end of the voter and board screens: where the source code lives, which release is running and
+ * who made Voxa. Not on the hall screen, which is projected in the meeting.
  */
+const version = APP_VERSION
+const versionUrl = releaseUrl(APP_VERSION)
 const sourceUrl = "https://github.com/Atelix/voxa"
 const atelixUrl = "https://atelix.dev"
 </script>
@@ -35,6 +52,25 @@ const atelixUrl = "https://atelix.dev"
 		justify-content: center;
 		gap: 4px 10px;
 		padding: 24px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+	}
+
+	.voxa-credit__group {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 4px 10px;
+	}
+
+	/* On a phone the two parts sit on their own lines, without a separator left hanging at the end of the first. */
+	@media (max-width: 599.98px) {
+		.voxa-credit {
+			flex-direction: column;
+		}
+
+		.voxa-credit__separator {
+			display: none;
+		}
 	}
 
 	.voxa-credit__link {
