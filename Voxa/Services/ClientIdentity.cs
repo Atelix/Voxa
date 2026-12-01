@@ -7,9 +7,9 @@ namespace Voxa.Services;
 
 /// <summary>
 /// Reads the client's address from the connection, after the forwarded-headers middleware has put the real client
-/// there. That middleware only believes X-Forwarded-For from the reverse proxy, and the proxy only keeps it from
-/// Cloudflare, so a client cannot choose its own address. Headers the client can set (CF-Connecting-IP, a device id)
-/// are not used: a script would send a new value with every request.
+/// there. That middleware only believes X-Forwarded-For from Traefik, which writes the address it saw itself, so a
+/// client cannot choose its own address. Headers the client can set (X-Real-IP, a device id) are not used: a script
+/// would send a new value with every request.
 /// </summary>
 public sealed class ClientIdentity(IHttpContextAccessor accessor) : IClientIdentity
 {

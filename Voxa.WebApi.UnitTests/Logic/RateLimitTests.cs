@@ -104,7 +104,7 @@ public sealed class RateLimitTests
     {
         var context = new DefaultHttpContext();
         context.Connection.RemoteIpAddress = IPAddress.Parse("198.51.100.9");
-        context.Request.Headers["CF-Connecting-IP"] = "192.0.2.123";
+        context.Request.Headers["X-Real-IP"] = "192.0.2.123";
         context.Request.Headers["X-Voxa-Device"] = Guid.NewGuid().ToString();
         var client = new ClientIdentity(new HttpContextAccessor { HttpContext = context });
 

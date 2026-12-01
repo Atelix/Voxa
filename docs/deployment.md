@@ -82,11 +82,6 @@ moving the server, because Let's Encrypt limits how many certificates a host get
 Traefik sends `/api` to the API and every other path to the PWA, and the PWA image sets the security headers (HSTS
 included), so nothing has to be configured in front of the server.
 
-Moving an existing server off Cloudflare: point the DNS record at the server directly (a grey cloud, or a record at
-the new DNS provider), copy the new `docker-compose-production.yml` and `.env` without `CF_DNS_API_TOKEN`, and run
-`docker compose -f docker-compose-production.yml up -d`. Then delete the Cloudflare Workers, the Workers Routes and the
-DNS API token.
-
 ## Rolling back
 
 - **API**: set `APP_VERSION` in the server's `.env` to the previous version and run
