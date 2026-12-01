@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 using Voxa.Abstractions.Logic;
 using Voxa.Abstractions.Models;
 
@@ -14,6 +15,25 @@ public class ClubController(IClubLogic clubLogic) : ControllerBase
     [HttpGet]
     public async Task<ActionResult<ClubBrandModel>> Brand(CancellationToken cancellationToken) =>
         await clubLogic.BrandAsync(cancellationToken);
+
+    /// <summary>
+    /// The club's logo as an image. With the current version in <c>v</c> (the brand's logoUrl) browsers keep it for a
+    /// year; a new logo gets a new address.
+    /// </summary>
+    [HttpGet("logo")]
+    [Produces("image/png", "image/jpeg", "image/svg+xml", "image/webp")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status304NotModified)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Logo([FromQuery] string? v, CancellationToken cancellationToken)
+    {
+        var logo = await clubLogic.LogoAsync(cancellationToken);
+        Response.Headers.CacheControl = v == logo.Version ? "public, max-age=31536000, immutable" : "no-cache";
+        // An SVG opened on its own runs on the app's origin: no scripts, no other content, its own sandbox.
+        Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return File(logo.Data.ToArray(), logo.ContentType, lastModified: null, new EntityTagHeaderValue($"\"{logo.Version}\""));
+    }
 }
 
 /// <summary>

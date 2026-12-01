@@ -21,7 +21,22 @@ public sealed record ClubBrandModel
 
     public required string BodyFont { get; init; }
 
-    public required string? LogoDataUrl { get; init; }
+    /// <summary>
+    /// The logo's address relative to the API's base address (api/club/logo with its version), or null without a logo.
+    /// The address changes with every new logo, so browsers may keep the image.
+    /// </summary>
+    public required string? LogoUrl { get; init; }
+}
+
+/// <summary>The club's logo as an image file.</summary>
+public sealed record ClubLogoModel
+{
+    public required string ContentType { get; init; }
+
+    public required ReadOnlyMemory<byte> Data { get; init; }
+
+    /// <summary>Changes with every new logo; the brand's <see cref="ClubBrandModel.LogoUrl"/> carries it.</summary>
+    public required string Version { get; init; }
 }
 
 /// <summary>Every club setting, for the board's settings page and to copy a club's setup to a new installation.</summary>

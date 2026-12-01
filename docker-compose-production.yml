@@ -99,6 +99,9 @@ services:
         env_file:
             - path: .env.api
               required: false
+        volumes:
+            # Uploaded files such as the club logo. Back this volume up together with db-data.
+            - api-data:/app/data
         networks:
             - proxy
             - database
@@ -198,6 +201,9 @@ services:
             - proxy
         security_opt:
             - no-new-privileges:true
+
+volumes:
+    api-data: {}
 
 networks:
     proxy:

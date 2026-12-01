@@ -42,7 +42,10 @@ public class ClubSettings
 
     public required string BodyFont { get; set; }
 
-    /// <summary>The logo as a data URL (PNG, JPEG, SVG or WebP), so the app needs no other host for it.</summary>
+    /// <summary>
+    /// Where the logo was kept before it became a file on the server (ILogoStore). The API moves a logo found here to
+    /// the file on start-up and empties this column; it stays until a later release drops it, so a rollback still runs.
+    /// </summary>
     public string? LogoDataUrl { get; set; }
 
     public required string MailFromName { get; set; }

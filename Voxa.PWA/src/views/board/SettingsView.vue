@@ -291,7 +291,8 @@ async function submit(): Promise<void> {
 	const saved = await save.run(async () => (await api.admin.adminClubUpdate(clean())).data.data)
 	if (saved) {
 		loader.data.value = saved
-		club.set({ ...saved })
+		// The brand carries the logo's new address; the settings carry the image itself.
+		await club.load()
 		notify(t("common.saved"))
 	}
 }

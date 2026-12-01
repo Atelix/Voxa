@@ -48,6 +48,7 @@ internal sealed class TestServices : IDisposable
         Time = new FakeTimeProvider(now);
         Context = TestDatabase.Create();
         Club = new ClubSettingsStore(Context);
+        Logos = new FileLogoStore(Options.Create(new StorageOptions { Path = StoragePath }));
         Codes = new CodeService(Options.Create(new CodeOptions { Pepper = "test-pepper" }));
         Outbox = new OutboxMailSender(Time);
         Mail = new SwitchableMailSender(Outbox);
@@ -100,8 +101,17 @@ internal sealed class TestServices : IDisposable
     public static IReadOnlyList<string> CodesIn(string text) =>
         [.. System.Text.RegularExpressions.Regex.Matches(text, @"^(?:Jouw stemcode|Stemcode voor .+): (\S+)$", System.Text.RegularExpressions.RegexOptions.Multiline).Select(static m => m.Groups[1].Value)];
 
+    /// <summary>A folder of this test's own for stored files, removed afterwards.</summary>
+    public string StoragePath { get; } = Path.Combine(Path.GetTempPath(), "voxa-test-" + Guid.NewGuid().ToString("N"));
+
+    public FileLogoStore Logos { get; }
+
     public void Dispose()
     {
         Context.Dispose();
+        if (Directory.Exists(StoragePath))
+        {
+            Directory.Delete(StoragePath, recursive: true);
+        }
     }
 }
