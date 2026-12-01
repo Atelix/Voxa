@@ -65,6 +65,9 @@ A Linux server with Docker and Docker Compose 2.24 or newer, one per environment
 2. `docker compose -f docker-compose-production.yml up -d`.
 3. The API applies its migrations when it starts. Check `https://<host>/api/health` and `https://<host>/`.
 
+The database lives in `db-data` next to the compose file. Files the board uploads, such as the club logo, live in the
+`api-data` Docker volume (mounted at `/app/data` in the API container). Back up both.
+
 Allow only ports 80 (redirects to HTTPS) and 443 in, from everywhere. Docker's published ports bypass host firewalls
 such as ufw, so nothing else may be published on all interfaces (the database is on loopback only).
 

@@ -88,23 +88,6 @@ namespace Voxa.Migrations
                     b.ToTable("BallotTallies");
                 });
 
-            modelBuilder.Entity("Voxa.Persistence.Entity.ClubLogo", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("DataUrl")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<Guid>("Version")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("ClubLogos");
-                });
-
             modelBuilder.Entity("Voxa.Persistence.Entity.ClubSettings", b =>
                 {
                     b.Property<int>("Id")
@@ -143,6 +126,9 @@ namespace Voxa.Migrations
                         .IsRequired()
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)");
+
+                    b.Property<string>("LogoDataUrl")
+                        .HasColumnType("text");
 
                     b.Property<string>("MailFromAddress")
                         .HasMaxLength(320)

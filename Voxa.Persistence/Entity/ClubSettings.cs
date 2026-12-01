@@ -42,6 +42,12 @@ public class ClubSettings
 
     public required string BodyFont { get; set; }
 
+    /// <summary>
+    /// Where the logo was kept before it became a file on the server (ILogoStore). The API moves a logo found here to
+    /// the file on start-up and empties this column; it stays until a later release drops it, so a rollback still runs.
+    /// </summary>
+    public string? LogoDataUrl { get; set; }
+
     public required string MailFromName { get; set; }
 
     /// <summary>The sending address, on the domain the mail provider is set up for.</summary>

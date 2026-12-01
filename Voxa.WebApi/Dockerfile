@@ -24,5 +24,8 @@ ARG APP_VERSION=development
 ENV APP_VERSION=$APP_VERSION
 WORKDIR /app
 COPY --from=publish /app/publish .
+# Uploaded files such as the club logo (Storage:Path, default /app/data); production mounts a volume here. The image
+# makes the folder the app user's, so a new named volume starts out writable for it.
+RUN mkdir -p /app/data && chown $APP_UID /app/data
 USER $APP_UID
 ENTRYPOINT ["dotnet", "Voxa.WebApi.dll"]

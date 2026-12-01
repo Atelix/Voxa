@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using Voxa;
 using Voxa.Abstractions;
+using Voxa.Abstractions.Services;
 using Voxa.Logic;
 using Voxa.Services;
 using Voxa.WebApi;
@@ -126,6 +127,7 @@ else
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<VoxaContext>();
     await db.Database.MigrateAsync();
+    await LogoImage.MoveDatabaseLogoAsync(db, scope.ServiceProvider.GetRequiredService<ILogoStore>(), CancellationToken.None);
 }
 
 // First, so everything after it sees the real client address and scheme behind the reverse proxy.

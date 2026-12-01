@@ -24,6 +24,9 @@ public sealed class TestApi : WebApplicationFactory<Program>
 
     private readonly string _database = Guid.NewGuid().ToString();
 
+    /// <summary>The API's storage folder for this test host, removed when it is disposed.</summary>
+    public string StoragePath { get; } = Path.Combine(Path.GetTempPath(), "voxa-api-test-" + Guid.NewGuid().ToString("N"));
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -32,6 +35,7 @@ public sealed class TestApi : WebApplicationFactory<Program>
         builder.UseSetting("Admin:Password", Password);
         builder.UseSetting("Import:ApiKey", ImportKey);
         builder.UseSetting("Mail:Mailgun:WebhookSigningKey", WebhookKey);
+        builder.UseSetting("Storage:Path", StoragePath);
         builder.ConfigureServices(services =>
         {
             services.AddSingleton<IStartupFilter>(new ClientAddressFilter());
@@ -40,6 +44,15 @@ public sealed class TestApi : WebApplicationFactory<Program>
             services.RemoveAll<IDbContextOptionsConfiguration<VoxaContext>>();
             services.AddDbContext<VoxaContext>(options => options.UseInMemoryDatabase(_database));
         });
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing && Directory.Exists(StoragePath))
+        {
+            Directory.Delete(StoragePath, recursive: true);
+        }
     }
 
     private sealed class ClientAddressFilter : IStartupFilter

@@ -23,8 +23,6 @@ public class VoxaContext(DbContextOptions<VoxaContext> options) : DbContext(opti
 
     public DbSet<ClubSettings> ClubSettings { get; set; } = null!;
 
-    public DbSet<ClubLogo> ClubLogos { get; set; } = null!;
-
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         ArgumentNullException.ThrowIfNull(configurationBuilder);
@@ -93,10 +91,6 @@ public class VoxaContext(DbContextOptions<VoxaContext> options) : DbContext(opti
             club.Property(static c => c.MailFromAddress).HasMaxLength(320);
             club.Property(static c => c.MailReplyTo).HasMaxLength(320);
             club.Property(static c => c.AdvanceVotingArticle).HasMaxLength(100);
-        });
-        modelBuilder.Entity<ClubLogo>(static logo =>
-        {
-            logo.Property(static l => l.Id).ValueGeneratedNever();
         });
         modelBuilder.Entity<Voter>(static voter =>
         {

@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Options;
 using Voxa.Abstractions;
 using Voxa.Abstractions.Models;
@@ -27,36 +26,6 @@ public sealed class MigrationTests(PostgresFixture database)
         await using var context = database.CreateContext();
 
         Assert.False(context.Database.HasPendingModelChanges(), "The model changed without a migration: run dotnet ef migrations add.");
-    }
-
-    [Fact]
-    public async Task TheClubLogoMovesToItsOwnTableAndBack()
-    {
-        var connection = new Npgsql.NpgsqlConnectionStringBuilder(database.ConnectionString) { Database = $"voxa_logo_{Guid.NewGuid():N}" }.ConnectionString;
-        await using var context = new VoxaContext(new DbContextOptionsBuilder<VoxaContext>().UseNpgsql(connection).Options);
-        var migrator = context.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>();
-        try
-        {
-            await migrator.MigrateAsync("VoterCheckIn");
-            _ = await context.Database.ExecuteSqlRawAsync("""
-                INSERT INTO "ClubSettings" ("Id", "ClubName", "Language", "PrimaryColor", "SecondaryColor", "HeadingFont", "BodyFont",
-                                            "LogoDataUrl", "MailFromName", "AdvanceVotingMaxDays", "MinorVoting", "AdultAge")
-                VALUES (1, 'Club', 'nl', '#000000', '#FFFFFF', 'Oswald', 'Hind', 'data:image/png;base64,AAAA', 'Club', 30, 0, 18);
-                """);
-
-            await migrator.MigrateAsync();
-            var logo = await context.ClubLogos.SingleAsync();
-            Assert.Equal("data:image/png;base64,AAAA", logo.DataUrl);
-            Assert.NotEqual(Guid.Empty, logo.Version);
-
-            await migrator.MigrateAsync("VoterCheckIn");
-            var restored = await context.Database.SqlQueryRaw<string>("""SELECT "LogoDataUrl" AS "Value" FROM "ClubSettings" """).SingleAsync();
-            Assert.Equal("data:image/png;base64,AAAA", restored);
-        }
-        finally
-        {
-            _ = await context.Database.EnsureDeletedAsync();
-        }
     }
 
     [Fact]
