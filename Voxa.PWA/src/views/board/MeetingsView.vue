@@ -1,17 +1,9 @@
 <template>
 	<div class="d-flex flex-wrap align-center ga-2 mb-2">
-		<h1 class="voxa-heading text-primary text-headline-medium">{{ $t("board.meetings.title") }}</h1>
-		<v-spacer />
-		<v-btn
-			v-if="board.trialMode"
-			variant="tonal"
-			color="primary"
-			prepend-icon="mdi-flask-outline"
-			:loading="demo.pending.value"
-			@click="createDemo"
-			>{{ $t("board.meetings.demo") }}</v-btn
-		>
-		<v-btn color="primary" prepend-icon="mdi-plus" @click="dialog = true">{{ $t("board.meetings.new") }}</v-btn>
+		<h1 class="voxa-heading text-primary text-headline-medium flex-grow-1">{{ $t("board.meetings.title") }}</h1>
+		<v-btn color="primary" size="large" prepend-icon="mdi-plus" @click="dialog = true">{{
+			$t("board.meetings.new")
+		}}</v-btn>
 	</div>
 	<p class="text-body-medium text-medium-emphasis mb-6">{{ $t("board.meetings.lead") }}</p>
 
@@ -22,35 +14,33 @@
 		<v-card v-if="!upcoming.length" class="pa-6 text-center text-medium-emphasis mb-6">{{
 			$t("board.meetings.none")
 		}}</v-card>
-		<v-card v-for="meeting in upcoming" :key="meeting.id" class="pa-5 mb-4">
-			<div class="d-flex flex-wrap align-center ga-2 mb-1">
-				<h3 class="voxa-heading text-primary" style="font-size: 1.3rem">{{ meeting.name }}</h3>
-				<status-chip :tone="meetingTone(meeting.status)">{{ $t(`board.status.${meeting.status}`) }}</status-chip>
-			</div>
-			<p class="text-body-medium text-medium-emphasis mb-3">
-				{{ formatDateTime(meeting.startsAt) }}<span v-if="meeting.location"> · {{ meeting.location }}</span>
-			</p>
-			<div class="d-flex flex-wrap ga-6 mb-4 text-body-medium">
-				<span>{{ $t("board.meetings.items", { n: meeting.itemCount }) }}</span>
-				<span v-if="meeting.advanceVoting && meeting.advanceOpensAt">{{
-					$t("board.meetings.advanceFrom", { date: formatDate(meeting.advanceOpensAt) })
-				}}</span>
-				<span>{{
-					meeting.codesIssued
-						? $t("board.meetings.codesSent", { n: meeting.codesIssued })
-						: $t("board.meetings.codesNotSent")
-				}}</span>
-			</div>
-			<div class="d-flex flex-wrap ga-2">
-				<v-btn variant="tonal" color="primary" :to="{ name: 'meeting', params: { id: meeting.id } }">{{
-					$t("board.meetings.edit")
-				}}</v-btn>
-				<v-btn
-					color="primary"
-					:to="{ name: 'live', params: { id: meeting.id } }"
-					:disabled="meeting.status !== MeetingStatus.Ready"
-					>{{ $t("board.meetings.live") }}</v-btn
-				>
+		<!-- The whole card opens the meeting, in the phase it is in. -->
+		<v-card
+			v-for="meeting in upcoming"
+			:key="meeting.id"
+			:to="meetingLink(meeting)"
+			class="voxa-meeting-card pa-5 mb-4">
+			<div class="d-flex flex-wrap align-center ga-4">
+				<div class="flex-grow-1" style="min-width: 0; flex-basis: 280px">
+					<div class="d-flex flex-wrap align-center ga-2 mb-1">
+						<h3 class="voxa-heading text-primary text-title-large">{{ meeting.name }}</h3>
+						<status-chip :tone="meetingTone(meeting.status)">{{ $t(`board.status.${meeting.status}`) }}</status-chip>
+					</div>
+					<p class="text-body-medium text-medium-emphasis">
+						{{ formatDateTime(meeting.startsAt) }}<span v-if="meeting.location"> · {{ meeting.location }}</span> ·
+						{{ $t("board.meetings.items", { n: meeting.itemCount }) }}
+					</p>
+				</div>
+				<div style="flex: 0 1 280px">
+					<p class="text-body-medium mb-2">{{ progressLine(meeting) }}</p>
+					<v-progress-linear
+						:model-value="(meetingProgress(meeting).done / meetingProgress(meeting).total) * 100"
+						color="primary"
+						height="6"
+						rounded
+						aria-hidden="true" />
+				</div>
+				<v-icon icon="mdi-chevron-right" aria-hidden="true" />
 			</div>
 		</v-card>
 
@@ -63,7 +53,9 @@
 						<th>{{ $t("board.meetings.date") }}</th>
 						<th>{{ $t("board.meetings.itemsHeader") }}</th>
 						<th>{{ $t("board.meetings.turnout") }}</th>
-						<th />
+						<th>
+							<span class="d-sr-only">{{ $t("board.meetings.actions") }}</span>
+						</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -76,10 +68,10 @@
 						<td>{{ meeting.itemCount }}</td>
 						<td>{{ $t("board.meetings.turnoutValue", { used: meeting.codesUsed, issued: meeting.codesIssued }) }}</td>
 						<td class="text-right">
-							<v-btn size="small" variant="text" :to="{ name: 'live', params: { id: meeting.id } }">{{
+							<v-btn variant="text" :to="{ name: 'after', params: { id: meeting.id } }">{{
 								$t("board.meetings.results")
 							}}</v-btn>
-							<v-btn size="small" variant="text" :loading="copying === meeting.id" @click="copy(meeting.id)">{{
+							<v-btn variant="text" :loading="copying === meeting.id" @click="copy(meeting.id)">{{
 								$t("board.meetings.copy")
 							}}</v-btn>
 						</td>
@@ -87,7 +79,24 @@
 				</tbody>
 			</v-table>
 		</v-card>
-		<p class="text-body-small text-medium-emphasis mt-2">{{ $t("board.meetings.archiveNote") }}</p>
+		<p class="text-body-medium text-medium-emphasis mt-2">{{ $t("board.meetings.archiveNote") }}</p>
+
+		<!-- Trying Voxa out comes last: it is not part of the normal work. -->
+		<v-card v-if="board.trialMode" variant="outlined" class="voxa-trial pa-5 mt-8">
+			<div class="d-flex flex-wrap align-center ga-4">
+				<p class="flex-grow-1" style="flex-basis: 280px">
+					<strong>{{ $t("board.meetings.trialTitle") }}</strong> {{ $t("board.meetings.trialText") }}
+				</p>
+				<v-btn
+					variant="tonal"
+					color="primary"
+					prepend-icon="mdi-flask-outline"
+					:loading="demo.pending.value"
+					@click="createDemo"
+					>{{ $t("board.meetings.demo") }}</v-btn
+				>
+			</div>
+		</v-card>
 	</template>
 
 	<meeting-dialog v-model="dialog" :meeting="null" @saved="onCreated" />
@@ -99,10 +108,11 @@ import StatusChip from "@/components/StatusChip.vue"
 import { meetingTone } from "@/services/statusTone"
 import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
-import { useRouter } from "vue-router"
+import { useRouter, type RouteLocationRaw } from "vue-router"
 import MeetingDialog from "@/components/MeetingDialog.vue"
-import { MeetingStatus, type MeetingModel } from "@/logic/api"
+import { MeetingStatus, type MeetingModel, type MeetingSummaryModel } from "@/logic/api"
 import { formatDate, formatDateTime } from "@/services/format"
+import { meetingProgress } from "@/services/meetingSteps"
 import { useApi } from "@/services/useApi"
 import { useAsyncAction } from "@/services/useAsyncAction"
 import { useLoader } from "@/services/useLoader"
@@ -122,6 +132,24 @@ const snackbar = ref(false)
 const snackbarText = ref("")
 
 onMounted(() => void loader.load())
+
+/** Prepare until the meeting day; on the day (and after, until archived) the card opens On the day. */
+function meetingLink(meeting: MeetingSummaryModel): RouteLocationRaw {
+	const day = new Date(meeting.startsAt)
+	day.setHours(0, 0, 0, 0)
+	const onTheDay = meeting.status === MeetingStatus.Ready && Date.now() >= day.getTime()
+	return { name: onTheDay ? "live" : "meeting", params: { id: meeting.id } }
+}
+
+function progressLine(meeting: MeetingSummaryModel): string {
+	const progress = meetingProgress(meeting)
+	if (!progress.next) return t("board.meetings.readyLine")
+	return t("board.meetings.nextLine", {
+		done: progress.done,
+		total: progress.total,
+		step: t(`board.meetings.nextStep.${progress.next}`),
+	})
+}
 
 async function onCreated(meeting: MeetingModel): Promise<void> {
 	dialog.value = false
