@@ -6,11 +6,15 @@
 		<div>{{ formatDateTime(meeting.startsAt) }}</div>
 
 		<div class="voxa-receipt__rule" />
-		<div class="voxa-receipt__label">{{ $t("board.receipt.codeFor", { name: voterName }) }}</div>
-		<div class="voxa-heading voxa-receipt__code">{{ code }}</div>
+		<template v-for="slip in codes" :key="slip.code">
+			<div class="voxa-receipt__label">{{ $t("board.receipt.codeFor", { name: slip.name }) }}</div>
+			<div class="voxa-heading voxa-receipt__code">{{ slip.code }}</div>
+		</template>
 		<qr-code :value="link" :size="240" class="voxa-receipt__qr" />
-		<div class="voxa-receipt__help">{{ $t("board.receipt.scan") }}</div>
-		<div class="voxa-receipt__help">{{ $t("board.receipt.orGo", { host }) }}</div>
+		<div class="voxa-receipt__help">{{ $t(codes.length > 1 ? "board.receipt.scanMany" : "board.receipt.scan") }}</div>
+		<div class="voxa-receipt__help">
+			{{ $t(codes.length > 1 ? "board.receipt.orGoMany" : "board.receipt.orGo", { host }) }}
+		</div>
 
 		<template v-if="items.length">
 			<div class="voxa-receipt__rule" />
@@ -29,14 +33,13 @@
 import { ref } from "vue"
 import QrCode from "@/components/QrCode.vue"
 import { formatDateTime } from "@/services/format"
-import type { ReceiptWidth } from "@/services/receipt"
+import type { ReceiptWidth, SlipCode } from "@/services/receipt"
 
 defineProps<{
 	width: ReceiptWidth
 	clubName: string
 	meeting: { name: string; startsAt: string }
-	voterName: string
-	code: string
+	codes: readonly SlipCode[]
 	link: string
 	host: string
 	items: readonly { position: number; title: string }[]
@@ -98,8 +101,8 @@ defineExpose({ root })
 	}
 
 	.voxa-receipt__code {
-		font-size: 2em;
-		letter-spacing: 0.12em;
+		font-size: 1.8em;
+		letter-spacing: 0.08em;
 		margin: 1mm 0 2mm;
 		white-space: nowrap;
 	}

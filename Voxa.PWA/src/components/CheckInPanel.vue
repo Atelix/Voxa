@@ -45,7 +45,7 @@
 		<v-dialog v-model="dialog" max-width="480">
 			<v-card v-if="voter" :title="$t('board.checkIn.title', { name: voter.name })">
 				<v-card-text>
-					<template v-if="!result">
+					<template v-if="!results.length">
 						<p v-if="voter.codeSent" class="text-body-medium">{{ $t("board.checkIn.hasCode") }}</p>
 						<template v-else>
 							<v-radio-group v-model="method" :label="$t('board.checkIn.how')" hide-details class="mb-2">
@@ -60,17 +60,33 @@
 								:hint="$t('board.checkIn.emailHint')"
 								persistent-hint />
 						</template>
+						<div v-if="household.length" class="mt-4">
+							<div class="text-label-large">{{ $t("board.checkIn.alsoFor") }}</div>
+							<p class="text-body-small text-medium-emphasis">{{ $t("board.checkIn.alsoForHelp") }}</p>
+							<v-checkbox
+								v-for="member in household"
+								:key="member.id"
+								v-model="alsoIds"
+								:value="member.id"
+								:label="member.name"
+								density="compact"
+								hide-details />
+						</div>
 						<v-alert v-if="action.error.value" type="error" variant="tonal" class="mt-4">
 							{{ errorText }}
 						</v-alert>
 					</template>
-					<template v-else-if="code">
-						<v-alert type="warning" variant="tonal" class="mb-4">{{ $t("board.checkIn.scanOnce") }}</v-alert>
+					<template v-else-if="slips.length">
+						<v-alert type="warning" variant="tonal" class="mb-4">{{
+							$t(slips.length > 1 ? "board.checkIn.scanOnceMany" : "board.checkIn.scanOnce")
+						}}</v-alert>
 						<div class="voxa-slip">
-							<div class="d-flex justify-center mb-2"><qr-code :value="link(code)" :size="200" /></div>
+							<div class="d-flex justify-center mb-2"><qr-code :value="slipLink" :size="200" /></div>
 							<div class="text-body-small">{{ meeting.name }}</div>
-							<div class="text-body-medium font-weight-bold">{{ voter.name }}</div>
-							<div class="voxa-heading voxa-slip__code">{{ code }}</div>
+							<template v-for="slip in slips" :key="slip.code">
+								<div class="text-body-medium font-weight-bold mt-1">{{ slip.name }}</div>
+								<div class="voxa-heading voxa-slip__code">{{ slip.code }}</div>
+							</template>
 							<div class="text-body-small">{{ host }}</div>
 						</div>
 						<div class="mt-4">
@@ -87,6 +103,9 @@
 								}}</v-btn>
 							</v-btn-toggle>
 						</div>
+						<v-alert v-if="action.error.value" type="error" variant="tonal" class="mt-4">
+							{{ errorText }}
+						</v-alert>
 						<teleport to="body">
 							<receipt-slip
 								v-if="receiptWidth"
@@ -94,22 +113,17 @@
 								:width="receiptWidth"
 								:club-name="club.brand.clubName"
 								:meeting="meeting"
-								:voter-name="voter.name"
-								:code="code"
-								:link="link(code)"
+								:codes="slips"
+								:link="slipLink"
 								:host="host"
 								:items="slipItems(items)" />
 						</teleport>
 					</template>
 					<template v-else>
 						<v-alert type="success" variant="tonal" class="mb-4">
-							{{
-								result.codeIssued
-									? $t("board.checkIn.mailed", { email: result.voter.email })
-									: $t("board.checkIn.signedIn")
-							}}
+							{{ mailedTo ? $t("board.checkIn.mailed", { email: mailedTo }) : $t("board.checkIn.signedIn") }}
 						</v-alert>
-						<p v-if="result.codeIssued" class="text-body-medium">{{ $t("board.checkIn.mailSlow") }}</p>
+						<p v-if="mailedTo" class="text-body-medium">{{ $t("board.checkIn.mailSlow") }}</p>
 						<v-alert v-if="action.error.value" type="error" variant="tonal" class="mt-4">
 							{{ errorText }}
 						</v-alert>
@@ -117,7 +131,7 @@
 				</v-card-text>
 				<v-card-actions>
 					<v-spacer />
-					<template v-if="!result">
+					<template v-if="!results.length">
 						<v-btn variant="text" @click="dialog = false">{{ $t("common.cancel") }}</v-btn>
 						<v-btn
 							color="primary"
@@ -130,7 +144,7 @@
 					</template>
 					<template v-else>
 						<v-btn
-							v-if="!code && result.voter.codeSent"
+							v-if="!slips.length && results.some((r) => r.voter.codeSent)"
 							variant="text"
 							prepend-icon="mdi-qrcode"
 							:loading="action.pending.value"
@@ -138,7 +152,7 @@
 							>{{ $t("board.checkIn.toPaper") }}</v-btn
 						>
 						<v-btn
-							v-if="code"
+							v-if="slips.length"
 							variant="text"
 							:prepend-icon="receiptWidth ? 'mdi-printer-pos' : 'mdi-printer'"
 							@click="print"
@@ -159,7 +173,8 @@ import QrCode from "@/components/QrCode.vue"
 import ReceiptSlip from "@/components/ReceiptSlip.vue"
 import { CodeResetMethod } from "@/logic/api"
 import type { CheckInResultModel, LiveItemModel, MeetingSummaryModel, VoterListModel, VoterModel } from "@/logic/api"
-import { printReceipt, slipItems, slipPrinters } from "@/services/receipt"
+import { printReceipt, slipItems, slipPrinters, type SlipCode } from "@/services/receipt"
+import { votingLink } from "@/services/votingCode"
 import { useApi } from "@/services/useApi"
 import { useAsyncAction } from "@/services/useAsyncAction"
 import { useClubStore } from "@/store/ClubStore"
@@ -173,14 +188,18 @@ const props = defineProps<{
 const emit = defineEmits<{ checkedIn: [result: CheckInResultModel]; changed: [] }>()
 const api = useApi()
 const { t } = useI18n()
-const action = useAsyncAction<CheckInResultModel | string | null>()
+const action = useAsyncAction<unknown>()
 const search = ref<string | null>("")
 const dialog = ref(false)
 const voter = ref<VoterModel | null>(null)
+/** Others on the member's address not yet present, such as a parent's other children; signed in together when ticked. */
+const household = ref<VoterModel[]>([])
+const alsoIds = ref<string[]>([])
 const method = ref<CodeResetMethod>(CodeResetMethod.Mail)
 const email = ref("")
-const result = ref<CheckInResultModel | null>(null)
-const code = ref<string | null>(null)
+const results = ref<CheckInResultModel[]>([])
+/** The codes shown here, one per member; one slip and one QR code hold them all. */
+const slips = ref<SlipCode[]>([])
 const host = window.location.host
 const maxMatches = 8
 const club = useClubStore()
@@ -205,57 +224,71 @@ const errorText = computed(() => {
 	return error ? (error.problem?.detail ?? t(error.messageKey)) : ""
 })
 
-/** The voting page with the code filled in, as in the code mail, so scanning the QR opens it ready to vote. */
-function link(value: string): string {
-	return `${window.location.origin}/#code=${value.replaceAll("-", "")}`
-}
+/** The voting page with the codes filled in, as in the code mail, so scanning the QR opens it ready to vote with all. */
+const slipLink = computed(() =>
+	votingLink(
+		window.location.origin,
+		slips.value.map((s) => s.code)
+	)
+)
+
+/** Where the code went by mail, when one did. */
+const mailedTo = computed(() => results.value.find((r) => r.codeIssued && !r.paperCode)?.voter.email ?? null)
 
 function open(member: VoterModel): void {
 	voter.value = member
+	household.value = member.email
+		? props.list.voters.filter((v) => v.id !== member.id && v.email === member.email && !v.checkedIn)
+		: []
+	alsoIds.value = household.value.map((v) => v.id)
 	method.value = member.email ? CodeResetMethod.Mail : CodeResetMethod.Paper
 	email.value = member.email ?? ""
-	result.value = null
-	code.value = null
+	results.value = []
+	slips.value = []
 	action.error.value = null
 	dialog.value = true
 }
 
+/** Signs in the member and the ticked members on the same address, one after the other, keeping what succeeded. */
 async function signIn(): Promise<void> {
-	const member = voter.value
-	if (!member) return
+	const first = voter.value
+	if (!first) return
+	const members = [first, ...household.value.filter((v) => alsoIds.value.includes(v.id))]
 	const chosen = method.value
-	const done = await action.run(
-		async () =>
-			(
+	const done: CheckInResultModel[] = []
+	await action.run(async () => {
+		for (const member of members) {
+			const result = (
 				await api.admin.adminMeetingsVotersCheckInCreate(member.id, String(props.meeting.id), {
 					method: chosen,
 					email: chosen === CodeResetMethod.Mail ? email.value : null,
 				})
 			).data
-	)
-	if (!done || typeof done === "string") return
-	result.value = done
-	code.value = done.paperCode
+			done.push(result)
+			emit("checkedIn", result)
+		}
+	})
+	if (!done.length) return
+	results.value = done
+	slips.value = done.flatMap((r) => (r.paperCode ? [{ name: r.voter.name, code: r.paperCode }] : []))
 	search.value = ""
-	emit("checkedIn", done)
 }
 
-/** The mail is slow or not on the member's phone: replace the code with one shown here; the mailed one stops working. */
+/** The mail is slow or not on the member's phone: replace the codes with ones shown here; the mailed ones stop working. */
 async function toPaper(): Promise<void> {
-	const member = voter.value
-	if (!member) return
-	const reset = await action.run(
-		async () =>
-			(
-				await api.admin.adminMeetingsVotersResetCodeCreate(member.id, String(props.meeting.id), {
-					method: CodeResetMethod.Paper,
-					email: null,
-				})
-			).data.paperCode
-	)
-	if (typeof reset !== "string") return
-	code.value = reset
-	emit("changed")
+	const mailed = results.value.filter((r) => r.voter.codeSent && !r.paperCode).map((r) => r.voter)
+	const shown: SlipCode[] = []
+	await action.run(async () => {
+		for (const member of mailed) {
+			const reset = await api.admin.adminMeetingsVotersResetCodeCreate(member.id, String(props.meeting.id), {
+				method: CodeResetMethod.Paper,
+				email: null,
+			})
+			if (reset.data.paperCode) shown.push({ name: member.name, code: reset.data.paperCode })
+		}
+	})
+	if (shown.length) emit("changed")
+	slips.value = shown
 }
 
 function print(): void {

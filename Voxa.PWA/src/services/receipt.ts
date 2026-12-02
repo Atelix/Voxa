@@ -31,6 +31,9 @@ export function receiptPageCss(width: ReceiptWidth, heightPx: number): string {
 	return `@page { size: ${receiptSizes[width].paper}mm ${height}mm; margin: 0; }`
 }
 
+/** A member's code on a slip. */
+export type SlipCode = { name: string; code: string }
+
 type SlipItem = { position: number; title: string; state: AgendaItemState }
 
 /** The items a member signing in can still vote on, in agenda order; closed items are left off the slip. */

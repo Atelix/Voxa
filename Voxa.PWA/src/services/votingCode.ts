@@ -35,3 +35,8 @@ export function codesFromHash(hash: string): string[] {
 	const codes = (match?.[1] ?? "").split(",").map(formatCode).filter(isCompleteCode)
 	return [...new Set(codes)]
 }
+
+/** The voting page with the codes filled in, the link a code mail and a slip's QR code open (the reverse of codesFromHash). */
+export function votingLink(origin: string, codes: readonly string[]): string {
+	return `${origin}/#code=${codes.map((c) => c.replaceAll("-", "")).join(",")}`
+}

@@ -167,6 +167,9 @@ present, while the whole member list is imported. Search a member by name and ta
   till-receipt printer of 80 mm or 58/50 mm. The receipt slip shows the club, meeting and date, the member's code
   and QR code, and the items still to vote on; the page is as long as the slip, so the printer cuts right under it.
   The choice is kept on that device.
+- Others on the same address who are not yet present (such as a parent's other youth members) are listed under
+  **Ook aanmelden op hetzelfde adres**, ticked, and signed in together. On paper their codes share one slip with one
+  QR code that opens the voting page with all of them, like the mail link for a shared address.
 - If the mail is slow, or the member does not have that mailbox on their phone, **Toon als QR-code** replaces the
   mailed code with one shown on the screen (a normal reset: the mailed code stops working and the reset is counted).
 - A member who already has a code (mailed beforehand) is only marked present; no second code is made.

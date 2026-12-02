@@ -356,6 +356,8 @@ export default {
 			advance: "Allow advance voting",
 		},
 		receipt: {
+			scanMany: "Scan the QR code with your phone to vote straight away with all codes.",
+			orGoMany: "Or go to {host}, enter the first code and add the others.",
 			printer: "Printer",
 			a4: "A4",
 			receipt80: "Receipt 80 mm",
@@ -366,6 +368,11 @@ export default {
 			items: "Items to vote on",
 		},
 		checkIn: {
+			alsoFor: "Also sign in at the same address",
+			alsoForHelp:
+				"For example a parent voting for several youth members. On paper all codes go on one slip with one QR code.",
+			scanOnceMany:
+				"Let them scan the QR code; it opens voting with all codes at once. The codes are not stored and cannot be shown again.",
 			section: "Sign in at the door",
 			lead: "Sign members in as they arrive. A member without a code gets one right away, by email or on paper.",
 			present: "present of {total}",

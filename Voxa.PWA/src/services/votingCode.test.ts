@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { codesFromHash, formatCode, isCompleteCode, maskCode } from "@/services/votingCode"
+import { codesFromHash, formatCode, isCompleteCode, maskCode, votingLink } from "@/services/votingCode"
 
 describe("voting codes", () => {
 	it("formats what people type", () => {
@@ -34,5 +34,13 @@ describe("voting codes", () => {
 			"K7Q2-M9XD-A2B3",
 			"ABCD-2345-EFGH",
 		])
+	})
+})
+
+describe("votingLink", () => {
+	it("puts every code in the link without dashes, so one scan signs in with all of them", () => {
+		const link = votingLink("https://alv.example.org", ["K7Q2-M9XD-A2B3", "ABCD-2345-EFGH"])
+		expect(link).toBe("https://alv.example.org/#code=K7Q2M9XDA2B3,ABCD2345EFGH")
+		expect(codesFromHash(new URL(link).hash)).toEqual(["K7Q2-M9XD-A2B3", "ABCD-2345-EFGH"])
 	})
 })
