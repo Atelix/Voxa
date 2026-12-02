@@ -133,7 +133,7 @@ const snackbarText = ref("")
 
 onMounted(() => void loader.load())
 
-/** Prepare until the meeting day; on the day (and after, until archived) the card opens On the day. */
+/** Prepare until the meeting day; on the day (and after, until archived) the card opens the meeting phase. */
 function meetingLink(meeting: MeetingSummaryModel): RouteLocationRaw {
 	const day = new Date(meeting.startsAt)
 	day.setHours(0, 0, 0, 0)

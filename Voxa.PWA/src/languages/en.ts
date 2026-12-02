@@ -232,10 +232,10 @@ export default {
 		phase: {
 			label: "Phase of the meeting",
 			prep: "Prepare",
-			live: "On the day",
+			live: "Meeting",
 			after: "Afterwards",
 			progress: "{done} of {total} done",
-			toLive: "Go to the meeting day",
+			toLive: "Go to the meeting",
 		},
 		steps: {
 			state: {
@@ -263,7 +263,7 @@ export default {
 			routeDoorText:
 				"Only members who are present get a code, when they sign in at the door. Advance voting is not possible.",
 			doorReady:
-				"Nothing more to prepare. On the day, sign members in under On the day; they get their code right away by email or on paper.",
+				"Nothing more to prepare. During the meeting, sign members in under Meeting; they get their code right away by email or on paper.",
 			doorAdvance:
 				"Advance voting is on, but members only get their code when they arrive. Turn advance voting off in step 1.",
 			next: {
