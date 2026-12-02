@@ -21,12 +21,21 @@
 			<v-col cols="12" md="8">
 				<!-- The item that is open right now: what the chair needs during the meeting. -->
 				<v-card v-if="openItem && !archived" color="primary" :border="false" class="pa-5 mb-4">
-					<div class="d-flex align-center text-body-medium mb-1" style="opacity: 0.85">
-						<span class="voxa-live-dot" aria-hidden="true" />{{ $t("board.live.nowOpen", { n: openItem.position }) }}
+					<div class="voxa-numbered mb-4">
+						<span class="voxa-jersey voxa-jersey--on-primary voxa-live__number" aria-hidden="true">{{
+							openItem.position
+						}}</span>
+						<div>
+							<h2 class="voxa-heading text-headline-small">{{ openItem.title }}</h2>
+							<div class="d-flex align-center text-body-medium mt-1" style="opacity: 0.85">
+								<span class="voxa-live-dot" aria-hidden="true" />{{
+									$t("board.live.nowOpen", { n: openItem.position })
+								}}
+							</div>
+						</div>
 					</div>
-					<h2 class="voxa-heading text-headline-small mb-3">{{ openItem.title }}</h2>
 					<div class="d-flex align-baseline ga-2 mb-2">
-						<span class="voxa-heading" style="font-size: 3rem; line-height: 1">{{ openItem.ballots.total }}</span>
+						<span class="voxa-jersey-plain text-accent" style="font-size: 3rem">{{ openItem.ballots.total }}</span>
 						<span class="text-body-large" style="opacity: 0.85">{{
 							$t("board.live.ofVoted", { total: live.meeting.codesIssued })
 						}}</span>
@@ -39,7 +48,9 @@
 						rounded
 						class="mb-4"
 						aria-hidden="true" />
+					<!-- On a phone the same action sits in the bar at the bottom of the screen. -->
 					<v-btn
+						v-if="!smAndDown"
 						color="surface"
 						size="large"
 						block
@@ -70,7 +81,7 @@
 										:color="item.state === AgendaItemState.Open ? 'primary' : undefined"
 										:variant="item.state === AgendaItemState.Open ? 'flat' : 'tonal'"
 										size="32"
-										class="text-title-small"
+										class="text-title-small voxa-jersey-plain"
 										>{{ item.position }}</v-avatar
 									>
 								</template>
@@ -100,7 +111,7 @@
 									>
 									<v-btn
 										v-else-if="!archived && item.state === AgendaItemState.Pending"
-										variant="tonal"
+										variant="outlined"
 										color="primary"
 										:loading="busy === item.id"
 										@click="toggle(item.id, true)"
@@ -280,6 +291,10 @@ async function toggle(itemId: string, open: boolean): Promise<void> {
 
 <style>
 @layer app {
+	.voxa-live__number {
+		font-size: 4.5rem;
+	}
+
 	.voxa-live-item + .voxa-live-item {
 		border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 	}

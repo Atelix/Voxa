@@ -175,6 +175,9 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/graduate':
+        specifier: 5.2.5
+        version: 5.2.5
       '@fontsource/hind':
         specifier: 5.3.0
         version: 5.3.0
@@ -509,6 +512,9 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@fontsource/graduate@5.2.5':
+    resolution: {integrity: sha512-0kukCbHa93VnkW9xwaiMKBWgsvipcl22FRpD829ykM/mSEUb6K+FTytNQGvmDNj01dDjosnGKb7PJcILGLfFuA==}
 
   '@fontsource/hind@5.3.0':
     resolution: {integrity: sha512-tN9N0AurZa2N8JakQw8Eqs5/1Rzpw7J6YA1mYpkkHZ3iTw1JjbSHq6V6hGjhRdZlUMHk1sN+jOhPmuF+RkRKEg==}
@@ -2101,6 +2107,8 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@fontsource/graduate@5.2.5': {}
 
   '@fontsource/hind@5.3.0': {}
 

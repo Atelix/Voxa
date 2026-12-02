@@ -1,8 +1,9 @@
 <template>
 	<v-main class="bg-primary">
+		<div class="voxa-braid voxa-stage__braid" aria-hidden="true" />
 		<div class="voxa-stage">
 			<header class="d-flex align-center voxa-stage__top">
-				<div class="bg-surface rounded-lg voxa-stage__logo"><club-logo height="100%" /></div>
+				<div class="voxa-patch voxa-stage__logo"><club-logo height="100%" /></div>
 				<div class="voxa-stage__meeting">
 					<div class="font-weight-bold">{{ club.brand.clubName }}</div>
 					<div style="opacity: 0.8">{{ screen?.meetingName }}</div>
@@ -19,10 +20,14 @@
 			<!-- A result the board put on screen. -->
 			<div v-else-if="result && !openItem" class="voxa-stage__main voxa-stage__main--result">
 				<div>
-					<p class="voxa-eyebrow text-accent mb-2 voxa-stage__eyebrow">
-						{{ $t("hall.result", { n: result.position }) }}
-					</p>
-					<h1 class="voxa-heading voxa-stage__title mb-6">{{ result.title }}</h1>
+					<div class="voxa-numbered voxa-stage__head mb-6">
+						<span class="voxa-jersey voxa-jersey--on-primary voxa-stage__number" aria-hidden="true">{{
+							result.position
+						}}</span>
+						<h1 class="voxa-heading voxa-stage__title">
+							<span class="d-sr-only">{{ $t("hall.result", { n: result.position }) }}: </span>{{ result.title }}
+						</h1>
+					</div>
 					<div class="voxa-stage__verdict" :class="{ 'voxa-stage__verdict--muted': !decided }">
 						<v-icon :icon="verdictIcon" />
 						{{ $t(`board.result.outcome.${result.outcome}`) }}
@@ -40,10 +45,14 @@
 			<!-- An item's own screen once voting has closed, until the board shows the result. -->
 			<div v-else-if="screen?.item?.state === AgendaItemState.Closed" class="voxa-stage__main voxa-stage__main--single">
 				<div>
-					<p class="voxa-eyebrow text-accent mb-2 voxa-stage__eyebrow">
-						{{ $t("hall.item", { n: screen.item.position }) }}
-					</p>
-					<h1 class="voxa-heading voxa-stage__title mb-6">{{ screen.item.title }}</h1>
+					<div class="voxa-numbered voxa-stage__head mb-6">
+						<span class="voxa-jersey voxa-jersey--on-primary voxa-stage__number" aria-hidden="true">{{
+							screen.item.position
+						}}</span>
+						<h1 class="voxa-heading voxa-stage__title">
+							<span class="d-sr-only">{{ $t("hall.item", { n: screen.item.position }) }}: </span>{{ screen.item.title }}
+						</h1>
+					</div>
 					<div class="voxa-stage__verdict voxa-stage__verdict--muted">
 						<v-icon icon="mdi-lock-outline" />
 						{{ $t("hall.closed") }}
@@ -56,21 +65,30 @@
 			<div v-else class="voxa-stage__main">
 				<div>
 					<template v-if="openItem">
-						<p class="voxa-eyebrow text-accent mb-2 voxa-stage__eyebrow">
-							{{ $t("hall.open", { n: openItem.position }) }}
-						</p>
-						<h1 class="voxa-heading voxa-stage__title mb-6">{{ openItem.title }}</h1>
+						<div class="voxa-numbered voxa-stage__head mb-8">
+							<span class="voxa-jersey voxa-jersey--on-primary voxa-stage__number" aria-hidden="true">{{
+								openItem.position
+							}}</span>
+							<h1 class="voxa-heading voxa-stage__title">
+								<span class="d-sr-only">{{ $t("hall.open", { n: openItem.position }) }}: </span>{{ openItem.title }}
+							</h1>
+						</div>
 						<div class="d-flex align-baseline flex-wrap voxa-stage__count">
-							<span class="voxa-heading">{{ openItem.ballots.total }}</span>
+							<span class="voxa-jersey-plain text-accent">{{ openItem.ballots.total }}</span>
 							<span>{{ $t("hall.votesReceived", openItem.ballots.total) }}</span>
 						</div>
 					</template>
 					<!-- An item's own screen before voting opens: the item, and how to vote once it does. -->
 					<template v-else-if="screen?.item">
-						<p class="voxa-eyebrow text-accent mb-2 voxa-stage__eyebrow">
-							{{ $t("hall.item", { n: screen.item.position }) }}
-						</p>
-						<h1 class="voxa-heading voxa-stage__title mb-2">{{ screen.item.title }}</h1>
+						<div class="voxa-numbered voxa-stage__head mb-4">
+							<span class="voxa-jersey voxa-jersey--on-primary voxa-stage__number" aria-hidden="true">{{
+								screen.item.position
+							}}</span>
+							<h1 class="voxa-heading voxa-stage__title">
+								<span class="d-sr-only">{{ $t("hall.item", { n: screen.item.position }) }}: </span
+								>{{ screen.item.title }}
+							</h1>
+						</div>
 						<p class="voxa-stage__meta mb-8">{{ $t("hall.opensSoon") }}</p>
 					</template>
 					<h1 v-else class="voxa-heading voxa-stage__title mb-8">{{ $t("hall.waiting") }}</h1>
@@ -195,8 +213,8 @@ usePolling(async () => {
 		display: inline-flex;
 		align-items: center;
 		padding: 0.4em 1em;
+		border: 0.15em solid rgb(var(--v-theme-accent));
 		border-radius: 999px;
-		background: rgba(var(--v-theme-on-primary), 0.12);
 		font-weight: 600;
 	}
 
@@ -209,15 +227,32 @@ usePolling(async () => {
 	}
 
 	.voxa-stage__main--result {
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+		grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+	}
+
+	.voxa-stage__main--result .voxa-stage__number {
+		font-size: clamp(3rem, 9vw, 11rem);
+	}
+
+	.voxa-stage__main--result .voxa-stage__title {
+		font-size: clamp(2rem, 4.5vw, 5.5rem);
 	}
 
 	.voxa-stage__main--single {
 		grid-template-columns: minmax(0, 1fr);
 	}
 
-	.voxa-stage__eyebrow {
-		font-size: 0.9em;
+	.voxa-stage__braid {
+		height: 1.8vw;
+		min-height: 14px;
+	}
+
+	.voxa-stage__head {
+		gap: 2.5vw;
+	}
+
+	.voxa-stage__number {
+		font-size: clamp(4rem, 13vw, 16rem);
 	}
 
 	.voxa-stage__title {
@@ -234,10 +269,8 @@ usePolling(async () => {
 		font-size: 1.4em;
 	}
 
-	.voxa-stage__count .voxa-heading {
+	.voxa-stage__count .voxa-jersey-plain {
 		font-size: clamp(3rem, 8vw, 10rem);
-		line-height: 1;
-		font-variant-numeric: tabular-nums;
 	}
 
 	.voxa-stage__steps {
@@ -253,6 +286,7 @@ usePolling(async () => {
 	.voxa-stage__steps span {
 		width: 2em;
 		height: 2em;
+		color: rgb(var(--v-theme-primary));
 	}
 
 	.voxa-stage__meta {
@@ -266,8 +300,11 @@ usePolling(async () => {
 		gap: 1vw;
 		justify-self: end;
 		width: min(100%, 32vw);
-		padding: 2vw;
+		padding: 2.2vw;
 		border-radius: 2vw;
+		/* The QR code as a stitched patch: a dashed seam inside the white edge. */
+		outline: 0.3vw dashed rgb(var(--v-theme-accent));
+		outline-offset: -1.1vw;
 	}
 
 	.voxa-stage__qr img {

@@ -1,8 +1,10 @@
 <template>
-	<v-app-bar flat border="b" color="surface" class="voxa-no-print">
+	<v-app-bar flat color="primary" class="voxa-no-print voxa-bar">
 		<div class="d-flex align-center ga-3 px-4 w-100">
-			<router-link :to="{ name: 'meetings' }" class="d-flex align-center"><club-logo height="40px" /></router-link>
-			<span class="voxa-heading text-primary d-none d-sm-inline" style="font-size: 1rem">{{ $t("board.title") }}</span>
+			<router-link :to="{ name: 'meetings' }" class="d-flex align-center voxa-patch"
+				><club-logo height="36px"
+			/></router-link>
+			<span class="voxa-heading d-none d-sm-inline" style="font-size: 1.1rem">{{ $t("board.title") }}</span>
 			<v-spacer />
 			<template v-if="!smAndDown">
 				<v-btn variant="text" :to="{ name: 'meetings' }" exact>{{ $t("board.nav.meetings") }}</v-btn>

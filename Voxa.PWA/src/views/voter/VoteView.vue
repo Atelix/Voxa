@@ -78,10 +78,15 @@
 		<!-- Choose. -->
 		<template v-else>
 			<item-progress :items="session.items" :position="item.position" class="mb-4" />
-			<p class="text-body-small text-medium-emphasis mb-1">
-				{{ $t("vote.itemOf", { n: item.position, total: session.items.length }) }}
-			</p>
-			<h1 class="voxa-heading text-primary text-headline-small mb-2">{{ item.title }}</h1>
+			<div class="voxa-numbered mb-3">
+				<span class="voxa-jersey voxa-vote__number" aria-hidden="true">{{ item.position }}</span>
+				<div>
+					<h1 class="voxa-heading text-primary text-headline-small">{{ item.title }}</h1>
+					<p class="text-body-medium text-medium-emphasis mt-1">
+						{{ $t("vote.itemOf", { n: item.position, total: session.items.length }) }}
+					</p>
+				</div>
+			</div>
 			<p v-if="item.description" class="text-body-large text-medium-emphasis mb-4">{{ item.description }}</p>
 
 			<template v-if="item.kind === AgendaItemKind.Proposal">
@@ -97,7 +102,7 @@
 						@click="picked = [option.id]">
 						<v-icon
 							:icon="picked.includes(option.id) ? 'mdi-check-circle' : 'mdi-radiobox-blank'"
-							:color="picked.includes(option.id) ? 'primary' : undefined" />
+							:color="picked.includes(option.id) ? undefined : 'primary'" />
 						<span class="d-flex flex-column">
 							<span class="font-weight-bold">{{ optionLabel(option, t) }}</span>
 							<span class="text-body-small text-medium-emphasis">{{ $t(`vote.hint.${option.role}`) }}</span>
@@ -255,3 +260,11 @@ function again(): void {
 	step.value = "choose"
 }
 </script>
+
+<style>
+@layer app {
+	.voxa-vote__number {
+		font-size: clamp(4.5rem, 22vw, 6.5rem);
+	}
+}
+</style>

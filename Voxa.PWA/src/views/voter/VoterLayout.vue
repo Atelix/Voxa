@@ -1,17 +1,17 @@
 <template>
-	<v-app-bar flat border="b" color="surface" height="72">
+	<v-app-bar flat color="primary" height="72" class="voxa-bar">
 		<div class="d-flex align-center ga-3 px-4 w-100" style="max-width: 640px; margin: 0 auto">
 			<router-link
 				:to="{ name: voter.session ? 'items' : 'start' }"
-				class="d-flex align-center"
+				class="d-flex align-center voxa-patch"
 				:aria-label="$t('voter.home')">
-				<club-logo />
+				<club-logo height="32px" />
 			</router-link>
 			<div class="d-flex flex-column" style="min-width: 0">
-				<span class="text-title-medium text-primary text-truncate">
+				<span class="voxa-heading text-title-large text-truncate">
 					{{ voter.session?.meetingName ?? $t("voter.title") }}
 				</span>
-				<span class="text-body-small text-medium-emphasis text-truncate">
+				<span class="text-body-small text-truncate" style="opacity: 0.85">
 					{{ codeLine }}
 				</span>
 			</div>
@@ -21,7 +21,7 @@
 		</div>
 	</v-app-bar>
 	<v-main>
-		<div style="max-width: 640px; margin: 0 auto" class="pb-8">
+		<div style="max-width: 640px; margin: 0 auto" class="pt-2 pb-8">
 			<router-view />
 		</div>
 		<credit-footer />
