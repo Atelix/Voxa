@@ -11,7 +11,7 @@
 		<div class="d-flex flex-wrap align-center ga-2 mb-6">
 			<h1 class="voxa-heading text-primary text-headline-medium">{{ result.title }}</h1>
 			<v-spacer />
-			<v-btn variant="tonal" color="primary" prepend-icon="mdi-printer-outline" class="voxa-no-print" @click="print">{{
+			<v-btn variant="text" color="primary" prepend-icon="mdi-printer-outline" class="voxa-no-print" @click="print">{{
 				$t("board.result.print")
 			}}</v-btn>
 			<v-btn
@@ -27,9 +27,9 @@
 		<v-row>
 			<v-col cols="12" md="7">
 				<v-card class="pa-5">
-					<v-chip :color="outcomeColor" variant="flat" class="mb-2">{{
-						$t(`board.result.outcome.${result.outcome}`)
-					}}</v-chip>
+					<p class="voxa-heading text-headline-medium mb-1" :class="`text-${outcomeColor}`">
+						{{ $t(`board.result.outcome.${result.outcome}`) }}
+					</p>
 					<p class="text-body-medium mb-4">{{ summary }}</p>
 					<result-bars :result="result" />
 				</v-card>
@@ -69,7 +69,7 @@
 						min="0"
 						density="compact"
 						:label="optionLabel(option, t)" />
-					<v-btn color="primary" block :loading="save.pending.value" @click="savePaper">{{
+					<v-btn color="primary" variant="outlined" block :loading="save.pending.value" @click="savePaper">{{
 						$t("board.result.paperSave")
 					}}</v-btn>
 					<p class="text-body-small text-medium-emphasis mt-2">{{ $t("board.result.paperNote") }}</p>
@@ -121,7 +121,7 @@ const outcomeColor = computed(() => {
 	const outcome = result.value?.outcome
 	if (outcome === ResultOutcome.Adopted || outcome === ResultOutcome.Elected) return "success"
 	if (outcome === ResultOutcome.Rejected) return "error"
-	return "warning"
+	return "high-emphasis"
 })
 
 const summary = computed(() => {

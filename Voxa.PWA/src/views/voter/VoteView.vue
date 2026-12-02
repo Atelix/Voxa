@@ -51,14 +51,14 @@
 		<template v-else-if="step === 'confirm'">
 			<h1 class="voxa-heading text-primary text-headline-small mb-4">{{ $t("vote.confirmTitle") }}</h1>
 			<v-card class="pa-5 mb-4">
-				<p class="text-body-small text-medium-emphasis">{{ $t("vote.itemNumber", { n: item.position }) }}</p>
-				<p class="text-title-medium mb-4">{{ item.title }}</p>
-				<p class="text-body-small text-medium-emphasis mb-1">{{ $t("vote.yourChoice") }}</p>
-				<div class="d-flex flex-wrap ga-2">
-					<v-chip v-for="label in chosenLabels" :key="label" color="primary" variant="flat" prepend-icon="mdi-check">
-						{{ label }}
-					</v-chip>
-				</div>
+				<p class="voxa-eyebrow text-medium-emphasis">{{ $t("vote.itemNumber", { n: item.position }) }}</p>
+				<p class="text-title-large font-weight-bold mb-5">{{ item.title }}</p>
+				<p class="voxa-eyebrow text-medium-emphasis mb-1">{{ $t("vote.yourChoice") }}</p>
+				<ul class="voxa-chosen">
+					<li v-for="label in chosenLabels" :key="label" class="voxa-heading text-headline-small text-primary">
+						<v-icon icon="mdi-check-circle" size="28" class="me-2" />{{ label }}
+					</li>
+				</ul>
 				<template v-if="voter.codes.length > 1">
 					<p class="text-body-small text-medium-emphasis mt-4">{{ $t("vote.countsFor") }}</p>
 					<p class="font-weight-bold">{{ $t("vote.codeCount", selected.length) }}</p>
@@ -78,14 +78,14 @@
 		<!-- Choose. -->
 		<template v-else>
 			<item-progress :items="session.items" :position="item.position" class="mb-4" />
-			<p class="text-body-small text-medium-emphasis mb-1">
+			<p class="text-label-large text-medium-emphasis">
 				{{ $t("vote.itemOf", { n: item.position, total: session.items.length }) }}
 			</p>
-			<h1 class="voxa-heading text-primary text-headline-small mb-2">{{ item.title }}</h1>
-			<p v-if="item.description" class="text-body-large text-medium-emphasis mb-4">{{ item.description }}</p>
+			<h1 class="voxa-heading text-headline-medium mt-1 mb-3">{{ item.title }}</h1>
+			<p v-if="item.description" class="text-body-large mb-2">{{ item.description }}</p>
 
 			<template v-if="item.kind === AgendaItemKind.Proposal">
-				<h2 class="text-title-medium mb-3">{{ $t("vote.whatDoYouVote") }}</h2>
+				<h2 class="text-title-medium font-weight-bold mt-8 mb-3">{{ $t("vote.whatDoYouVote") }}</h2>
 				<div role="radiogroup" class="d-flex flex-column ga-3">
 					<button
 						v-for="option in item.options"
@@ -97,7 +97,7 @@
 						@click="picked = [option.id]">
 						<v-icon
 							:icon="picked.includes(option.id) ? 'mdi-check-circle' : 'mdi-radiobox-blank'"
-							:color="picked.includes(option.id) ? 'primary' : undefined" />
+							:color="picked.includes(option.id) ? undefined : 'primary'" />
 						<span class="d-flex flex-column">
 							<span class="font-weight-bold">{{ optionLabel(option, t) }}</span>
 							<span class="text-body-small text-medium-emphasis">{{ $t(`vote.hint.${option.role}`) }}</span>
@@ -107,8 +107,8 @@
 			</template>
 
 			<template v-else>
-				<div class="d-flex align-center mb-3">
-					<h2 class="text-title-medium">{{ $t("vote.candidates") }}</h2>
+				<div class="d-flex align-center mt-8 mb-3">
+					<h2 class="text-title-medium font-weight-bold">{{ $t("vote.candidates") }}</h2>
 					<v-spacer />
 					<span class="text-body-small text-medium-emphasis">{{
 						$t("vote.chosenOf", { n: candidatesPicked, seats: item.seats })
@@ -255,3 +255,22 @@ function again(): void {
 	step.value = "choose"
 }
 </script>
+
+<style>
+@layer app {
+	.voxa-chosen {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.voxa-chosen li {
+		display: flex;
+		align-items: center;
+	}
+
+	.voxa-chosen li + li {
+		margin-top: 4px;
+	}
+}
+</style>

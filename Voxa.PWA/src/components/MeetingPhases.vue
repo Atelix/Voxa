@@ -1,6 +1,6 @@
 <template>
 	<div class="mb-6">
-		<v-btn variant="text" prepend-icon="mdi-arrow-left" class="px-0 mb-2" :to="{ name: 'meetings' }">{{
+		<v-btn variant="text" prepend-icon="mdi-arrow-left" class="px-0 mb-2" :to="{ name: 'meetings' }" exact>{{
 			$t("board.nav.meetings")
 		}}</v-btn>
 		<div class="d-flex flex-wrap align-end ga-4 mb-4">

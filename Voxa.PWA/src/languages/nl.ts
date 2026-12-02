@@ -235,10 +235,10 @@ export default {
 		phase: {
 			label: "Fase van de vergadering",
 			prep: "Voorbereiden",
-			live: "Op de avond",
+			live: "Vergaderen",
 			after: "Na afloop",
 			progress: "{done} van {total} klaar",
-			toLive: "Naar de vergaderavond",
+			toLive: "Naar vergaderen",
 		},
 		steps: {
 			state: {
@@ -265,7 +265,7 @@ export default {
 			routeDoor: "Bij binnenkomst",
 			routeDoorText: "Alleen wie er is krijgt een code, bij het aanmelden aan de deur. Vooraf stemmen kan dan niet.",
 			doorReady:
-				"Er is niets meer voor te bereiden. Op de avond meld je leden aan onder Op de avond; ze krijgen hun code dan meteen per e-mail of op papier.",
+				"Er is niets meer voor te bereiden. Tijdens de vergadering meld je leden aan onder Vergaderen; ze krijgen hun code dan meteen per e-mail of op papier.",
 			doorAdvance:
 				"Vooraf stemmen staat aan, maar leden krijgen hun code pas bij binnenkomst. Zet vooraf stemmen uit bij stap 1.",
 			next: {
@@ -450,7 +450,6 @@ export default {
 			title: "Live beheer",
 			resultsTitle: "Uitslagen",
 			advanceRunning: "Vooraf stemmen loopt",
-			live: "Live",
 			openScreen: "Zaalscherm openen",
 			hidden: "De verdeling blijft verborgen tot een punt gesloten is.",
 			open: "Stemming openen",
@@ -461,16 +460,19 @@ export default {
 				"Nog geen lid heeft een code, dus punten kunnen nog niet open. Meld leden aan aan de deur of verstuur de codes.",
 			result: "Uitslag",
 			turnout: "{n} van {total} gestemd",
-			qrTitle: "Stemmen in de zaal",
+			screenTitle: "Zaalscherm",
 			qrAlt: "QR-code naar {url}",
 			qrHelp: "Leden scannen de QR-code of gaan naar dit adres en vullen hun code in.",
 			kpiEligible: "Stemgerechtigd",
 			kpiUsed: "Codes gebruikt",
-			nowOpen: "Nu open · punt {n}",
-			ofVoted: "van {total} gestemd",
+			nowOpen: "Nu open · punt {n} van {total}",
+			voted: "gestemd",
 			closeVoting: "Stemming sluiten",
 			kpiClosedOf: "punten gesloten",
 			stateAdvance: "Vooraf open",
+			nextUp: "Volgende · punt {n} van {total}",
+			turnoutTitle: "Opkomst",
+			openNext: "Openen als volgende",
 			state: {
 				Pending: "Nog niet open",
 				Open: "Open",

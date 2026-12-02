@@ -232,10 +232,10 @@ export default {
 		phase: {
 			label: "Phase of the meeting",
 			prep: "Prepare",
-			live: "On the day",
+			live: "Meeting",
 			after: "Afterwards",
 			progress: "{done} of {total} done",
-			toLive: "Go to the meeting day",
+			toLive: "Go to the meeting",
 		},
 		steps: {
 			state: {
@@ -263,7 +263,7 @@ export default {
 			routeDoorText:
 				"Only members who are present get a code, when they sign in at the door. Advance voting is not possible.",
 			doorReady:
-				"Nothing more to prepare. On the day, sign members in under On the day; they get their code right away by email or on paper.",
+				"Nothing more to prepare. During the meeting, sign members in under Meeting; they get their code right away by email or on paper.",
 			doorAdvance:
 				"Advance voting is on, but members only get their code when they arrive. Turn advance voting off in step 1.",
 			next: {
@@ -447,7 +447,6 @@ export default {
 			title: "Live control",
 			resultsTitle: "Results",
 			advanceRunning: "Advance voting running",
-			live: "Live",
 			openScreen: "Open hall screen",
 			hidden: "The split stays hidden until an item is closed.",
 			open: "Open voting",
@@ -457,16 +456,19 @@ export default {
 			noCodesYet: "No member has a code yet, so items cannot be opened. Sign members in at the door or send the codes.",
 			result: "Result",
 			turnout: "{n} of {total} voted",
-			qrTitle: "Voting in the hall",
+			screenTitle: "Hall screen",
 			qrAlt: "QR code to {url}",
 			qrHelp: "Members scan the QR code or go to this address and enter their code.",
 			kpiEligible: "Entitled to vote",
 			kpiUsed: "Codes used",
-			nowOpen: "Open now · item {n}",
-			ofVoted: "of {total} voted",
+			nowOpen: "Open now · item {n} of {total}",
+			voted: "voted",
 			closeVoting: "Close voting",
 			kpiClosedOf: "items closed",
 			stateAdvance: "Open in advance",
+			nextUp: "Next · item {n} of {total}",
+			turnoutTitle: "Turnout",
+			openNext: "Open next",
 			state: {
 				Pending: "Not open yet",
 				Open: "Open",

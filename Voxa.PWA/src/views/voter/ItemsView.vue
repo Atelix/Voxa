@@ -39,7 +39,7 @@
 									class="text-title-small">
 									<v-icon v-if="item.status === BallotItemStatus.Voted" icon="mdi-check" size="20" />
 									<v-icon v-else-if="item.status === BallotItemStatus.Closed" icon="mdi-lock-outline" size="18" />
-									<span v-else>{{ item.position }}</span>
+									<span v-else class="voxa-jersey-plain">{{ item.position }}</span>
 								</v-avatar>
 							</template>
 							<div v-if="item.status === BallotItemStatus.Open" class="mt-1">

@@ -1,6 +1,5 @@
 <template>
-	<section class="bg-primary px-6 pt-8 pb-14">
-		<p class="voxa-eyebrow text-secondary mb-2">{{ club.brand.clubName }}</p>
+	<section class="bg-primary px-6 pt-10 pb-14">
 		<h1 class="voxa-heading" style="font-size: 2.4rem">{{ $t("start.title") }}</h1>
 		<p class="mt-2 text-body-large" style="opacity: 0.85">{{ $t("start.subtitle") }}</p>
 	</section>
