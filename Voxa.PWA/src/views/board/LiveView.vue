@@ -1,143 +1,145 @@
 <template>
 	<v-skeleton-loader v-if="!live" type="heading, card, table" />
 	<template v-else>
-		<meeting-phases :meeting="live.meeting" phase="live">
-			<template #action>
-				<v-btn color="primary" size="large" prepend-icon="mdi-monitor" :href="hallUrl" target="_blank">{{
-					$t("board.live.openScreen")
-				}}</v-btn>
-			</template>
-		</meeting-phases>
-		<div class="d-flex flex-wrap align-center ga-2 mb-4">
-			<status-chip :tone="live.advanceOpenNow ? 'active' : 'live'">{{
-				live.advanceOpenNow ? $t("board.live.advanceRunning") : $t("board.live.live")
-			}}</status-chip>
-			<span v-if="live.meeting.status === MeetingStatus.Draft" class="text-body-medium text-medium-emphasis">{{
-				$t("board.live.noCodesYet")
-			}}</span>
-		</div>
+		<meeting-phases :meeting="live.meeting" phase="live" />
+		<p v-if="live.meeting.status === MeetingStatus.Draft" class="text-body-medium text-medium-emphasis mb-4">
+			{{ $t("board.live.noCodesYet") }}
+		</p>
 
 		<v-row>
 			<v-col cols="12" md="8">
-				<!-- The item that is open right now: what the chair needs during the meeting. -->
-				<v-card v-if="openItem && !archived" color="primary" :border="false" class="pa-5 mb-4">
-					<div class="voxa-numbered mb-4">
-						<span class="voxa-jersey voxa-jersey--on-primary voxa-live__number" aria-hidden="true">{{
-							openItem.position
-						}}</span>
-						<div>
-							<h2 class="voxa-heading text-headline-small">{{ openItem.title }}</h2>
-							<div class="d-flex align-center text-body-medium mt-1" style="opacity: 0.85">
-								<span class="voxa-live-dot" aria-hidden="true" />{{
-									$t("board.live.nowOpen", { n: openItem.position })
-								}}
+				<!-- First level: the one item the chair acts on now, with the one primary button of the screen. -->
+				<v-card v-if="focus && !archived" class="pa-6 mb-8">
+					<div class="text-label-large text-medium-emphasis">
+						<span v-if="focus.open" class="voxa-live-dot" aria-hidden="true" />{{
+							$t(focus.open ? "board.live.nowOpen" : "board.live.nextUp", {
+								n: focus.item.position,
+								total: live.items.length,
+							})
+						}}
+					</div>
+					<div class="d-flex flex-wrap align-end justify-space-between ga-4 mt-2">
+						<h2 class="voxa-heading text-headline-medium" style="min-width: 0">{{ focus.item.title }}</h2>
+						<div v-if="focus.open" class="text-md-end">
+							<div class="voxa-heading text-primary voxa-live__count">
+								{{ focus.item.ballots.total }} / {{ live.meeting.codesIssued }}
 							</div>
+							<div class="text-body-medium text-medium-emphasis">{{ $t("board.live.voted") }}</div>
 						</div>
 					</div>
-					<div class="d-flex align-baseline ga-2 mb-2">
-						<span class="voxa-jersey-plain text-accent" style="font-size: 3rem">{{ openItem.ballots.total }}</span>
-						<span class="text-body-large" style="opacity: 0.85">{{
-							$t("board.live.ofVoted", { total: live.meeting.codesIssued })
-						}}</span>
-					</div>
 					<v-progress-linear
-						:model-value="turnout(openItem.ballots.total)"
-						color="accent"
-						bg-color="on-primary"
+						v-if="focus.open"
+						:model-value="turnout(focus.item.ballots.total)"
+						color="primary"
 						height="8"
 						rounded
-						class="mb-4"
+						class="mt-6"
 						aria-hidden="true" />
+					<p v-else-if="live.advanceOpenNow" class="text-body-medium text-medium-emphasis mt-2">
+						{{ $t("board.live.advanceRunning") }}
+					</p>
 					<!-- On a phone the same action sits in the bar at the bottom of the screen. -->
 					<v-btn
 						v-if="!smAndDown"
-						color="surface"
+						color="primary"
 						size="large"
-						block
-						:loading="busy === openItem.id"
-						@click="toggle(openItem.id, false)"
-						>{{ $t("board.live.closeVoting") }}</v-btn
+						class="mt-6"
+						:loading="busy === focus.item.id"
+						@click="toggle(focus.item.id, !focus.open)"
+						>{{ focus.open ? $t("board.live.closeVoting") : $t("board.live.open") }}</v-btn
 					>
 				</v-card>
 
-				<div class="voxa-kpis mb-4">
-					<v-card v-for="kpi in kpis" :key="kpi.label" class="pa-3">
-						<div class="voxa-heading text-primary" style="font-size: 1.6rem">{{ kpi.value }}</div>
-						<div class="text-body-small text-medium-emphasis">{{ kpi.label }}</div>
-					</v-card>
+				<!-- Second level: the agenda, quiet rows with only the next step as a button. -->
+				<div class="d-flex flex-wrap align-baseline ga-2 mb-4">
+					<h2 class="text-title-large font-weight-bold">{{ $t("board.item.section") }}</h2>
+					<v-spacer />
+					<span class="text-body-small text-medium-emphasis">{{ $t("board.live.hidden") }}</span>
 				</div>
-
 				<v-card>
-					<div class="d-flex flex-wrap align-center ga-2 px-4 pt-4 pb-2">
-						<h2 class="text-title-medium font-weight-bold">{{ $t("board.item.section") }}</h2>
-						<v-spacer />
-						<span class="text-body-small text-medium-emphasis">{{ $t("board.live.hidden") }}</span>
-					</div>
 					<v-list class="py-0 voxa-wrap">
-						<template v-for="item in live.items" :key="item.id">
-							<v-list-item class="py-3 voxa-live-item" :title="item.title">
-								<template #prepend>
-									<v-avatar
-										:color="item.state === AgendaItemState.Open ? 'primary' : undefined"
-										:variant="item.state === AgendaItemState.Open ? 'flat' : 'tonal'"
-										size="32"
-										class="text-title-small voxa-jersey-plain"
-										>{{ item.position }}</v-avatar
-									>
-								</template>
-								<div class="d-flex flex-wrap align-center ga-2 mt-1">
-									<status-chip :tone="itemTone(item.state, live.advanceOpenNow && item.advanceVoting)">
-										{{ stateLabel(item) }}
-									</status-chip>
-									<span class="text-body-small text-medium-emphasis">{{
-										$t("board.live.turnout", { n: item.ballots.total, total: live.meeting.codesIssued })
-									}}</span>
-								</div>
-								<template #append>
-									<v-btn
-										v-if="!archived && !smAndDown"
-										icon="mdi-link-variant"
-										variant="text"
-										class="me-1"
-										:aria-label="$t('board.item.copyScreenLink')"
-										:title="$t('board.item.copyScreenLink')"
-										@click="copyScreenLink(item)" />
-									<v-btn
-										v-if="!archived && item.state === AgendaItemState.Open"
-										color="primary"
-										:loading="busy === item.id"
-										@click="toggle(item.id, false)"
-										>{{ $t("board.live.close") }}</v-btn
-									>
-									<v-btn
-										v-else-if="!archived && item.state === AgendaItemState.Pending"
-										variant="outlined"
-										color="primary"
-										:loading="busy === item.id"
-										@click="toggle(item.id, true)"
-										>{{ $t("board.live.open") }}</v-btn
-									>
-									<v-btn
-										v-else-if="item.state === AgendaItemState.Closed"
-										variant="text"
-										color="primary"
-										:to="{ name: 'result', params: { id: item.id } }"
-										>{{ $t("board.live.result") }}</v-btn
-									>
-								</template>
-							</v-list-item>
-						</template>
+						<v-list-item
+							v-for="item in live.items"
+							:key="item.id"
+							class="py-4 voxa-live-item"
+							:class="{ 'voxa-live-item--current': item.state === AgendaItemState.Open }">
+							<template #prepend>
+								<span
+									class="voxa-heading text-title-medium voxa-live-item__n"
+									:class="item.state === AgendaItemState.Open ? 'text-primary' : 'text-medium-emphasis'"
+									>{{ item.position }}</span
+								>
+							</template>
+							<v-list-item-title
+								class="text-body-large"
+								:class="{ 'font-weight-bold': item.state === AgendaItemState.Open }"
+								>{{ item.title }}</v-list-item-title
+							>
+							<div class="text-body-medium text-medium-emphasis">
+								{{ stateLabel(item)
+								}}<span v-if="item.state !== AgendaItemState.Pending">
+									· {{ $t("board.live.turnout", { n: item.ballots.total, total: live.meeting.codesIssued }) }}</span
+								>
+							</div>
+							<template #append>
+								<v-btn
+									v-if="!archived && !smAndDown"
+									icon="mdi-link-variant"
+									variant="text"
+									size="small"
+									class="me-1 text-medium-emphasis"
+									:aria-label="$t('board.item.copyScreenLink')"
+									:title="$t('board.item.copyScreenLink')"
+									@click="copyScreenLink(item)" />
+								<v-btn
+									v-if="!archived && item.id === nextItem?.id && openItem"
+									variant="outlined"
+									color="primary"
+									:loading="busy === item.id"
+									@click="toggle(item.id, true)"
+									>{{ $t("board.live.openNext") }}</v-btn
+								>
+								<v-btn
+									v-else-if="!archived && item.state === AgendaItemState.Pending && item.id !== nextItem?.id"
+									variant="text"
+									color="primary"
+									:loading="busy === item.id"
+									@click="toggle(item.id, true)"
+									>{{ $t("board.live.open") }}</v-btn
+								>
+								<v-btn
+									v-else-if="item.state === AgendaItemState.Closed"
+									variant="text"
+									color="primary"
+									:to="{ name: 'result', params: { id: item.id } }"
+									>{{ $t("board.live.result") }}</v-btn
+								>
+							</template>
+						</v-list-item>
 					</v-list>
 				</v-card>
 			</v-col>
+
+			<!-- Third level: tools the board needs now and then, in a quiet side column. -->
 			<v-col cols="12" md="4">
-				<v-card class="pa-5 text-center">
-					<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.live.qrTitle") }}</h2>
-					<div class="d-flex justify-center mb-2"><qr-code :value="origin" :size="180" /></div>
-					<p class="voxa-heading text-primary">{{ host }}</p>
+				<v-card class="pa-6 mb-4">
+					<h2 class="text-title-medium font-weight-bold">{{ $t("board.live.screenTitle") }}</h2>
+					<p class="text-body-medium text-medium-emphasis mt-1">{{ $t("board.live.qrHelp") }}</p>
+					<div class="d-flex align-center ga-4 mt-4">
+						<qr-code :value="origin" :size="104" />
+						<span class="text-body-medium font-weight-bold text-break">{{ host }}</span>
+					</div>
+					<v-btn
+						variant="text"
+						color="primary"
+						class="px-0 mt-2"
+						append-icon="mdi-open-in-new"
+						:href="hallUrl"
+						target="_blank"
+						>{{ $t("board.live.openScreen") }}</v-btn
+					>
 				</v-card>
-				<p class="text-body-medium text-medium-emphasis mt-2 mb-4">{{ $t("board.live.qrHelp") }}</p>
-				<v-card class="pa-5">
+				<v-card class="pa-6 mb-4">
 					<v-skeleton-loader v-if="!voterList" type="list-item-two-line@2" />
 					<check-in-panel
 						v-else
@@ -145,6 +147,15 @@
 						:list="voterList"
 						@checked-in="checkedIn"
 						@changed="voters.load()" />
+				</v-card>
+				<v-card class="pa-6">
+					<h2 class="text-title-medium font-weight-bold mb-3">{{ $t("board.live.turnoutTitle") }}</h2>
+					<div class="voxa-kpis">
+						<div v-for="kpi in kpis" :key="kpi.label">
+							<div class="text-title-large font-weight-bold">{{ kpi.value }}</div>
+							<div class="text-body-small text-medium-emphasis">{{ kpi.label }}</div>
+						</div>
+					</div>
 				</v-card>
 			</v-col>
 		</v-row>
@@ -163,8 +174,6 @@
 </template>
 
 <script setup lang="ts">
-import StatusChip from "@/components/StatusChip.vue"
-import { itemTone } from "@/services/statusTone"
 import { computed, onMounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
@@ -233,13 +242,21 @@ async function load(): Promise<void> {
 usePolling(load, 3000)
 
 const openItem = computed(() => live.value?.items.find((i) => i.state === AgendaItemState.Open))
+const nextItem = computed(() => live.value?.items.find((i) => i.state === AgendaItemState.Pending))
+
+/** The item at the top of the screen: the open one, else the next one to open once members have codes. */
+const focus = computed(() => {
+	if (openItem.value) return { item: openItem.value, open: true }
+	if (nextItem.value && live.value?.meeting.status === MeetingStatus.Ready) return { item: nextItem.value, open: false }
+	return null
+})
 
 /** On a phone the one thing the chair does next: close the open item, else open the next one. */
 const phoneAction = computed(() => {
 	if (archived.value || live.value?.meeting.status !== MeetingStatus.Ready) return null
 	if (openItem.value)
 		return { item: openItem.value, open: false, label: t("board.live.closeItem", { n: openItem.value.position }) }
-	const next = live.value.items.find((i) => i.state === AgendaItemState.Pending)
+	const next = nextItem.value
 	return next ? { item: next, open: true, label: t("board.live.openItem", { n: next.position }) } : null
 })
 
@@ -291,8 +308,19 @@ async function toggle(itemId: string, open: boolean): Promise<void> {
 
 <style>
 @layer app {
-	.voxa-live__number {
-		font-size: 4.5rem;
+	.voxa-live__count {
+		font-size: 3rem;
+		line-height: 1;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.voxa-live-item__n {
+		display: inline-block;
+		width: 2rem;
+	}
+
+	.voxa-live-item--current {
+		background: rgba(var(--v-theme-primary), 0.06);
 	}
 
 	.voxa-live-item + .voxa-live-item {
