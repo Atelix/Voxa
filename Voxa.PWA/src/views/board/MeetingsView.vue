@@ -82,13 +82,13 @@
 		<p class="text-body-medium text-medium-emphasis mt-2">{{ $t("board.meetings.archiveNote") }}</p>
 
 		<!-- Trying Voxa out comes last: it is not part of the normal work. -->
-		<v-card v-if="board.trialMode" variant="outlined" class="voxa-trial pa-5 mt-8">
+		<v-card v-if="board.trialMode" class="voxa-trial pa-5 mt-8">
 			<div class="d-flex flex-wrap align-center ga-4">
 				<p class="flex-grow-1" style="flex-basis: 280px">
 					<strong>{{ $t("board.meetings.trialTitle") }}</strong> {{ $t("board.meetings.trialText") }}
 				</p>
 				<v-btn
-					variant="tonal"
+					variant="text"
 					color="primary"
 					prepend-icon="mdi-flask-outline"
 					:loading="demo.pending.value"

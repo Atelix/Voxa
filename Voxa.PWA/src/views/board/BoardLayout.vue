@@ -22,7 +22,7 @@
 			icon="mdi-flask-outline"
 			density="compact"
 			rounded="0"
-			class="voxa-no-print"
+			class="voxa-no-print text-body-medium"
 			>{{ $t("board.trialBanner") }}</v-alert
 		>
 		<v-container max-width="1100" class="py-6">

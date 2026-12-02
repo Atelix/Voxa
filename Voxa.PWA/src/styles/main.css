@@ -44,11 +44,10 @@
 	}
 
 	/* A small label above a title. */
+	/* A small label above a heading ("Punt 2 van 4"): plain text, so the heading under it leads. */
 	.voxa-eyebrow {
 		font-size: 0.875rem;
 		font-weight: 600;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
 	}
 
 	/* Cards: one shape, a thin outline and no shadow (the outline comes from the VCard default). */
@@ -176,9 +175,8 @@
 	/* An action that cannot be undone, kept apart and marked in the error colour. */
 	.voxa-danger {
 		padding: 20px;
-		border: 1px solid rgba(var(--v-theme-error), 0.4);
+		border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 		border-radius: 16px;
-		background: rgba(var(--v-theme-error), 0.04);
 	}
 
 	/* Two or more fields side by side that stack on a narrow screen. */

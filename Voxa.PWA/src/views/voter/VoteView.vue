@@ -51,14 +51,14 @@
 		<template v-else-if="step === 'confirm'">
 			<h1 class="voxa-heading text-primary text-headline-small mb-4">{{ $t("vote.confirmTitle") }}</h1>
 			<v-card class="pa-5 mb-4">
-				<p class="text-body-small text-medium-emphasis">{{ $t("vote.itemNumber", { n: item.position }) }}</p>
-				<p class="text-title-medium mb-4">{{ item.title }}</p>
-				<p class="text-body-small text-medium-emphasis mb-1">{{ $t("vote.yourChoice") }}</p>
-				<div class="d-flex flex-wrap ga-2">
-					<v-chip v-for="label in chosenLabels" :key="label" color="primary" variant="flat" prepend-icon="mdi-check">
-						{{ label }}
-					</v-chip>
-				</div>
+				<p class="voxa-eyebrow text-medium-emphasis">{{ $t("vote.itemNumber", { n: item.position }) }}</p>
+				<p class="text-title-large font-weight-bold mb-5">{{ item.title }}</p>
+				<p class="voxa-eyebrow text-medium-emphasis mb-1">{{ $t("vote.yourChoice") }}</p>
+				<ul class="voxa-chosen">
+					<li v-for="label in chosenLabels" :key="label" class="voxa-heading text-headline-small text-primary">
+						<v-icon icon="mdi-check-circle" size="28" class="me-2" />{{ label }}
+					</li>
+				</ul>
 				<template v-if="voter.codes.length > 1">
 					<p class="text-body-small text-medium-emphasis mt-4">{{ $t("vote.countsFor") }}</p>
 					<p class="font-weight-bold">{{ $t("vote.codeCount", selected.length) }}</p>
@@ -255,3 +255,22 @@ function again(): void {
 	step.value = "choose"
 }
 </script>
+
+<style>
+@layer app {
+	.voxa-chosen {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.voxa-chosen li {
+		display: flex;
+		align-items: center;
+	}
+
+	.voxa-chosen li + li {
+		margin-top: 4px;
+	}
+}
+</style>

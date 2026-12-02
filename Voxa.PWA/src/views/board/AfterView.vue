@@ -7,15 +7,16 @@
 		<meeting-phases :meeting="live.meeting" phase="after" />
 
 		<div class="voxa-after">
+			<h2 class="text-title-large font-weight-bold">{{ $t("board.after.results") }}</h2>
 			<v-card>
-				<h2 class="text-title-large px-5 pt-5 pb-3">{{ $t("board.after.results") }}</h2>
-				<p v-if="!live.items.length" class="px-5 pb-5 text-medium-emphasis">{{ $t("board.item.none") }}</p>
+				<p v-if="!live.items.length" class="pa-5 text-medium-emphasis">{{ $t("board.item.none") }}</p>
 				<ol class="voxa-after__list">
 					<li v-for="item in live.items" :key="item.id" class="voxa-after__item">
-						<span class="voxa-after__title">{{ item.position }}. {{ item.title }}</span>
+						<span class="voxa-heading text-title-medium text-medium-emphasis voxa-after__n">{{ item.position }}</span>
+						<span class="voxa-after__title text-body-large">{{ item.title }}</span>
 						<v-btn
 							v-if="item.state === AgendaItemState.Closed"
-							variant="tonal"
+							variant="text"
 							color="primary"
 							:to="{ name: 'result', params: { id: item.id } }"
 							>{{ $t("board.live.result") }}</v-btn
@@ -28,7 +29,7 @@
 			<p v-if="archived" class="text-body-medium text-medium-emphasis">{{ $t("board.after.archivedNote") }}</p>
 
 			<!-- The irreversible end of a meeting, apart from everything else. -->
-			<section v-else class="voxa-danger">
+			<section v-else class="voxa-danger mt-8">
 				<template v-if="live.meeting.status === MeetingStatus.Ready">
 					<h2 class="text-title-medium font-weight-bold mb-1">{{ $t("board.meeting.archive") }}</h2>
 					<p class="mb-1">{{ $t("board.meeting.archiveText") }}</p>
@@ -120,7 +121,7 @@ async function remove(): Promise<void> {
 	.voxa-after {
 		display: flex;
 		flex-direction: column;
-		gap: 24px;
+		gap: 16px;
 		max-width: 760px;
 	}
 
@@ -137,12 +138,18 @@ async function remove(): Promise<void> {
 		gap: 8px 16px;
 		min-height: 64px;
 		padding: 10px 20px;
+	}
+
+	.voxa-after__item + .voxa-after__item {
 		border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 	}
 
+	.voxa-after__n {
+		width: 2rem;
+	}
+
 	.voxa-after__title {
-		flex: 1 1 240px;
-		font-weight: 600;
+		flex: 1 1 200px;
 	}
 }
 </style>

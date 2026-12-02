@@ -112,9 +112,6 @@
 						<p class="voxa-eyebrow text-medium-emphasis mb-2">{{ $t("board.settings.preview") }}</p>
 						<v-card class="overflow-hidden mb-6" :style="{ fontFamily: `'${form.bodyFont}'` }">
 							<div class="pa-5" :style="{ background: preview.primary, color: preview['on-primary'] }">
-								<div class="voxa-eyebrow" :style="{ color: form.secondaryColor, fontFamily: `'${form.headingFont}'` }">
-									{{ form.clubName }}
-								</div>
 								<div class="voxa-heading" :style="{ fontFamily: `'${form.headingFont}'`, fontSize: '1.8rem' }">
 									{{ $t("start.title") }}
 								</div>
