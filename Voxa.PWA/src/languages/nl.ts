@@ -357,6 +357,16 @@ export default {
 			blankNote: "Er wordt vanzelf een blanco keuze toegevoegd.",
 			advance: "Mag vooraf worden gestemd",
 		},
+		receipt: {
+			printer: "Printer",
+			a4: "A4",
+			receipt80: "Bon 80 mm",
+			receipt58: "Bon 58/50 mm",
+			codeFor: "Stemcode van {name}",
+			scan: "Scan de QR-code met je telefoon om meteen te stemmen.",
+			orGo: "Of ga naar {host} en vul de code in.",
+			items: "Stempunten",
+		},
 		checkIn: {
 			section: "Aanmelden aan de deur",
 			lead: "Meld leden aan als ze binnenkomen. Wie nog geen code heeft, krijgt die meteen per e-mail of op papier.",

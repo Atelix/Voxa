@@ -355,6 +355,16 @@ export default {
 			blankNote: "A blank choice is added automatically.",
 			advance: "Allow advance voting",
 		},
+		receipt: {
+			printer: "Printer",
+			a4: "A4",
+			receipt80: "Receipt 80 mm",
+			receipt58: "Receipt 58/50 mm",
+			codeFor: "Voting code for {name}",
+			scan: "Scan the QR code with your phone to vote straight away.",
+			orGo: "Or go to {host} and enter the code.",
+			items: "Items to vote on",
+		},
 		checkIn: {
 			section: "Sign in at the door",
 			lead: "Sign members in as they arrive. A member without a code gets one right away, by email or on paper.",

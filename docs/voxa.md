@@ -163,6 +163,10 @@ present, while the whole member list is imported. Search a member by name and ta
 - A member without a code gets one now: by mail (to the address on the list or a corrected one, only this member's
   code even when others share the address) or shown once as a QR code and slip. The QR code opens the voting page
   with the code filled in, like the link in the mail.
+- Under the slip, **Printer** picks how **Afdrukken** prints it: on an ordinary printer (A4), or as a voting slip on a
+  till-receipt printer of 80 mm or 58/50 mm. The receipt slip shows the club, meeting and date, the member's code
+  and QR code, and the items still to vote on; the page is as long as the slip, so the printer cuts right under it.
+  The choice is kept on that device.
 - If the mail is slow, or the member does not have that mailbox on their phone, **Toon als QR-code** replaces the
   mailed code with one shown on the screen (a normal reset: the mailed code stops working and the reset is counted).
 - A member who already has a code (mailed beforehand) is only marked present; no second code is made.

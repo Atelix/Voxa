@@ -144,6 +144,7 @@
 					<check-in-panel
 						v-else
 						:meeting="live.meeting"
+						:items="live.items"
 						:list="voterList"
 						@checked-in="checkedIn"
 						@changed="voters.load()" />

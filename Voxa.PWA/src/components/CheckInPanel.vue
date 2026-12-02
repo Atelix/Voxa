@@ -73,6 +73,33 @@
 							<div class="voxa-heading voxa-slip__code">{{ code }}</div>
 							<div class="text-body-small">{{ host }}</div>
 						</div>
+						<div class="mt-4">
+							<div class="text-label-large mb-2">{{ $t("board.receipt.printer") }}</div>
+							<v-btn-toggle
+								v-model="preferences.slipPrinter"
+								mandatory
+								divided
+								variant="outlined"
+								density="comfortable"
+								color="primary">
+								<v-btn v-for="printer in slipPrinters" :key="printer" :value="printer">{{
+									$t(`board.receipt.${printer}`)
+								}}</v-btn>
+							</v-btn-toggle>
+						</div>
+						<teleport to="body">
+							<receipt-slip
+								v-if="receiptWidth"
+								ref="receipt"
+								:width="receiptWidth"
+								:club-name="club.brand.clubName"
+								:meeting="meeting"
+								:voter-name="voter.name"
+								:code="code"
+								:link="link(code)"
+								:host="host"
+								:items="slipItems(items)" />
+						</teleport>
 					</template>
 					<template v-else>
 						<v-alert type="success" variant="tonal" class="mb-4">
@@ -110,7 +137,13 @@
 							@click="toPaper"
 							>{{ $t("board.checkIn.toPaper") }}</v-btn
 						>
-						<v-btn v-if="code" variant="text" prepend-icon="mdi-printer" @click="print">{{ $t("common.print") }}</v-btn>
+						<v-btn
+							v-if="code"
+							variant="text"
+							:prepend-icon="receiptWidth ? 'mdi-printer-pos' : 'mdi-printer'"
+							@click="print"
+							>{{ $t("common.print") }}</v-btn
+						>
 						<v-btn color="primary" variant="flat" @click="dialog = false">{{ $t("common.close") }}</v-btn>
 					</template>
 				</v-card-actions>
@@ -123,12 +156,20 @@
 import { computed, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import QrCode from "@/components/QrCode.vue"
+import ReceiptSlip from "@/components/ReceiptSlip.vue"
 import { CodeResetMethod } from "@/logic/api"
-import type { CheckInResultModel, MeetingSummaryModel, VoterListModel, VoterModel } from "@/logic/api"
+import type { CheckInResultModel, LiveItemModel, MeetingSummaryModel, VoterListModel, VoterModel } from "@/logic/api"
+import { printReceipt, slipItems, slipPrinters } from "@/services/receipt"
 import { useApi } from "@/services/useApi"
 import { useAsyncAction } from "@/services/useAsyncAction"
+import { useClubStore } from "@/store/ClubStore"
+import { usePreferencesStore } from "@/store/PreferencesStore"
 
-const props = defineProps<{ meeting: Pick<MeetingSummaryModel, "id" | "name">; list: VoterListModel }>()
+const props = defineProps<{
+	meeting: Pick<MeetingSummaryModel, "id" | "name" | "startsAt">
+	items: readonly Pick<LiveItemModel, "position" | "title" | "state">[]
+	list: VoterListModel
+}>()
 const emit = defineEmits<{ checkedIn: [result: CheckInResultModel]; changed: [] }>()
 const api = useApi()
 const { t } = useI18n()
@@ -142,6 +183,12 @@ const result = ref<CheckInResultModel | null>(null)
 const code = ref<string | null>(null)
 const host = window.location.host
 const maxMatches = 8
+const club = useClubStore()
+const preferences = usePreferencesStore()
+// The slip component exposes its root element, which printReceipt measures and prints.
+const receipt = ref<{ root: HTMLElement | null } | null>(null)
+/** The roll width when this device prints slips on a receipt printer, else null for an ordinary printer. */
+const receiptWidth = computed(() => (preferences.slipPrinter === "a4" ? null : preferences.slipPrinter))
 
 /** Members whose name contains the search text, those still to sign in first, so the door finds a name in a few letters. */
 const matches = computed(() => {
@@ -212,6 +259,8 @@ async function toPaper(): Promise<void> {
 }
 
 function print(): void {
-	window.print()
+	const element = receipt.value?.root
+	if (receiptWidth.value && element) printReceipt(element, receiptWidth.value)
+	else window.print()
 }
 </script>
