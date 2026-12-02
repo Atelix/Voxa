@@ -7,6 +7,7 @@
 import "@mdi/font/css/materialdesignicons.css"
 import "vuetify/styles"
 import "@/styles/main.css"
+import "@/styles/glass.css"
 import "./fonts"
 
 import { createVuetify } from "vuetify"

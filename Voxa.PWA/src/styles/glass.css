@@ -1,0 +1,269 @@
+/*
+ * PROTOTYPE: an Apple "Liquid Glass" look, switched on with ?look=glass or ?look=hybrid (services/look.ts).
+ * Without the parameter nothing here applies and the app looks as before.
+ *
+ * hybrid: glass only on the chrome that floats over content (app bar, bottom navigation, action bars, menus and
+ *         dialogs); content cards stay solid so text keeps its contrast.
+ * glass:  hybrid plus translucent cards, choices and chips.
+ */
+@layer app {
+	html[data-look] {
+		--glass-blur: blur(22px) saturate(180%);
+		--glass-fill: rgba(255, 255, 255, 0.66);
+		--glass-fill-strong: rgba(255, 255, 255, 0.78);
+		--glass-edge: rgba(255, 255, 255, 0.75);
+		--glass-shadow: 0 10px 30px -8px rgba(var(--v-theme-primary), 0.22), 0 2px 6px rgba(15, 20, 40, 0.06);
+		--glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+	}
+
+	/* Glass needs colour behind it: soft blobs in the club's two colours over the tinted background. */
+	html[data-look] .v-application {
+		background: rgb(var(--v-theme-background));
+	}
+
+	html[data-look] .v-application::before {
+		content: "";
+		position: fixed;
+		inset: 0;
+		z-index: 0;
+		pointer-events: none;
+		background:
+			radial-gradient(55vmax 45vmax at -5% -10%, rgba(var(--v-theme-primary), 0.32), transparent 65%),
+			radial-gradient(45vmax 40vmax at 105% 15%, rgba(var(--v-theme-accent), 0.42), transparent 65%),
+			radial-gradient(50vmax 45vmax at 30% 110%, rgba(var(--v-theme-accent), 0.3), transparent 65%),
+			radial-gradient(40vmax 35vmax at 100% 100%, rgba(var(--v-theme-primary), 0.22), transparent 65%);
+	}
+
+	html[data-look] .v-application__wrap {
+		position: relative;
+		z-index: 1;
+	}
+
+	/* ---------- Chrome (both looks) ---------- */
+
+	/* The app bar becomes a floating pill with a margin around it. */
+	html[data-look] .v-app-bar.v-toolbar {
+		background: transparent !important;
+		border: 0 !important;
+		box-shadow: none !important;
+		overflow: visible;
+	}
+
+	html[data-look] .v-app-bar .v-toolbar__content {
+		width: calc(100% - 20px);
+		margin: 8px 10px 0;
+		height: calc(100% - 8px) !important;
+		border: 1px solid var(--glass-edge);
+		border-radius: 22px;
+		background: var(--glass-fill);
+		box-shadow: var(--glass-shadow), var(--glass-highlight);
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+	}
+
+	/* Bottom navigation: a floating capsule above the home indicator. */
+	html[data-look] .v-bottom-navigation {
+		background: transparent !important;
+		box-shadow: none !important;
+		border: 0 !important;
+		overflow: visible;
+	}
+
+	html[data-look] .v-bottom-navigation__content {
+		width: calc(100% - 24px);
+		margin: 0 12px calc(8px + env(safe-area-inset-bottom, 0px));
+		border: 1px solid var(--glass-edge);
+		border-radius: 999px;
+		background: var(--glass-fill);
+		box-shadow: var(--glass-shadow), var(--glass-highlight);
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+		overflow: hidden;
+	}
+
+	html[data-look] .v-bottom-navigation .v-btn--active {
+		border-radius: 999px;
+	}
+
+	/* The sticky action bars float as a glass tray instead of a white strip. */
+	html[data-look] .voxa-action-bar,
+	html[data-look] .voxa-board-bar {
+		margin-inline: -4px;
+		border: 1px solid var(--glass-edge);
+		border-radius: 26px 26px 0 0;
+		background: var(--glass-fill);
+		box-shadow:
+			0 -8px 24px -12px rgba(var(--v-theme-primary), 0.25),
+			var(--glass-highlight);
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+	}
+
+	/* Menus and dialogs sit on top of content, so they are chrome too. */
+	html[data-look] .v-overlay__content > .v-card,
+	html[data-look] .v-menu > .v-overlay__content > .v-list {
+		border: 1px solid var(--glass-edge) !important;
+		border-radius: 24px !important;
+		background: var(--glass-fill-strong) !important;
+		box-shadow: var(--glass-shadow), var(--glass-highlight) !important;
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+	}
+
+	/* The main button keeps its solid club colour (it must stay readable), with a glassy top highlight. */
+	html[data-look] .v-btn--variant-flat.bg-primary,
+	html[data-look] .v-btn--variant-elevated.bg-primary {
+		box-shadow:
+			inset 0 1px 0 rgba(255, 255, 255, 0.35),
+			0 6px 16px -6px rgba(var(--v-theme-primary), 0.6);
+	}
+
+	html[data-look] .v-btn {
+		border-radius: 999px;
+	}
+
+	html[data-look] .v-btn--icon {
+		border-radius: 50%;
+	}
+
+	/* Phase tabs as a glass segmented control. */
+	html[data-look] .v-tabs {
+		width: fit-content;
+		max-width: 100%;
+		padding: 4px;
+		border: 1px solid var(--glass-edge);
+		border-radius: 999px;
+		background: var(--glass-fill);
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+	}
+
+	html[data-look] .v-tabs .v-tab {
+		border-radius: 999px;
+	}
+
+	html[data-look] .v-tabs .v-tab--selected {
+		background: rgb(var(--v-theme-surface));
+		box-shadow: 0 2px 8px rgba(15, 20, 40, 0.12);
+	}
+
+	html[data-look] .v-tabs .v-tab__slider {
+		display: none;
+	}
+
+	/* ---------- Content in hybrid: solid cards that float on the backdrop ---------- */
+
+	html[data-look="hybrid"] .v-card:not([class*="bg-"]),
+	html[data-look="hybrid"] .voxa-choice:not([aria-checked="true"], [aria-pressed="true"]) {
+		border-color: transparent !important;
+	}
+
+	html[data-look="hybrid"] .v-card:not([class*="bg-"]),
+	html[data-look="hybrid"] .voxa-choice {
+		border-radius: 22px;
+		box-shadow:
+			0 6px 20px -10px rgba(var(--v-theme-primary), 0.3),
+			0 1px 3px rgba(15, 20, 40, 0.06);
+	}
+
+	/* ---------- Content in glass: translucent cards ---------- */
+	/* Cards filled with a club colour (the live hero) keep their fill: white text on glass would disappear. */
+
+	html[data-look="glass"] .v-card:not([class*="bg-"]),
+	html[data-look="glass"] .voxa-choice,
+	html[data-look="glass"] .voxa-danger {
+		border: 1px solid var(--glass-edge) !important;
+		border-radius: 24px;
+		background: var(--glass-fill) !important;
+		box-shadow: var(--glass-shadow), var(--glass-highlight);
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+	}
+
+	html[data-look="glass"] .voxa-choice[aria-checked="true"],
+	html[data-look="glass"] .voxa-choice[aria-pressed="true"] {
+		border-color: rgb(var(--v-theme-primary)) !important;
+		background: rgba(var(--v-theme-primary-container), 0.75) !important;
+	}
+
+	html[data-look="glass"] .v-card .v-list,
+	html[data-look="glass"] .v-card .v-list-item,
+	html[data-look="glass"] .v-card .v-sheet,
+	html[data-look="glass"] .v-expansion-panel {
+		background: transparent !important;
+	}
+
+	html[data-look="glass"] .v-chip.v-chip--variant-tonal {
+		border: 1px solid rgba(255, 255, 255, 0.6);
+		-webkit-backdrop-filter: blur(8px);
+		backdrop-filter: blur(8px);
+	}
+
+	html[data-look="glass"] .v-field--variant-outlined {
+		background: rgba(255, 255, 255, 0.5);
+		border-radius: 16px;
+	}
+
+	/* ---------- Hall screen ---------- */
+
+	/* Light blobs in the accent colour behind the stage, on the club's dark primary. */
+	html[data-look] .v-main.bg-primary {
+		background:
+			radial-gradient(40vw 40vw at 85% 15%, rgba(var(--v-theme-accent), 0.35), transparent 70%),
+			radial-gradient(45vw 35vw at 10% 100%, rgba(var(--v-theme-accent), 0.22), transparent 70%),
+			rgb(var(--v-theme-primary)) !important;
+	}
+
+	html[data-look] .voxa-stage__pill,
+	html[data-look] .voxa-stage__logo {
+		border: 1px solid rgba(255, 255, 255, 0.3);
+		box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+	}
+
+	/* The QR code stays solid white so phones can scan it; only its frame turns to glass. */
+	html[data-look] .voxa-stage__qr {
+		outline: 1.2vw solid rgba(255, 255, 255, 0.18);
+		box-shadow: 0 2vw 4vw -1vw rgba(0, 0, 0, 0.45);
+	}
+
+	/* In full glass the text column gets its own glass panel. */
+	html[data-look="glass"] .voxa-stage__main > div:first-child {
+		padding: 2vw 2.5vw;
+		border: 1px solid rgba(255, 255, 255, 0.25);
+		border-radius: 3vw;
+		background: rgba(255, 255, 255, 0.1);
+		box-shadow:
+			inset 0 1px 0 rgba(255, 255, 255, 0.3),
+			0 2vw 5vw -2vw rgba(0, 0, 0, 0.4);
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+	}
+
+	html[data-look] .voxa-result-bars--stage .voxa-result-bars__track {
+		border: 1px solid rgba(255, 255, 255, 0.18);
+		background: rgba(255, 255, 255, 0.1);
+	}
+
+	html[data-look] .voxa-result-bars--stage .voxa-result-bars__bar {
+		box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+	}
+
+	/* Without blur support (old browsers) the glass falls back to a nearly solid fill so text stays readable. */
+	@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+		html[data-look] {
+			--glass-fill: rgba(255, 255, 255, 0.94);
+			--glass-fill-strong: rgba(255, 255, 255, 0.97);
+		}
+	}
+
+	/* People who ask for less transparency get the solid look. */
+	@media (prefers-reduced-transparency: reduce) {
+		html[data-look] {
+			--glass-fill: rgb(255, 255, 255);
+			--glass-fill-strong: rgb(255, 255, 255);
+			--glass-blur: none;
+		}
+	}
+}
