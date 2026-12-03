@@ -357,7 +357,24 @@ export default {
 			blankNote: "Er wordt vanzelf een blanco keuze toegevoegd.",
 			advance: "Mag vooraf worden gestemd",
 		},
+		receipt: {
+			scanMany: "Scan de QR-code met je telefoon om meteen met alle codes te stemmen.",
+			orGoMany: "Of ga naar {host}, vul de eerste code in en voeg de andere toe.",
+			printer: "Printer",
+			a4: "A4",
+			receipt80: "Bon 80 mm",
+			receipt58: "Bon 58/50 mm",
+			codeFor: "Stemcode van {name}",
+			scan: "Scan de QR-code met je telefoon om meteen te stemmen.",
+			orGo: "Of ga naar {host} en vul de code in.",
+			items: "Stempunten",
+		},
 		checkIn: {
+			alsoFor: "Ook aanmelden op hetzelfde adres",
+			alsoForHelp:
+				"Bijvoorbeeld een ouder die voor meerdere jeugdleden stemt. Op papier komen alle codes op één bon met één QR-code.",
+			scanOnceMany:
+				"Laat de QR-code scannen; die opent het stemmen met alle codes tegelijk. De codes worden niet bewaard en zijn later niet meer te zien.",
 			section: "Aanmelden aan de deur",
 			lead: "Meld leden aan als ze binnenkomen. Wie nog geen code heeft, krijgt die meteen per e-mail of op papier.",
 			present: "aanwezig van {total}",
