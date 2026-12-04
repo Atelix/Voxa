@@ -12,6 +12,7 @@ Secrets never go in `appsettings*.json` or the repository.
 | `Cors__AllowedOrigins__<n>` | No | Origins that may call the API from a browser. Production sets the app's own host. Development allows every origin. |
 | `ForwardedHeaders__KnownNetworks__<n>` | No | Extra proxy networks whose `X-Forwarded-*` headers are trusted, next to Docker's private ranges. Only for a proxy in front of Traefik; the API follows one trusted hop back to the client. |
 | `Admin__Password` | Outside Development | The board's shared password. At least 16 characters; start-up fails on a shorter one. |
+| `ErrorWebhook__Url`, `ErrorWebhook__SigningKey` | No | HTTPS webhook for error logs and the key that signs them. Start-up fails on a URL without HTTPS or without a key. See [Error logs](voxa.md#error-logs). |
 
 `Program.cs` refuses to start outside Development when a required secret is missing. Add every new secret to that
 list, to this table and to `.env.api.example`.

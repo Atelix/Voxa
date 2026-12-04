@@ -7,9 +7,12 @@ import App from "./App.vue"
 
 import { createApp } from "vue"
 import { registerPlugins } from "@/plugins"
+import { installErrorReporting } from "@/plugins/errorReporting"
+import router from "@/router"
 
 const app = createApp(App)
 
 registerPlugins(app)
+installErrorReporting(app, router)
 
 app.mount("#app")

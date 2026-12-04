@@ -43,6 +43,14 @@ if (!builder.Environment.IsDevelopment())
     }
 }
 
+// Outside Development every error log also goes to the error webhook (n8n), next to the console.
+var errorWebhook = builder.Configuration.GetSection(ErrorWebhookOptions.Section).Get<ErrorWebhookOptions>() ?? new ErrorWebhookOptions();
+errorWebhook.Validate();
+if (!builder.Environment.IsDevelopment() && errorWebhook.IsEnabled)
+{
+    builder.Services.AddSingleton<ILoggerProvider>(_ => new WebhookLoggerProvider(ServerDomain.Resolve(builder.Configuration), errorWebhook));
+}
+
 builder.Services.AddDbContext<VoxaContext>(options => options.UseNpgsql(VoxaContextFactory.Configure(builder.Configuration["ConnectionString"])));
 builder.Services.AddVoxaLogic(builder.Configuration);
 var development = builder.Environment.IsDevelopment();
