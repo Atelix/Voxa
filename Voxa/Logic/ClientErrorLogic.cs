@@ -41,16 +41,27 @@ public sealed partial class ClientErrorLogic(
 
         var context = accessor.HttpContext;
         var board = context?.User.Identity?.IsAuthenticated == true;
+        var message = OneLine(report.Message);
         _logger.LogError(
-            new PwaErrorException(report.Message, report.Stack),
+            new PwaErrorException(message, report.Stack),
             "PWA error ({Source}) in {Component} on {Route} for {User}, PWA version {AppVersion}, browser {Browser}: {ErrorMessage}",
-            report.Source ?? "unknown",
-            report.Component ?? "-",
-            report.Route ?? "-",
+            OneLine(report.Source ?? "unknown"),
+            OneLine(report.Component ?? "-"),
+            OneLine(report.Route ?? "-"),
             board ? "the board" : "a voter",
-            report.AppVersion ?? "unknown",
+            OneLine(report.AppVersion ?? "unknown"),
             DescribeBrowser(context?.Request.Headers.UserAgent.ToString() ?? string.Empty),
-            report.Message);
+            message);
+    }
+
+    /// <summary>
+    /// The text on one line, so a report cannot add lines that look like other log entries. Only the stack trace keeps
+    /// its lines; it is logged as the exception's stack.
+    /// </summary>
+    public static string OneLine(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return text.Replace("\r\n", " ", StringComparison.Ordinal).Replace('\r', ' ').Replace('\n', ' ');
     }
 
     /// <summary>

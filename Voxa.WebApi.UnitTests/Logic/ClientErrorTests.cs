@@ -69,6 +69,17 @@ public sealed class ClientErrorTests
         Assert.Equal(ClientErrorLogic.ReportsPerAddress, _loggers.Entries.Count);
     }
 
+    [Fact]
+    public void AReportCannotAddLinesToTheLog()
+    {
+        Logic().Report(new ClientErrorReportRequest { Message = "Broken\r\nfail: Voxa.Fake[0] forged", Route = "/\nforged" });
+
+        var entry = Assert.Single(_loggers.Entries);
+        Assert.DoesNotContain('\n', entry.Message);
+        Assert.DoesNotContain('\r', entry.Message);
+        Assert.Equal("Broken fail: Voxa.Fake[0] forged", entry.Exception?.Message);
+    }
+
     [Theory]
     [InlineData(AndroidChrome, "Chrome 141 on Android")]
     [InlineData("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1", "Safari 18.1 on iOS")]
