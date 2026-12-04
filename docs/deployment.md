@@ -3,31 +3,39 @@
 Two environments, both on the same pattern: the PWA and the API as Docker images on a server behind Traefik, which
 terminates HTTPS itself, and a single host name for both. No CDN or proxy sits in front of the server.
 
+CI only builds and publishes the images. It never connects to a server: Watchtower on each server checks for a new
+image of the tag that server follows and updates it every night at 04:00 (Europe/Amsterdam).
+
 | | Beta | Production |
 | --- | --- | --- |
-| Started by | **Actions → Deploy beta → Run workflow** (any branch), or publishing a pre-release | Publishing a full release |
-| Workflows | `deploy-beta.yml`, or `release.yml` for a pre-release | `release.yml` |
+| Published by | **Actions → Publish beta → Run workflow** (any branch), or publishing a pre-release | Publishing a full release |
+| Workflows | `publish-beta.yml`, or `release.yml` for a pre-release | `release.yml` |
 | Images | `ghcr.io/<owner>/<repository>/api` and `/pwa` | the same |
 | Image tags | `beta`, `sha-<commit>`, and `<version>` for a pre-release | `<version>`, `sha-<commit>`, `latest` |
-| GitHub environment | `beta` | `production` |
+| Server follows (`APP_VERSION`) | `beta` | `latest` |
 
-The `beta` tag always points at the newest image built for beta (a branch deploy or a pre-release such as
-`1.0.0-beta.2`), and `latest` at the newest full release. Run **Actions → Release → Run workflow** with a release
-tag to deploy it again, or to put a pre-release on production.
+The `beta` tag always points at the newest image built for beta (a branch or a pre-release such as `1.0.0-beta.2`),
+and `latest` at the newest full release. Run **Actions → Release → Run workflow** with a release tag to publish it
+again.
 
-Every deployment runs in this order (`deploy.yml`, shared by both):
+Publishing runs continuous integration first (the same workflow as pull requests, all jobs) and then builds and
+publishes the Docker images to GitHub Container Registry. The server picks them up the next night:
 
-1. Continuous integration (the same workflow as pull requests, all jobs).
-2. Build and publish the Docker images to GitHub Container Registry.
-3. **Update the API** over SSH: write the image tag into `APP_VERSION` in the server's `.env`, pull both images and
-   recreate the API container, then wait until `/api/health` reports the new version. The API gets five minutes,
-   because it applies its migrations on start.
-4. **Update the PWA** the same way.
-5. Check that the app's home page loads and that both the page (`X-App-Version` header) and `/api/health` report the
-   new version. A failed check leaves the run red; see [Rolling back](#rolling-back).
+1. Watchtower compares the image digests of the API and the PWA with ghcr.io and pulls the ones that changed.
+2. It recreates the API before the PWA (the PWA's `depends-on` label), so a new front end never runs against an old
+   API. The API applies its migrations when it starts.
+3. It removes the replaced images.
 
-The PWA goes last so a new front end never runs against an old API. A new deploy to the same server waits for the
-running one instead of stopping it halfway.
+Watchtower only touches containers labelled `com.centurylinklabs.watchtower.enable=true` and
+`com.centurylinklabs.watchtower.scope=voxa` (the API and the PWA). It has no HTTP API, publishes no port and is not
+routed by Traefik. The database, Traefik, the socket proxy and Watchtower itself are pinned in
+`docker-compose-production.yml` and change through Dependabot pull requests; copy the file to the server after such a
+change (see [Server](#server)).
+
+To check a night's update, open `https://<host>/api/health` (its `version`) or look at the `X-App-Version` header of
+`https://<host>/`, or run `docker logs watchtower` on the server. To update right away instead of waiting for the
+night, run `docker compose -f docker-compose-production.yml pull api pwa` and then
+`docker compose -f docker-compose-production.yml up -d api pwa` on the server.
 
 ## Releases
 
@@ -40,20 +48,7 @@ release it. Release tags must point at a commit on `main`; the workflows refuse 
 
 ### GitHub
 
-Under **Settings → Environments**, create `beta` and `production`, and add:
-
-| Name | Kind | Value |
-| --- | --- | --- |
-| `APP_URL` | variable | `https://<host>` of that server, without a trailing slash |
-| `DEPLOY_HOST` | variable | The server's host name or address for SSH |
-| `DEPLOY_USER` | variable | The SSH user; it must be allowed to run `docker` (for example in the `docker` group) |
-| `DEPLOY_PATH` | variable | The folder on the server with `docker-compose-production.yml` and `.env` |
-| `DEPLOY_KNOWN_HOSTS` | variable | The server's host key line, from `ssh-keyscan <host>` (check it against the server) |
-| `DEPLOY_SSH_KEY` | secret | A private key made for deploys only (`ssh-keygen -t ed25519 -N ""`); its public key goes in the user's `~/.ssh/authorized_keys` |
-
-On `production`, add yourself as a required reviewer if releases should wait for a click before going live, and
-restrict it to the `main` branch and `v*` tags. Leave `beta` open to every branch: trying a branch on beta is the
-point of it.
+No deploy secrets or environments are needed: the workflows only push images with the built-in `GITHUB_TOKEN`.
 
 The images are published to `ghcr.io/<owner>/<repository>/api` and `.../pwa`. Make both packages public, or log the
 server in to ghcr.io (see `docker-compose-production.yml`).
@@ -63,15 +58,17 @@ server in to ghcr.io (see `docker-compose-production.yml`).
 A Linux server with Docker and Docker Compose 2.24 or newer, one per environment.
 
 1. Copy `docker-compose-production.yml` and `server.env.example` (as `.env`) to a folder on the server and fill in
-   `.env`. Put API secrets in `.env.api` (see `.env.api.example`).
-2. `docker compose -f docker-compose-production.yml up -d`.
+   `.env`, with `APP_VERSION=latest` on production and `APP_VERSION=beta` on beta. Put API secrets in `.env.api`
+   (see `.env.api.example`).
+2. `docker compose -f docker-compose-production.yml up -d --remove-orphans`. Run the same command after copying a
+   changed compose file.
 3. The API applies its migrations when it starts. Check `https://<host>/api/health` and `https://<host>/`.
 
 The database lives in `db-data` next to the compose file. Files the board uploads, such as the club logo, live in the
 `api-data` Docker volume (mounted at `/app/data` in the API container). Back up both.
 
-Allow ports 80 (redirects to HTTPS) and 443 in, from everywhere, and SSH for the deploys with key login only
-(`PasswordAuthentication no`). Docker's published ports bypass host firewalls such as ufw, so nothing else may be
+Allow ports 80 (redirects to HTTPS) and 443 in, from everywhere. Keep SSH for your own maintenance with key login
+only (`PasswordAuthentication no`); nothing from CI logs in. Docker's published ports bypass host firewalls such as ufw, so nothing else may be
 published on all interfaces (the database is on loopback only).
 
 ### DNS and certificates
@@ -87,11 +84,10 @@ included), so nothing has to be configured in front of the server.
 
 ## Rolling back
 
-- **API**: set `APP_VERSION` in the server's `.env` to the previous version and run
-  `docker compose -f docker-compose-production.yml up -d api`. Migrations are not rolled back, so keep them
-  backwards compatible (add, then remove in a later release).
-- **PWA**: the same with `docker compose -f docker-compose-production.yml up -d pwa` (both follow `APP_VERSION`), or
-  run **Release** by hand with the previous tag, which rebuilds and deploys both.
+Set `APP_VERSION` in the server's `.env` to the previous version (for example `1.3.0`) and run
+`docker compose -f docker-compose-production.yml up -d api pwa`. Both follow `APP_VERSION`, and Watchtower leaves a
+fixed version alone, because its image does not change. Set `latest` (or `beta`) again once a fixed release is
+published. Migrations are not rolled back, so keep them backwards compatible (add, then remove in a later release).
 
 ## The PWA image
 

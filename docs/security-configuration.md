@@ -32,10 +32,10 @@ In development, keep secrets out of the repository with user secrets:
   (camera, microphone, location, payment, USB) are switched off with `Permissions-Policy`. `Voxa.PWA/docker/test-image.sh` pins these rules against the built image in CI.
 - **Errors**: problem details without stack traces outside Development; unknown exceptions become a bare 500.
 - **Containers**: the API and the PWA run as non-root users, the PWA with a read-only file system; the database is only reachable on the internal network and the
-  server's loopback; Traefik reads Docker through a read-only socket proxy; deploys log in over SSH with a key that
-  is stored only on the GitHub environment.
-- **CI**: actions pinned to commit SHAs, least-privilege `GITHUB_TOKEN` permissions, deploy secrets only in their
-  GitHub environments, releases only from `main`.
+  server's loopback; Traefik reads Docker through a read-only socket proxy; Watchtower updates only the API and the
+  PWA, has no HTTP API, publishes no port and is not routed by Traefik, so CI holds no server credentials.
+- **CI**: actions pinned to commit SHAs, least-privilege `GITHUB_TOKEN` permissions, no server credentials, releases only
+  from `main`.
 - **Scanning**: CodeQL on every pull request and weekly, dependency review on pull requests, Dependabot updates for
   every ecosystem including the server's Compose images, and actionlint on the workflows
   ([continuous-integration.md](continuous-integration.md)).
