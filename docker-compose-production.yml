@@ -1,4 +1,5 @@
-# Production and beta server: Traefik (HTTPS), the PWA, the API and PostgreSQL. See docs/deployment.md.
+# Production and beta server: Traefik (HTTPS), the PWA, the API, PostgreSQL and Watchtower, which pulls new images at
+# night. See docs/deployment.md.
 # Copy server.env.example to .env next to this file and fill it in.
 
 # Container logs (request logs with IP addresses) rotate by size, so old lines disappear instead of piling up
@@ -74,13 +75,16 @@ services:
 
     api:
         container_name: Voxa-API
-        # The deploy workflows write the tag they deploy into APP_VERSION in .env (docs/deployment.md).
+        # APP_VERSION in .env is the moving tag this server follows: latest on production, beta on beta. Watchtower
+        # pulls a new image for that tag at night (docs/deployment.md).
         image: ghcr.io/${IMAGE_REPOSITORY}/api:${APP_VERSION:?Set APP_VERSION in .env}
         restart: unless-stopped
         logging: *logging
         depends_on:
             - db
         labels:
+            - "com.centurylinklabs.watchtower.enable=true"
+            - "com.centurylinklabs.watchtower.scope=voxa"
             - "traefik.enable=true"
             # The app's host sends /api here and everything else to the PWA (docs/architecture.md).
             - "traefik.http.routers.api.rule=Host(`${APP_HOST}`) && PathPrefix(`/api`)"
@@ -107,11 +111,15 @@ services:
 
     pwa:
         container_name: Voxa-PWA
-        # Follows the same tag as the API: the deploy workflows update the API first and the PWA right after it.
+        # Follows the same tag as the API.
         image: ghcr.io/${IMAGE_REPOSITORY}/pwa:${APP_VERSION:?Set APP_VERSION in .env}
         restart: unless-stopped
         logging: *logging
         labels:
+            - "com.centurylinklabs.watchtower.enable=true"
+            - "com.centurylinklabs.watchtower.scope=voxa"
+            # Watchtower starts the API before the PWA, so a new front end never runs against an old API.
+            - "com.centurylinklabs.watchtower.depends-on=Voxa-API"
             - "traefik.enable=true"
             # Every path on the app's host that the API router does not take.
             - "traefik.http.routers.pwa.rule=Host(`${APP_HOST}`)"
@@ -153,6 +161,37 @@ services:
         networks:
             - database
 
+    # Updates the API and the PWA at night: it checks ghcr.io for a new image of their tag (APP_VERSION) and recreates
+    # the containers that have one. CI only publishes images and never connects to the server.
+    # Only containers with both voxa labels are touched (label-enable and scope), so the database, Traefik, the socket
+    # proxy, Watchtower itself and anything else on the server stay as they are; those images change through Dependabot
+    # pull requests to this file. The HTTP API stays off and no port is published, and it has no Traefik labels and no
+    # network shared with Traefik, so nothing on the internet can reach it.
+    # It needs the Docker socket read-write, because it pulls images and recreates containers.
+    # A public image on ghcr.io is pulled anonymously. For a private one, run `docker login ghcr.io` on the server with a
+    # read:packages token and uncomment the config.json volume below.
+    watchtower:
+        # Pinned by digest, so a changed tag on ghcr.io cannot change what runs with the Docker socket.
+        image: ghcr.io/nicholas-fedor/watchtower:1.24.3@sha256:849df619799241d19611336404e47d6a1c38373b1da5210aaaa1c3abd70d4187
+        container_name: watchtower
+        restart: unless-stopped
+        logging: *logging
+        environment:
+            # Every night at 04:00 Amsterdam time, well after a members' meeting has ended.
+            WATCHTOWER_SCHEDULE: "0 0 4 * * *"
+            TZ: Europe/Amsterdam
+            WATCHTOWER_LABEL_ENABLE: "true"
+            WATCHTOWER_SCOPE: voxa
+            # Removes the replaced images.
+            WATCHTOWER_CLEANUP: "true"
+        volumes:
+            - /var/run/docker.sock:/var/run/docker.sock
+            # - ${HOME}/.docker/config.json:/config.json:ro
+        networks:
+            - updates
+        security_opt:
+            - no-new-privileges:true
+
 volumes:
     api-data: {}
 
@@ -162,3 +201,5 @@ networks:
     database: {}
     docker-socket:
         internal: true
+    # Watchtower's own network: outgoing only, to check ghcr.io for new images.
+    updates: {}

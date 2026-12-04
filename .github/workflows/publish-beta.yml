@@ -1,6 +1,7 @@
-name: Deploy beta
-# Beta is deployed only on request, not on every merge. Start it under Actions → Deploy beta → Run workflow; the
-# branch chosen there is tested, published as the images' beta tag and deployed to the beta server.
+name: Publish beta
+# Beta images are published only on request, not on every merge. Start it under Actions → Publish beta → Run workflow;
+# the branch chosen there is tested and published as the images' beta tag. CI never connects to a server: Watchtower
+# on the beta server pulls the new beta images at night (docs/deployment.md).
 on:
   workflow_dispatch:
 permissions:
@@ -69,11 +70,3 @@ jobs:
           build-args: |
             APP_VERSION=beta-${{ needs.metadata.outputs.short_commit }}
             VITE_APP_VERSION=beta-${{ needs.metadata.outputs.short_commit }}
-  deploy:
-    needs: [metadata, publish]
-    uses: ./.github/workflows/deploy.yml
-    with:
-      environment: beta
-      tag: sha-${{ needs.metadata.outputs.commit }}
-      version: beta-${{ needs.metadata.outputs.short_commit }}
-    secrets: inherit

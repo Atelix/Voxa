@@ -1,9 +1,8 @@
 name: Release
 
-# Publishing a release tests its tag, publishes the images and deploys them. Image tags: the version and the commit,
-# plus "beta" for a pre-release (such as 1.0.0-beta.2) and "latest" for a full release. A pre-release goes to the beta
-# server and a full release to production. Run it by hand to deploy a published release again, or to put a
-# pre-release on production.
+# Publishing a release tests its tag and publishes the images. Image tags: the version and the commit, plus "beta" for
+# a pre-release (such as 1.0.0-beta.2) and "latest" for a full release. CI never connects to a server: Watchtower on
+# each server pulls its tag (beta or latest) at night (docs/deployment.md). Run it by hand to publish a release again.
 on:
   release:
     types: [published]
@@ -13,11 +12,6 @@ on:
         description: 'Published release tag, for example v1.4.0'
         type: string
         required: true
-      environment:
-        description: 'Server to deploy to; auto sends pre-releases to beta and full releases to production'
-        type: choice
-        options: [auto, beta, production]
-        default: auto
 
 concurrency:
   group: release-${{ github.event.release.tag_name || inputs.tag }}
@@ -40,14 +34,12 @@ jobs:
       repository: ${{ steps.release.outputs.repository }}
       version: ${{ steps.release.outputs.version }}
       channel: ${{ steps.select.outputs.channel }}
-      environment: ${{ steps.select.outputs.environment }}
     steps:
       - name: Require a published release
         id: select
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
-          REQUESTED_ENVIRONMENT: ${{ inputs.environment || 'auto' }}
         shell: bash
         run: |
           if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
@@ -62,14 +54,9 @@ jobs:
           fi
 
           if [[ "$(jq -r '.prerelease' <<< "$release")" == "true" ]]; then channel=beta; else channel=latest; fi
-          environment="$REQUESTED_ENVIRONMENT"
-          if [[ "$environment" == "auto" ]]; then
-            if [[ "$channel" == "beta" ]]; then environment=beta; else environment=production; fi
-          fi
           {
             echo "tag=$RELEASE_TAG"
             echo "channel=$channel"
-            echo "environment=$environment"
           } >> "$GITHUB_OUTPUT"
 
       - name: Check out release tag
@@ -87,7 +74,7 @@ jobs:
           version="${RELEASE_TAG#v}"
           commit="$(git rev-parse "$RELEASE_TAG^{commit}")"
 
-          # Only code that reached main is published and deployed with the production credentials.
+          # Only code that reached main is published.
           git fetch --no-tags origin main
           if ! git merge-base --is-ancestor "$commit" origin/main; then
             echo "Release $RELEASE_TAG points at $commit, which is not on main. Publish releases from main only." >&2
@@ -158,12 +145,3 @@ jobs:
           build-args: |
             APP_VERSION=${{ needs.version.outputs.version }}
             VITE_APP_VERSION=${{ needs.version.outputs.version }}
-
-  deploy:
-    needs: [version, publish]
-    uses: ./.github/workflows/deploy.yml
-    with:
-      environment: ${{ needs.version.outputs.environment }}
-      tag: ${{ needs.version.outputs.version }}
-      version: ${{ needs.version.outputs.version }}
-    secrets: inherit

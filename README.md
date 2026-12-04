@@ -13,7 +13,7 @@ workflow, the server settings, trial mode and how secrecy is guaranteed.
 | `Voxa.WebApi.UnitTests`, `Voxa.WebApi.PostgresTests` | xUnit tests for logic and HTTP behaviour, plus real-PostgreSQL tests. |
 | `Voxa.PWA` | Vue 3 + Vuetify app for voters, the board and the hall screen (English and Dutch), served by nginx from its own Docker image. |
 | `docker-compose*.yml` | PostgreSQL for development; Traefik, the API, the PWA and PostgreSQL on a server. |
-| `.github/` | CI, release drafts, image publishing to ghcr.io and the deploy workflows. |
+| `.github/` | CI, release drafts and image publishing to ghcr.io (servers update themselves with Watchtower). |
 | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.agents/` | Repository rules and skills for coding agents. |
 
 ## Run it locally
@@ -56,6 +56,6 @@ After changing a controller or an API model, regenerate the client with
 - [docs/architecture.md](docs/architecture.md): the projects, how a request flows, adding a feature
 - [docs/languages.md](docs/languages.md): how the language is chosen, and adding a language
 - [docs/continuous-integration.md](docs/continuous-integration.md): CI jobs, `CI result`, repository settings
-- [docs/deployment.md](docs/deployment.md): beta and production, secrets, server, DNS and certificate setup, the PWA image, rollbacks
+- [docs/deployment.md](docs/deployment.md): beta and production, nightly Watchtower updates, server, DNS and certificate setup, the PWA image, rollbacks
 - [docs/security-configuration.md](docs/security-configuration.md): settings, secrets and what is in place
 - [docs/ai-development.md](docs/ai-development.md): the agent instructions and skills

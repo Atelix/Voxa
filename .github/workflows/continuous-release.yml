@@ -50,5 +50,5 @@ jobs:
             echo "## Draft release $RELEASE_TAG"
             echo
             echo "The draft remains unpublished until it is manually published."
-            echo "Publishing creates the Git tag and publishes the Docker images right away; the server is updated at the next midnight (Europe/Amsterdam)."
+            echo "Publishing creates the Git tag and publishes the Docker images right away; Watchtower updates the servers at 04:00 (Europe/Amsterdam)."
           } >> "$GITHUB_STEP_SUMMARY"
