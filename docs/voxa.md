@@ -87,12 +87,29 @@ Set these as environment variables (in `.env.api` next to `docker-compose-produc
 | `Mail__Mailgun__Domain`, `Mail__Mailgun__ApiKey` | with Mailgun | Sending domain and API key. `Mail__Mailgun__BaseUrl` defaults to the EU region. |
 | `Mail__Mailgun__WebhookSigningKey` | no | Mailgun's HTTP webhook signing key. With it the board sees whether each code mail arrived; see [Delivery confirmation](#delivery-confirmation). |
 | `Mail__RedirectTo` | no | Sends every mail to this address instead, for a dress rehearsal. |
+| `ErrorWebhook__Url`, `ErrorWebhook__SigningKey` | no | Where error logs go, such as an n8n webhook; see [Error logs](#error-logs). |
 
 The sender address in the club settings must belong to the Mailgun domain.
 
 For rate limiting the API takes the client address that Traefik writes into `X-Forwarded-For`. Traefik trusts no
 forwarded headers from clients, so nobody can choose their own address. Headers a client can set itself, such as a
 device id, are not used.
+
+## Error logs
+
+Outside Development the API also posts every error log to `ErrorWebhook__Url` (HTTPS only), for example an n8n
+webhook, in the same JSON shape as Keeva's error logs: `TimeUtc`, `ServerDomain` (the host of `App__PublicUrl`),
+`Level`, `Category`, `EventId`, `EventName`, `Message` and `Exception`. The console log stays as it is. Each request
+carries `X-Voxa-Timestamp` (Unix seconds) and `X-Voxa-Signature: sha256=<hex>`, the HMAC-SHA256 of
+`{timestamp}.{body}` with `ErrorWebhook__SigningKey`; the receiver recomputes it, compares in constant time and
+refuses old timestamps. Voting codes, email addresses, phone numbers, IP addresses and tokens are removed from the
+message and exception first, and the same error is sent at most once a minute. The API does not start when a URL is
+set without a signing key.
+
+The PWA sends errors it catches in the browser to `POST /api/client-errors`, which logs them under the category
+`Voxa.PWA` with the route pattern (never the address), the app version, the browser's name and whether the board was
+signed in. Failed API calls are not reported, because the API logs its own errors. Each client may send 30 reports
+in ten minutes.
 
 ## Delivery confirmation
 

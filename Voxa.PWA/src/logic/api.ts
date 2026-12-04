@@ -225,6 +225,44 @@ export interface CheckInResultModel {
   paperCode: string | null;
 }
 
+/** An error the PWA caught in the browser. Every field is capped so a report cannot flood the logs or the error webhook. */
+export interface ClientErrorReportRequest {
+  /**
+   * @minLength 0
+   * @maxLength 1000
+   */
+  message: string;
+  /**
+   * The JavaScript stack trace, when the browser provided one.
+   * @minLength 0
+   * @maxLength 8000
+   */
+  stack?: string | null;
+  /**
+   * Where the PWA caught it: `vue` (component error), `window` (uncaught error) or `promise` (unhandled rejection).
+   * @minLength 0
+   * @maxLength 20
+   */
+  source?: string | null;
+  /**
+   * The Vue component and lifecycle hook that raised it, for `vue` errors.
+   * @minLength 0
+   * @maxLength 200
+   */
+  component?: string | null;
+  /**
+   * The route pattern that was open (such as `/item/:id`), never the address itself.
+   * @minLength 0
+   * @maxLength 500
+   */
+  route?: string | null;
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  appVersion?: string | null;
+}
+
 /** The club's name, brand and contact address: public, the app themes itself with it. */
 export interface ClubBrandModel {
   clubName: string;
@@ -1746,6 +1784,26 @@ export class Api<
     ballotVotesCreate: (data: VoteRequest, params: RequestParams = {}) =>
       this.request<void, any>({
         path: `/api/ballot/votes`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        ...params,
+      }),
+  };
+  clientErrors = {
+    /**
+     * No description
+     *
+     * @tags ClientErrors
+     * @name ClientErrorsCreate
+     * @request POST:/api/client-errors
+     */
+    clientErrorsCreate: (
+      data: ClientErrorReportRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, any>({
+        path: `/api/client-errors`,
         method: "POST",
         body: data,
         type: ContentType.Json,

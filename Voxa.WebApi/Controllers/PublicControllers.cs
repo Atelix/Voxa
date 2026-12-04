@@ -88,3 +88,21 @@ public class AdminSessionController(IAdminAuthLogic authLogic) : ControllerBase
     [HttpDelete]
     public async Task<ActionResult<AdminSessionModel>> SignOut() => await authLogic.SignOutAsync();
 }
+
+/// <summary>
+/// Errors the PWA caught in the browser. They are logged like the API's own errors, so they reach the error webhook
+/// too. Open to everyone, because errors also happen for voters and before the board signs in.
+/// </summary>
+[ApiController]
+[AllowAnonymous]
+[Route("api/client-errors")]
+public class ClientErrorsController(IClientErrorLogic clientErrorLogic) : ControllerBase
+{
+    [HttpPost]
+    [RequestSizeLimit(32 * 1024)]
+    public IActionResult Report(ClientErrorReportRequest request)
+    {
+        clientErrorLogic.Report(request);
+        return NoContent();
+    }
+}

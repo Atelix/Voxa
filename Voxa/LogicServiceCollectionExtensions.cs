@@ -47,6 +47,7 @@ public static class LogicServiceCollectionExtensions
         services.AddScoped<IBallotLogic, BallotLogic>();
         services.AddScoped<IAdminAuthLogic, AdminAuthLogic>();
         services.AddScoped<ITrialLogic, TrialLogic>();
+        services.AddScoped<IClientErrorLogic, ClientErrorLogic>();
         return services;
     }
 }
