@@ -2,7 +2,7 @@
 # (docker/default.conf.template). From the repository root: docker build -t voxa-pwa Voxa.PWA
 
 # Keep the same Node version as .node-version.
-FROM node:26.13.1-alpine AS build
+FROM node:26.14.0-alpine AS build
 WORKDIR /src
 # Node 26 ships without Corepack, so install the pnpm version from the packageManager field.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./

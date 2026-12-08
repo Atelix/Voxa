@@ -187,7 +187,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           # 10.0.403 is listed but its download returns HTTP 409 (2026-10-25); go back to 10.0.x once it downloads.
-          dotnet-version: '10.0.402'
+          dotnet-version: '10.0.404'
       - name: Restore dependencies
         run: dotnet restore Voxa.sln
       # Analyzers take about two thirds of the build; the analyzers job runs them next to the tests.
@@ -209,7 +209,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           # 10.0.403 is listed but its download returns HTTP 409 (2026-10-25); go back to 10.0.x once it downloads.
-          dotnet-version: '10.0.402'
+          dotnet-version: '10.0.404'
       - name: Restore dependencies
         run: dotnet restore Voxa.sln
       # Analyzer errors fail the build here; the PostgreSQL test project is built too, since its job skips analyzers.
@@ -231,7 +231,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           # 10.0.403 is listed but its download returns HTTP 409 (2026-10-25); go back to 10.0.x once it downloads.
-          dotnet-version: '10.0.402'
+          dotnet-version: '10.0.404'
       # Anonymous Docker Hub pulls from shared runners hit its rate limit, so pull through Google's public
       # mirror first; Docker falls back to Docker Hub when the mirror misses.
       - name: Use a Docker Hub mirror
@@ -258,7 +258,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           # 10.0.403 is listed but its download returns HTTP 409 (2026-10-25); go back to 10.0.x once it downloads.
-          dotnet-version: '10.0.402'
+          dotnet-version: '10.0.404'
       - name: Restore dependencies
         run: dotnet restore Voxa.sln
       # Every check runs so a single run reports every failure.
@@ -294,7 +294,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: '${{ matrix.frontend.location }}/package.json'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: 'pnpm'
