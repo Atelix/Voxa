@@ -16,5 +16,6 @@ export function withVoter(list: VoterListModel, voter: VoterModel): VoterListMod
 		codesSent: voters.filter((v) => v.codeSent).length,
 		checkedIn: voters.filter((v) => v.checkedIn).length,
 		undelivered: voters.filter((v) => v.mailDelivery === MailDelivery.Failed).length,
+		proxies: voters.filter((v) => v.proxyHolderId !== null).length,
 	}
 }

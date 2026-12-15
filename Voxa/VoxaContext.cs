@@ -99,6 +99,7 @@ public class VoxaContext(DbContextOptions<VoxaContext> options) : DbContext(opti
             voter.HasIndex(static v => v.MailReference);
             voter.HasIndex(static v => v.VotingCodeId).IsUnique();
             voter.HasOne(static v => v.VotingCode).WithMany().HasForeignKey(static v => v.VotingCodeId).OnDelete(DeleteBehavior.SetNull);
+            voter.HasOne(static v => v.ProxyHolder).WithMany(static v => v.Proxies).HasForeignKey(static v => v.ProxyHolderId).OnDelete(DeleteBehavior.SetNull);
         });
     }
 }
