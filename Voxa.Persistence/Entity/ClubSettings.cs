@@ -65,4 +65,9 @@ public class ClubSettings
 
     /// <summary>The age from which a member votes for themselves.</summary>
     public int AdultAge { get; set; }
+
+    /// <summary>
+    /// How many other members one member may vote for by proxy (volmacht), as the statutes allow. 0: no proxy voting.
+    /// </summary>
+    public int ProxyMaxPerHolder { get; set; } = 1;
 }

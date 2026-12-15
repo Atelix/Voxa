@@ -74,6 +74,9 @@ public sealed record ClubSettingsModel
 
     public required int AdultAge { get; init; }
 
+    /// <summary>How many other members one member may vote for by proxy; 0 when proxy voting is off.</summary>
+    public required int ProxyMaxPerHolder { get; init; }
+
     /// <summary>The fonts the app bundles; the font settings must be one of these.</summary>
     public required IReadOnlyList<string> AvailableFonts { get; init; }
 }
@@ -130,4 +133,8 @@ public sealed class ClubSettingsRequest
 
     [Range(12, 21)]
     public int AdultAge { get; init; } = 18;
+
+    /// <summary>How many other members one member may vote for by proxy (statutes); 0 turns proxy voting off.</summary>
+    [Range(0, 10)]
+    public int ProxyMaxPerHolder { get; init; } = 1;
 }

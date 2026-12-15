@@ -75,6 +75,20 @@
 											({{ $t("board.voters.guardian", { name: voter.guardianName }) }})</span
 										>
 									</div>
+									<div v-if="voter.proxyHolderId" class="text-body-medium">
+										<v-icon icon="mdi-account-arrow-right-outline" size="small" class="mr-1" />{{
+											$t("board.proxy.votesVia", { name: nameOf(voter.proxyHolderId) })
+										}}
+									</div>
+									<div v-if="holdsFor(voter).length" class="text-body-medium">
+										<v-icon icon="mdi-account-arrow-left-outline" size="small" class="mr-1" />{{
+											$t("board.proxy.holds", {
+												names: holdsFor(voter)
+													.map((v) => v.name)
+													.join(", "),
+											})
+										}}
+									</div>
 									<div v-if="voter.votedItemIds.length" class="text-body-medium text-success">
 										<v-icon icon="mdi-vote-outline" size="small" class="mr-1" />{{
 											$t("board.voters.votedOn", { items: votedItems(voter) })
@@ -82,6 +96,14 @@
 									</div>
 								</td>
 								<td class="text-right text-no-wrap">
+									<v-btn
+										v-if="list.proxyMaxPerHolder > 0 || voter.proxyHolderId"
+										icon="mdi-account-arrow-right-outline"
+										variant="text"
+										:color="voter.proxyHolderId ? 'primary' : undefined"
+										:aria-label="$t('board.proxy.giveFor', { name: voter.name })"
+										:title="$t('board.proxy.give')"
+										@click="openProxy(voter)" />
 									<template v-if="voter.codeSent">
 										<v-tooltip :text="deliveryLook(voter).label" location="start">
 											<template #activator="{ props: tip }">
@@ -184,12 +206,88 @@
 				</v-card-actions>
 			</v-card>
 		</v-dialog>
+		<v-dialog v-model="proxyDialog" max-width="520">
+			<v-card v-if="proxyVoter" :title="$t('board.proxy.title', { name: proxyVoter.name })">
+				<v-card-text>
+					<template v-if="!proxyPaperCode">
+						<p class="text-body-medium mb-4">{{ $t("board.proxy.lead", { name: proxyVoter.name }) }}</p>
+						<v-alert v-if="!list.proxyMaxPerHolder && !proxyVoter.proxyHolderId" type="info" variant="tonal">
+							{{ $t("board.proxy.off") }}
+						</v-alert>
+						<v-alert v-else-if="holdsFor(proxyVoter).length" type="info" variant="tonal">
+							{{ $t("board.proxy.holdsAll", { name: proxyVoter.name }) }}
+						</v-alert>
+						<template v-else>
+							<v-autocomplete
+								v-model="proxyHolderId"
+								:items="holderOptions"
+								item-title="name"
+								item-value="id"
+								:label="$t('board.proxy.holder', { name: proxyVoter.name })"
+								:hint="$t('board.proxy.holderHint', { max: list.proxyMaxPerHolder })"
+								persistent-hint
+								clearable
+								class="mb-2" />
+							<template v-if="proxyMoves">
+								<p class="text-body-medium mt-4 mb-2">
+									{{ $t("board.proxy.moveText", { name: proxyVoter.name, to: proxyTarget?.name }) }}
+								</p>
+								<v-radio-group v-model="proxyMethod" :label="$t('board.proxy.how')" hide-details class="mb-2">
+									<v-radio :value="CodeResetMethod.Mail" :label="$t('board.proxy.byMail', { to: proxyTarget?.name })" />
+									<v-radio :value="CodeResetMethod.Paper" :label="$t('board.voters.resetOnPaper')" />
+								</v-radio-group>
+								<v-text-field
+									v-if="proxyMethod === CodeResetMethod.Mail"
+									v-model="proxyEmail"
+									type="email"
+									:label="$t('board.voters.resetEmail')" />
+							</template>
+						</template>
+					</template>
+					<template v-else>
+						<v-alert type="warning" variant="tonal" class="mb-4">{{ $t("board.voters.paperOnce") }}</v-alert>
+						<div class="voxa-paper">
+							<div class="voxa-slip">
+								<div class="text-body-small">{{ meeting.name }}</div>
+								<div class="text-body-medium font-weight-bold">{{ proxyVoter.name }}</div>
+								<div v-if="proxyTarget && proxyTarget.id !== proxyVoter.id" class="text-body-small">
+									{{ $t("board.proxy.votesVia", { name: proxyTarget.name }) }}
+								</div>
+								<div class="voxa-heading voxa-slip__code">{{ proxyPaperCode }}</div>
+								<div class="text-body-small">{{ origin }}</div>
+							</div>
+						</div>
+					</template>
+				</v-card-text>
+				<v-card-actions>
+					<v-spacer />
+					<template v-if="!proxyPaperCode">
+						<v-btn variant="text" @click="proxyDialog = false">{{ $t("common.cancel") }}</v-btn>
+						<v-btn
+							color="primary"
+							variant="flat"
+							:disabled="
+								proxyHolderId === (proxyVoter.proxyHolderId ?? null) ||
+								(proxyMoves && proxyMethod === CodeResetMethod.Mail && !proxyEmail)
+							"
+							:loading="busy === 'proxy'"
+							@click="saveProxy"
+							>{{ $t(proxyHolderId ? "board.proxy.save" : "board.proxy.remove") }}</v-btn
+						>
+					</template>
+					<template v-else>
+						<v-btn variant="text" prepend-icon="mdi-printer" @click="print">{{ $t("common.print") }}</v-btn>
+						<v-btn color="primary" variant="flat" @click="proxyDialog = false">{{ $t("common.close") }}</v-btn>
+					</template>
+				</v-card-actions>
+			</v-card>
+		</v-dialog>
 		<v-snackbar v-model="snackbar" timeout="5000">{{ snackbarText }}</v-snackbar>
 	</div>
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from "vue"
+import { computed, reactive, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { CodeResetMethod, MailDelivery } from "@/logic/api"
 import type { MeetingModel, VoterImportResultModel, VoterListModel, VoterModel } from "@/logic/api"
@@ -213,6 +311,91 @@ const resetVoter = ref<VoterModel | null>(null)
 const resetMethod = ref<CodeResetMethod>(CodeResetMethod.Mail)
 const resetEmail = ref("")
 const resetPaperCode = ref<string | null>(null)
+
+const proxyDialog = ref(false)
+const proxyVoter = ref<VoterModel | null>(null)
+const proxyHolderId = ref<string | null>(null)
+const proxyMethod = ref<CodeResetMethod>(CodeResetMethod.Mail)
+const proxyEmail = ref("")
+const proxyPaperCode = ref<string | null>(null)
+
+function nameOf(id: string): string {
+	return props.list.voters.find((v) => v.id === id)?.name ?? ""
+}
+
+/** The members this one votes for by proxy. */
+function holdsFor(voter: VoterModel): VoterModel[] {
+	return props.list.voters.filter((v) => v.proxyHolderId === voter.id)
+}
+
+/**
+ * Who may vote for the member in the dialog: another member who did not give their own vote away and still has room
+ * under the club's limit. The current holder always stays in the list.
+ */
+const holderOptions = computed(() => {
+	const voter = proxyVoter.value
+	if (!voter) return []
+	return props.list.voters.filter(
+		(v) =>
+			v.id !== voter.id &&
+			!v.proxyHolderId &&
+			(v.id === voter.proxyHolderId ||
+				holdsFor(v).filter((p) => p.id !== voter.id).length < props.list.proxyMaxPerHolder)
+	)
+})
+
+/** Who votes with the member's code after saving: the chosen holder, or the member when the proxy is taken back. */
+const proxyTarget = computed(() => {
+	const voter = proxyVoter.value
+	if (!voter) return null
+	return proxyHolderId.value ? (props.list.voters.find((v) => v.id === proxyHolderId.value) ?? null) : voter
+})
+
+/** The member already has a code, so saving replaces it and sends the new one to whoever votes now. */
+const proxyMoves = computed(
+	() => !!proxyVoter.value?.codeSent && proxyHolderId.value !== (proxyVoter.value.proxyHolderId ?? null)
+)
+
+// A new code goes to the address of whoever votes with it now.
+watch(proxyTarget, (target) => {
+	proxyEmail.value = target?.email ?? ""
+	proxyMethod.value = proxyEmail.value ? CodeResetMethod.Mail : CodeResetMethod.Paper
+})
+
+function openProxy(voter: VoterModel): void {
+	proxyVoter.value = voter
+	proxyHolderId.value = voter.proxyHolderId ?? null
+	proxyEmail.value = proxyTarget.value?.email ?? ""
+	proxyMethod.value = proxyEmail.value ? CodeResetMethod.Mail : CodeResetMethod.Paper
+	proxyPaperCode.value = null
+	proxyDialog.value = true
+}
+
+async function saveProxy(): Promise<void> {
+	const voter = proxyVoter.value
+	if (!voter) return
+	const holderId = proxyHolderId.value
+	const method = proxyMethod.value
+	const result = await act(
+		"proxy",
+		async () =>
+			(
+				await api.admin.adminMeetingsVotersProxyUpdate(voter.id, String(props.meeting.id), {
+					holderId,
+					method,
+					email: proxyMoves.value && method === CodeResetMethod.Mail ? proxyEmail.value : null,
+				})
+			).data,
+		holderId ? t("board.proxy.saved") : t("board.proxy.removed", { name: voter.name })
+	)
+	if (!result) return
+	if (result.paperCode) {
+		proxyPaperCode.value = result.paperCode
+	} else {
+		proxyDialog.value = false
+	}
+	emit("changed")
+}
 
 /** The numbers of the agenda items a member voted on (never what they voted), in agenda order. */
 function votedItems(voter: VoterModel): string {

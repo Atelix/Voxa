@@ -35,9 +35,18 @@ public interface IVoterLogic
     /// <summary>
     /// Signs a member in at the door as present. A member without a code gets one now, mailed or on paper, so codes can
     /// go only to the members who came; a member who already has a code keeps it. Signing in again changes nothing.
+    /// Members this one votes for by proxy who have no code yet get theirs now too, in the same mail or on paper.
     /// </summary>
+    /// <exception cref="DomainConflictException">Another member votes for this one by proxy.</exception>
     /// <exception cref="DomainValidationException">No address to mail to, or the provider refused the mail; the member is not signed in then.</exception>
     Task<CheckInResultModel> CheckInAsync(Guid voterId, CheckInRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Records or takes back a proxy (volmacht): <paramref name="voterId"/> votes through another member of the meeting.
+    /// A code the member already has is replaced and goes to whoever votes now; see <see cref="ProxyRequest"/>.
+    /// </summary>
+    /// <exception cref="DomainValidationException">Proxy voting is off, the holder is not allowed to take it (own proxy, chain or limit), or the mail could not go out.</exception>
+    Task<ProxyResultModel> SetProxyAsync(Guid voterId, ProxyRequest request, CancellationToken cancellationToken);
 
     /// <summary>Creates a code on a paper slip for that many voters without an address who have no code yet.</summary>
     Task<PaperCodesModel> CreatePaperCodesAsync(Guid meetingId, PaperCodesRequest request, CancellationToken cancellationToken);

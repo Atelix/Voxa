@@ -25,7 +25,19 @@
 					<span v-if="member.guardianName"> ({{ $t("board.voters.guardian", { name: member.guardianName }) }})</span>
 				</v-list-item-subtitle>
 				<template #append>
-					<v-chip v-if="member.checkedIn" color="success" variant="tonal" size="small" prepend-icon="mdi-account-check">
+					<v-chip
+						v-if="member.proxyHolderId"
+						variant="tonal"
+						size="small"
+						prepend-icon="mdi-account-arrow-right-outline">
+						{{ $t("board.proxy.checkInVia", { name: nameOf(member.proxyHolderId) }) }}
+					</v-chip>
+					<v-chip
+						v-else-if="member.checkedIn"
+						color="success"
+						variant="tonal"
+						size="small"
+						prepend-icon="mdi-account-check">
 						{{ $t("board.checkIn.isPresent") }}
 					</v-chip>
 					<v-btn
@@ -47,7 +59,10 @@
 				<v-card-text>
 					<template v-if="!results.length">
 						<p v-if="voter.codeSent" class="text-body-medium">{{ $t("board.checkIn.hasCode") }}</p>
-						<template v-else>
+						<p v-if="proxies.length" class="text-body-medium" :class="{ 'mt-2': voter.codeSent }">
+							{{ $t("board.proxy.checkInAlso", { names: proxies.map((p) => p.name).join(", ") }) }}
+						</p>
+						<template v-if="needsCode">
 							<v-radio-group v-model="method" :label="$t('board.checkIn.how')" hide-details class="mb-2">
 								<v-radio :value="CodeResetMethod.Mail" :label="$t('board.checkIn.byMail')" />
 								<v-radio :value="CodeResetMethod.Paper" :label="$t('board.checkIn.onPaper')" />
@@ -136,7 +151,7 @@
 						<v-btn
 							color="primary"
 							variant="flat"
-							:disabled="!voter.codeSent && method === CodeResetMethod.Mail && !email"
+							:disabled="needsCode && method === CodeResetMethod.Mail && !email"
 							:loading="action.pending.value"
 							@click="signIn"
 							>{{ $t("board.checkIn.confirm") }}</v-btn
@@ -144,7 +159,7 @@
 					</template>
 					<template v-else>
 						<v-btn
-							v-if="!slips.length && results.some((r) => r.voter.codeSent)"
+							v-if="!slips.length && mailedVoters.length"
 							variant="text"
 							prepend-icon="mdi-qrcode"
 							:loading="action.pending.value"
@@ -233,12 +248,36 @@ const slipLink = computed(() =>
 )
 
 /** Where the code went by mail, when one did. */
-const mailedTo = computed(() => results.value.find((r) => r.codeIssued && !r.paperCode)?.voter.email ?? null)
+const mailedTo = computed(
+	() => results.value.find((r) => (r.codeIssued || r.proxies.length) && !r.paperCode)?.voter.email ?? null
+)
+
+/** The members whose code just went out by mail (also those voted for by proxy): the codes "Toon als QR-code" replaces. */
+const mailedVoters = computed(() =>
+	results.value.flatMap((r) => [
+		...(r.voter.codeSent && !r.paperCode ? [r.voter] : []),
+		...r.proxies.filter((p) => !p.paperCode).map((p) => p.voter),
+	])
+)
+
+/** The members the member in the dialog votes for by proxy who have no code yet: they get it at this sign-in. */
+const proxies = computed(() =>
+	voter.value ? props.list.voters.filter((v) => v.proxyHolderId === voter.value?.id && !v.codeSent) : []
+)
+
+/** Whether signing in makes codes now: the member's own, or those of the members they vote for by proxy. */
+const needsCode = computed(() => !!voter.value && (!voter.value.codeSent || proxies.value.length > 0))
+
+function nameOf(id: string): string {
+	return props.list.voters.find((v) => v.id === id)?.name ?? ""
+}
 
 function open(member: VoterModel): void {
 	voter.value = member
 	household.value = member.email
-		? props.list.voters.filter((v) => v.id !== member.id && v.email === member.email && !v.checkedIn)
+		? props.list.voters.filter(
+				(v) => v.id !== member.id && v.email === member.email && !v.checkedIn && !v.proxyHolderId
+			)
 		: []
 	alsoIds.value = household.value.map((v) => v.id)
 	method.value = member.email ? CodeResetMethod.Mail : CodeResetMethod.Paper
@@ -270,13 +309,18 @@ async function signIn(): Promise<void> {
 	})
 	if (!done.length) return
 	results.value = done
-	slips.value = done.flatMap((r) => (r.paperCode ? [{ name: r.voter.name, code: r.paperCode }] : []))
+	slips.value = done.flatMap((r) => [
+		...(r.paperCode ? [{ name: r.voter.name, code: r.paperCode }] : []),
+		...r.proxies.flatMap((p) =>
+			p.paperCode ? [{ name: t("board.proxy.slipName", { name: p.voter.name }), code: p.paperCode }] : []
+		),
+	])
 	search.value = ""
 }
 
 /** The mail is slow or not on the member's phone: replace the codes with ones shown here; the mailed ones stop working. */
 async function toPaper(): Promise<void> {
-	const mailed = results.value.filter((r) => r.voter.codeSent && !r.paperCode).map((r) => r.voter)
+	const mailed = mailedVoters.value
 	const shown: SlipCode[] = []
 	await action.run(async () => {
 		for (const member of mailed) {
@@ -284,7 +328,8 @@ async function toPaper(): Promise<void> {
 				method: CodeResetMethod.Paper,
 				email: null,
 			})
-			if (reset.data.paperCode) shown.push({ name: member.name, code: reset.data.paperCode })
+			const name = member.proxyHolderId ? t("board.proxy.slipName", { name: member.name }) : member.name
+			if (reset.data.paperCode) shown.push({ name, code: reset.data.paperCode })
 		}
 	})
 	if (shown.length) emit("changed")
