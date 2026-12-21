@@ -161,6 +161,11 @@ public class AdminVotersController(IVoterLogic voterLogic) : ControllerBase
     public async Task<ActionResult<CheckInResultModel>> CheckIn(Guid voterId, CheckInRequest request, CancellationToken cancellationToken) =>
         await voterLogic.CheckInAsync(voterId, request, cancellationToken);
 
+    /// <summary>Records or takes back a proxy: another member votes for this one and holds their code.</summary>
+    [HttpPut("{voterId:guid}/proxy")]
+    public async Task<ActionResult<ProxyResultModel>> Proxy(Guid voterId, ProxyRequest request, CancellationToken cancellationToken) =>
+        await voterLogic.SetProxyAsync(voterId, request, cancellationToken);
+
     /// <summary>Codes for paper slips, shown once.</summary>
     [HttpPost("paper")]
     public async Task<ActionResult<PaperCodesModel>> Paper(Guid meetingId, PaperCodesRequest request, CancellationToken cancellationToken) =>

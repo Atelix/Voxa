@@ -223,12 +223,15 @@ watch(archived, (value) => {
 })
 
 /**
- * A member signed in at the door. Only that member changes, so the list is updated in place; the meeting is loaded
+ * A member signed in at the door. Only that member (and those they vote for by proxy) changes, so the list is updated in place; the meeting is loaded
  * again only when this first code makes it ready to open items.
  */
 function checkedIn(result: CheckInResultModel): void {
-	if (voters.data.value) voters.data.value = withVoter(voters.data.value, result.voter)
-	if (result.codeIssued && live.value?.meeting.status !== MeetingStatus.Ready) void load()
+	// The members this one votes for by proxy got their code too.
+	if (voters.data.value)
+		voters.data.value = [result.voter, ...result.proxies.map((p) => p.voter)].reduce(withVoter, voters.data.value)
+	if ((result.codeIssued || result.proxies.length > 0) && live.value?.meeting.status !== MeetingStatus.Ready)
+		void load()
 }
 
 async function load(): Promise<void> {

@@ -223,6 +223,11 @@ export interface CheckInResultModel {
   codeIssued: boolean;
   /** With Voxa.Abstractions.Models.CodeResetMethod.Paper: the new code, shown once and stored only as a hash. */
   paperCode: string | null;
+  /**
+   * The members this one votes for by proxy who got their code now, in the same mail or on paper with this
+   * member's.
+   */
+  proxies: ProxyCodeModel[];
 }
 
 /** An error the PWA caught in the browser. Every field is capped so a report cannot flood the logs or the error webhook. */
@@ -301,6 +306,11 @@ export interface ClubSettingsModel {
   minorVoting: MinorVoting;
   /** @format int32 */
   adultAge: number;
+  /**
+   * How many other members one member may vote for by proxy; 0 when proxy voting is off.
+   * @format int32
+   */
+  proxyMaxPerHolder: number;
   /** The fonts the app bundles; the font settings must be one of these. */
   availableFonts: string[];
 }
@@ -378,6 +388,13 @@ export interface ClubSettingsRequest {
    * @max 21
    */
   adultAge?: number;
+  /**
+   * How many other members one member may vote for by proxy (statutes); 0 turns proxy voting off.
+   * @format int32
+   * @min 0
+   * @max 10
+   */
+  proxyMaxPerHolder?: number;
 }
 
 /** Everything worth keeping after the season: per meeting, the totals of every item. */
@@ -602,6 +619,41 @@ export interface ProblemDetails {
   [key: string]: any;
 }
 
+/** A code issued for a member who votes by proxy; it went to the member who holds the proxy. */
+export interface ProxyCodeModel {
+  voter: VoterModel;
+  /** On paper: the code, shown once and stored only as a hash. By mail: null. */
+  paperCode: string | null;
+}
+
+/**
+ * Records or takes back a proxy (volmacht): another member of the meeting votes for this one. When this member
+ * already has a code, it is replaced and the new one goes to whoever votes now (the holder, or the member again when
+ * the proxy is taken back), by mail or on paper; the old code stops working and the items it voted on stay voted.
+ */
+export interface ProxyRequest {
+  /**
+   * The member who will vote for this one. Empty: the member votes again themselves.
+   * @format uuid
+   */
+  holderId?: string | null;
+  /** How a reset code reaches the member. */
+  method?: CodeResetMethod;
+  /**
+   * With Voxa.Abstractions.Models.CodeResetMethod.Mail: another address. Empty: the address on the list.
+   * @format email
+   * @minLength 0
+   * @maxLength 320
+   */
+  email?: string | null;
+}
+
+export interface ProxyResultModel {
+  voter: VoterModel;
+  /** With Voxa.Abstractions.Models.CodeResetMethod.Paper and a code that moved: the new code, shown once. */
+  paperCode: string | null;
+}
+
 /** Replaces a member's code with a new one; the old code stops working. */
 export interface ResetCodeRequest {
   /** How a reset code reaches the member. */
@@ -782,6 +834,16 @@ export interface VoterListModel {
    * @format int32
    */
   codesReset: number;
+  /**
+   * Members who vote through another member by proxy.
+   * @format int32
+   */
+  proxies: number;
+  /**
+   * How many other members one member may vote for by proxy (club setting); 0 when proxy voting is off.
+   * @format int32
+   */
+  proxyMaxPerHolder: number;
   voters: VoterModel[];
 }
 
@@ -802,6 +864,11 @@ export interface VoterModel {
    * member voted, never what.
    */
   votedItemIds: string[];
+  /**
+   * The member who votes for this one by proxy and holds their code, or null.
+   * @format uuid
+   */
+  proxyHolderId: string | null;
 }
 
 export interface VoterRequest {
@@ -1704,6 +1771,29 @@ export class Api<
       this.request<CheckInResultModel, any>({
         path: `/api/admin/meetings/${meetingId}/voters/${voterId}/check-in`,
         method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AdminVoters
+     * @name AdminMeetingsVotersProxyUpdate
+     * @summary Records or takes back a proxy: another member votes for this one and holds their code.
+     * @request PUT:/api/admin/meetings/{meetingId}/voters/{voterId}/proxy
+     */
+    adminMeetingsVotersProxyUpdate: (
+      voterId: string,
+      meetingId: string,
+      data: ProxyRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<ProxyResultModel, any>({
+        path: `/api/admin/meetings/${meetingId}/voters/${voterId}/proxy`,
+        method: "PUT",
         body: data,
         type: ContentType.Json,
         format: "json",
