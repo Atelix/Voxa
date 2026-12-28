@@ -297,4 +297,31 @@
   <data name="Trial.NewCandidate" xml:space="preserve">
     <value>New candidate</value>
   </data>
+  <data name="Error.ProxyOff" xml:space="preserve">
+    <value>Proxy voting is off in the settings (Rules from the statutes).</value>
+  </data>
+  <data name="Error.ProxySelf" xml:space="preserve">
+    <value>A member cannot hold their own proxy.</value>
+  </data>
+  <data name="Error.ProxyHolderGaveProxy" xml:space="preserve">
+    <value>{0} has given their own vote to someone else by proxy, so cannot vote for another member.</value>
+  </data>
+  <data name="Error.ProxyVoterHolds" xml:space="preserve">
+    <value>{0} votes for another member by proxy, so cannot give their own vote away. Take that proxy back first.</value>
+  </data>
+  <data name="Error.ProxyLimit" xml:space="preserve">
+    <value>{0} already holds the most proxies the statutes allow ({1}).</value>
+  </data>
+  <data name="Error.CheckInHasProxy" xml:space="preserve">
+    <value>{0} votes for this member by proxy. Take the proxy back first to sign this member in.</value>
+  </data>
+  <data name="Voter.ProxyName" xml:space="preserve">
+    <value>{0} (proxy: {1})</value>
+  </data>
+  <data name="Mail.CodeForProxy" xml:space="preserve">
+    <value>Voting code for {0} (proxy)</value>
+  </data>
+  <data name="Mail.ProxyFor" xml:space="preserve">
+    <value>{0} gave you their vote by proxy: with this code you vote for {0}.</value>
+  </data>
 </root>

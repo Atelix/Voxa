@@ -297,4 +297,31 @@
   <data name="Trial.NewCandidate" xml:space="preserve">
     <value>Nieuwe kandidaat</value>
   </data>
+  <data name="Error.ProxyOff" xml:space="preserve">
+    <value>Stemmen bij volmacht staat uit in de instellingen (Regels uit de statuten).</value>
+  </data>
+  <data name="Error.ProxySelf" xml:space="preserve">
+    <value>Een lid kan geen volmacht aan zichzelf geven.</value>
+  </data>
+  <data name="Error.ProxyHolderGaveProxy" xml:space="preserve">
+    <value>{0} heeft de eigen stem al bij volmacht aan iemand anders gegeven en kan dus niet voor een ander lid stemmen.</value>
+  </data>
+  <data name="Error.ProxyVoterHolds" xml:space="preserve">
+    <value>{0} stemt bij volmacht voor een ander lid en kan de eigen stem dus niet weggeven. Trek die volmacht eerst in.</value>
+  </data>
+  <data name="Error.ProxyLimit" xml:space="preserve">
+    <value>{0} heeft al het maximum aantal volmachten volgens de statuten ({1}).</value>
+  </data>
+  <data name="Error.CheckInHasProxy" xml:space="preserve">
+    <value>{0} stemt bij volmacht voor dit lid. Trek de volmacht eerst in om dit lid aan te melden.</value>
+  </data>
+  <data name="Voter.ProxyName" xml:space="preserve">
+    <value>{0} (volmacht: {1})</value>
+  </data>
+  <data name="Mail.CodeForProxy" xml:space="preserve">
+    <value>Stemcode voor {0} (volmacht)</value>
+  </data>
+  <data name="Mail.ProxyFor" xml:space="preserve">
+    <value>{0} heeft je een volmacht gegeven: met deze code stem je voor {0}.</value>
+  </data>
 </root>

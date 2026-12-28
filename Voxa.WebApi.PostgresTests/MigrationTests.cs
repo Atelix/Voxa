@@ -71,6 +71,46 @@ public sealed class MigrationTests(PostgresFixture database)
     }
 
     [Fact]
+    public async Task ProxiesGoWithTheirMembersWhenTheListOrTheMeetingIsDeleted()
+    {
+        Guid meetingId;
+        await using (var setup = database.CreateContext())
+        {
+            var meeting = new Meeting { Name = "ALV", StartsAt = DateTime.UtcNow, CreatedAt = DateTime.UtcNow };
+            var holder = new Voter { Name = "Houder", Meeting = meeting };
+            _ = setup.Voters.Add(new Voter { Name = "Gever", Meeting = meeting, ProxyHolder = holder });
+            _ = setup.Voters.Add(new Voter { Name = "Gever Twee", Meeting = meeting, ProxyHolder = holder });
+            _ = await setup.SaveChangesAsync();
+            meetingId = meeting.Id;
+        }
+
+        // Removing the holder alone takes the proxies back; the members stay.
+        await using (var context = database.CreateContext())
+        {
+            _ = await context.Voters.Where(v => v.MeetingId == meetingId && v.Name == "Houder").ExecuteDeleteAsync();
+            Assert.Equal(2, await context.Voters.CountAsync(v => v.MeetingId == meetingId && v.ProxyHolderId == null));
+        }
+
+        // Archiving loads the list and removes it at once, holders and givers together.
+        await using (var context = database.CreateContext())
+        {
+            var meeting = await context.Meetings.Include(static m => m.Voters).SingleAsync(m => m.Id == meetingId);
+            var holder = meeting.Voters.First();
+            foreach (var voter in meeting.Voters.Skip(1))
+            {
+                voter.ProxyHolder = holder;
+            }
+
+            _ = await context.SaveChangesAsync();
+            context.Voters.RemoveRange(meeting.Voters);
+            _ = await context.SaveChangesAsync();
+        }
+
+        await using var check = database.CreateContext();
+        Assert.False(await check.Voters.AnyAsync(v => v.MeetingId == meetingId));
+    }
+
+    [Fact]
     public async Task VotesAtTheSameMomentAreAllCountedAndACodeOnlyOnce()
     {
         var codes = new CodeService(Options.Create(new CodeOptions { Pepper = "pg" }));

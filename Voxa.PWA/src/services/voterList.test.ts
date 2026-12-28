@@ -13,6 +13,7 @@ function voter(id: string, changes: Partial<VoterModel> = {}): VoterModel {
 		mailDelivery: MailDelivery.None,
 		mailError: null,
 		votedItemIds: [],
+		proxyHolderId: null,
 		...changes,
 	}
 }
@@ -26,6 +27,8 @@ const list: VoterListModel = {
 	deliveryTracking: true,
 	undelivered: 1,
 	codesReset: 2,
+	proxies: 0,
+	proxyMaxPerHolder: 1,
 	voters: [
 		voter("a", { codeSent: true, mailDelivery: MailDelivery.Failed, votedItemIds: ["item-1"] }),
 		voter("b", { email: null }),
@@ -54,5 +57,12 @@ describe("withVoter", () => {
 
 		expect(updated.voters[0]?.votedItemIds).toEqual(["item-1"])
 		expect(list.voters[0]?.checkedIn).toBe(false)
+	})
+
+	it("counts the members who vote through another member by proxy", () => {
+		const updated = withVoter(list, voter("c", { proxyHolderId: "a" }))
+
+		expect(updated.proxies).toBe(1)
+		expect(updated.proxyMaxPerHolder).toBe(1)
 	})
 })

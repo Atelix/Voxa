@@ -31,6 +31,7 @@ public sealed class VoterLogic(
     public async Task<VoterListModel> ListAsync(Guid meetingId, CancellationToken cancellationToken)
     {
         var meeting = await EnsureMeetingAsync(meetingId, cancellationToken);
+        var settings = await club.GetAsync(cancellationToken);
         var voters = await context.Voters.AsNoTracking().Where(v => v.MeetingId == meetingId).OrderBy(static v => v.Name).ToListAsync(cancellationToken);
         // Which items each member's code voted on: participation only, the choice is never stored.
         var voted = (await context.CodeUses.AsNoTracking()
@@ -48,6 +49,8 @@ public sealed class VoterLogic(
             DeliveryTracking = mailOptions.Value.TracksDelivery,
             Undelivered = voters.Count(static v => v.MailDelivery == MailDelivery.Failed),
             CodesReset = meeting.CodesReset,
+            Proxies = voters.Count(static v => v.ProxyHolderId is not null),
+            ProxyMaxPerHolder = settings.ProxyMaxPerHolder,
             Voters = [.. voters.Select(v => ToModel(v, v.VotingCodeId is { } codeId ? [.. voted[codeId]] : []))],
         };
     }
@@ -76,7 +79,8 @@ public sealed class VoterLogic(
 
     public async Task DeleteAsync(Guid voterId, CancellationToken cancellationToken)
     {
-        var voter = await context.Voters.FirstOrDefaultAsync(v => v.Id == voterId, cancellationToken)
+        // The members this one would vote for by proxy are loaded so their proxy is taken back with them.
+        var voter = await context.Voters.Include(static v => v.Proxies).FirstOrDefaultAsync(v => v.Id == voterId, cancellationToken)
                     ?? throw new ObjectNotFoundException(nameof(Voter), voterId);
         if (voter.CodeSent)
         {
@@ -92,10 +96,12 @@ public sealed class VoterLogic(
         var meeting = await EnsureMeetingAsync(meetingId, cancellationToken);
         var settings = await club.GetAsync(cancellationToken);
         EnsureSender(settings);
-        var pending = await context.Voters.Where(v => v.MeetingId == meetingId && !v.CodeSent && v.Email != null).ToListAsync(cancellationToken);
-        var withoutEmail = await context.Voters.CountAsync(v => v.MeetingId == meetingId && !v.CodeSent && v.Email == null, cancellationToken);
-        // One mail per address: a parent of several youth members gets all their codes together.
-        var batches = pending.GroupBy(static v => v.Email!.Trim().ToUpperInvariant()).Select(static g => g.OrderBy(static v => v.Name).ToList()).ToArray();
+        // A code for a member who votes by proxy goes to the member who holds the proxy.
+        var unsent = await context.Voters.Include(static v => v.ProxyHolder).Where(v => v.MeetingId == meetingId && !v.CodeSent).ToListAsync(cancellationToken);
+        var pending = unsent.Where(static v => Recipient(v) is not null).ToList();
+        var withoutEmail = unsent.Count - pending.Count;
+        // One mail per address: a parent of several youth members, or a member with a proxy, gets all their codes together.
+        var batches = pending.GroupBy(static v => Recipient(v)!.Trim().ToUpperInvariant()).Select(static g => g.OrderBy(static v => v.ProxyHolderId is not null).ThenBy(static v => v.Name).ToList()).ToArray();
 
         int sent = 0, failed = 0;
         foreach (var chunk in batches.Chunk(SaveEvery))
@@ -107,7 +113,7 @@ public sealed class VoterLogic(
                 break;
             }
 
-            var mails = chunk.Select(batch => PrepareCodes(meeting, settings, batch, batch[0].Email!)).ToArray();
+            var mails = chunk.Select(batch => PrepareCodes(meeting, settings, batch, Recipient(batch[0])!)).ToArray();
             var delivered = new bool[mails.Length];
             await Parallel.ForEachAsync(
                 Enumerable.Range(0, mails.Length),
@@ -134,7 +140,7 @@ public sealed class VoterLogic(
     public async Task<ResetCodeResultModel> ResetCodeAsync(Guid voterId, ResetCodeRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var voter = await context.Voters.Include(static v => v.VotingCode).FirstOrDefaultAsync(v => v.Id == voterId, cancellationToken)
+        var voter = await context.Voters.Include(static v => v.VotingCode).Include(static v => v.ProxyHolder).FirstOrDefaultAsync(v => v.Id == voterId, cancellationToken)
                     ?? throw new ObjectNotFoundException(nameof(Voter), voterId);
         var meeting = await EnsureMeetingAsync(voter.MeetingId, cancellationToken);
         if (voter.VotingCode is null)
@@ -155,12 +161,12 @@ public sealed class VoterLogic(
 
         var settings = await club.GetAsync(cancellationToken);
         EnsureSender(settings);
-        var to = Mapping.Clean(request.Email) ?? voter.Email
+        var to = Mapping.Clean(request.Email) ?? Recipient(voter)
                  ?? throw new DomainValidationException(Texts.Get("Error.ResetNoEmail"));
         // A mail that did not arrive held the codes of everyone at that address, so they all get a new one; otherwise
         // only this member's code is replaced.
         var batch = voter.MailDelivery == MailDelivery.Failed && voter.MailReference is { } reference
-            ? await context.Voters.Include(static v => v.VotingCode)
+            ? await context.Voters.Include(static v => v.VotingCode).Include(static v => v.ProxyHolder)
                            .Where(v => v.MeetingId == voter.MeetingId && v.MailReference == reference && v.VotingCode != null)
                            .OrderBy(static v => v.Name).ToListAsync(cancellationToken)
             : [voter];
@@ -169,7 +175,8 @@ public sealed class VoterLogic(
             throw new DomainValidationException(Texts.Get("Error.ResetRefused"));
         }
 
-        foreach (var member in batch)
+        // The address belongs to whoever received the mail: a member who votes by proxy keeps their own.
+        foreach (var member in batch.Where(static m => m.ProxyHolderId is null))
         {
             member.Email = to;
         }
@@ -181,26 +188,38 @@ public sealed class VoterLogic(
     public async Task<CheckInResultModel> CheckInAsync(Guid voterId, CheckInRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var voter = await context.Voters.FirstOrDefaultAsync(v => v.Id == voterId, cancellationToken)
+        var voter = await context.Voters.Include(static v => v.ProxyHolder).FirstOrDefaultAsync(v => v.Id == voterId, cancellationToken)
                     ?? throw new ObjectNotFoundException(nameof(Voter), voterId);
         var meeting = await EnsureMeetingAsync(voter.MeetingId, cancellationToken);
-        string? paperCode = null;
+        if (voter.ProxyHolder is { } holder)
+        {
+            throw new DomainConflictException(Texts.Format("Error.CheckInHasProxy", holder.Name));
+        }
+
         // A member who already has a code (mailed before the meeting, or signed in before) keeps it: one code per member.
         var issue = !voter.CodeSent;
-        if (issue && request.Method == CodeResetMethod.Paper)
+        // The members this one votes for by proxy get their code with this member's, when they have none yet.
+        var proxies = await context.Voters.Where(v => v.ProxyHolderId == voter.Id && !v.CodeSent).OrderBy(static v => v.Name).ToListAsync(cancellationToken);
+        var batch = issue ? [voter, .. proxies] : proxies;
+        var paperCodes = new Dictionary<Guid, string>();
+        if (batch.Count > 0 && request.Method == CodeResetMethod.Paper)
         {
-            paperCode = codes.Generate();
-            voter.VotingCode = Issue(meeting, paperCode);
-            voter.CodeSent = true;
+            foreach (var member in batch)
+            {
+                var code = codes.Generate();
+                member.VotingCode = Issue(meeting, code);
+                member.CodeSent = true;
+                paperCodes[member.Id] = code;
+            }
         }
-        else if (issue)
+        else if (batch.Count > 0)
         {
             var settings = await club.GetAsync(cancellationToken);
             EnsureSender(settings);
             var to = Mapping.Clean(request.Email) ?? voter.Email
                      ?? throw new DomainValidationException(Texts.Get("Error.ResetNoEmail"));
-            // Only this member's code, also when others share the address: each member signs in for themselves.
-            if (!await MailCodesAsync(meeting, settings, [voter], to, (member, code) => member.VotingCode = Issue(meeting, code), cancellationToken))
+            // Only this member's codes, also when others share the address: each member signs in for themselves.
+            if (!await MailCodesAsync(meeting, settings, batch, to, (member, code) => member.VotingCode = Issue(meeting, code), cancellationToken))
             {
                 throw new DomainValidationException(Texts.Get("Error.CheckInRefused"));
             }
@@ -210,7 +229,64 @@ public sealed class VoterLogic(
 
         voter.CheckedIn = true;
         _ = await context.SaveChangesAsync(cancellationToken);
-        return new CheckInResultModel { Voter = ToModel(voter), CodeIssued = issue, PaperCode = paperCode };
+        return new CheckInResultModel
+        {
+            Voter = ToModel(voter),
+            CodeIssued = issue,
+            PaperCode = paperCodes.GetValueOrDefault(voter.Id),
+            Proxies = [.. proxies.Select(p => new ProxyCodeModel { Voter = ToModel(p), PaperCode = paperCodes.GetValueOrDefault(p.Id) })],
+        };
+    }
+
+    public async Task<ProxyResultModel> SetProxyAsync(Guid voterId, ProxyRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var voter = await context.Voters.Include(static v => v.VotingCode).FirstOrDefaultAsync(v => v.Id == voterId, cancellationToken)
+                    ?? throw new ObjectNotFoundException(nameof(Voter), voterId);
+        var meeting = await EnsureMeetingAsync(voter.MeetingId, cancellationToken);
+        if (request.HolderId == voter.ProxyHolderId)
+        {
+            return new ProxyResultModel { Voter = ToModel(voter), PaperCode = null };
+        }
+
+        var settings = await club.GetAsync(cancellationToken);
+        Voter? holder = null;
+        if (request.HolderId is { } holderId)
+        {
+            holder = await EnsureProxyHolderAsync(voter, holderId, settings, cancellationToken);
+        }
+
+        voter.ProxyHolderId = holder?.Id;
+        voter.ProxyHolder = holder;
+        string? paperCode = null;
+        // A code that already went out moves to whoever votes now, like a reset: the old one stops working, so the
+        // member and the holder never both hold a working code, and the items it voted on stay voted.
+        if (voter.VotingCode is not null && request.Method == CodeResetMethod.Paper)
+        {
+            paperCode = codes.Generate();
+            Rehash(meeting, voter, paperCode);
+            voter.MailDelivery = MailDelivery.None;
+            voter.MailReference = null;
+            voter.MailError = null;
+        }
+        else if (voter.VotingCode is not null)
+        {
+            EnsureSender(settings);
+            var to = Mapping.Clean(request.Email) ?? Recipient(voter)
+                     ?? throw new DomainValidationException(Texts.Get("Error.ResetNoEmail"));
+            if (!await MailCodesAsync(meeting, settings, [voter], to, (member, code) => Rehash(meeting, member, code), cancellationToken))
+            {
+                throw new DomainValidationException(Texts.Get("Error.ResetRefused"));
+            }
+
+            if (holder is null)
+            {
+                voter.Email = to;
+            }
+        }
+
+        _ = await context.SaveChangesAsync(cancellationToken);
+        return new ProxyResultModel { Voter = ToModel(voter), PaperCode = paperCode };
     }
 
     public async Task<PaperCodesModel> CreatePaperCodesAsync(Guid meetingId, PaperCodesRequest request, CancellationToken cancellationToken)
@@ -219,20 +295,24 @@ public sealed class VoterLogic(
         var meeting = await EnsureMeetingAsync(meetingId, cancellationToken);
         // One code per member: slips only for members without an address who have no code yet, so the board cannot
         // make extra codes. Each slip names its member and its hash is linked to them, so a lost slip can be reset.
-        var served = await context.Voters.Where(v => v.MeetingId == meetingId && !v.CodeSent && v.Email == null)
+        var served = await context.Voters.Include(static v => v.ProxyHolder)
+                                  .Where(v => v.MeetingId == meetingId && !v.CodeSent && (v.ProxyHolder != null ? v.ProxyHolder.Email == null : v.Email == null))
                                   .OrderBy(static v => v.Name).Take(request.Count + 1).ToListAsync(cancellationToken);
         if (request.Count > served.Count)
         {
             throw new DomainValidationException(Texts.Format("Error.PaperTooMany", served.Count));
         }
 
+        // The slip is for the member, so it is in the meeting's language, like the code mail.
+        var language = CodeMail.Language(meeting, await club.GetAsync(cancellationToken));
         var created = new List<PaperCodeModel>(request.Count);
         foreach (var voter in served.Take(request.Count))
         {
             var code = codes.Generate();
             voter.VotingCode = Issue(meeting, code);
             voter.CodeSent = true;
-            created.Add(new PaperCodeModel { Name = voter.Name, Code = code });
+            var name = voter.ProxyHolder is { } holder ? Texts.FormatIn(language, "Voter.ProxyName", voter.Name, holder.Name) : voter.Name;
+            created.Add(new PaperCodeModel { Name = name, Code = code });
         }
 
         _ = await context.SaveChangesAsync(cancellationToken);
@@ -319,6 +399,46 @@ public sealed class VoterLogic(
             Skipped = skipped,
         };
     }
+
+    /// <summary>
+    /// Checks that the member <paramref name="holderId"/> may vote for <paramref name="voter"/>: proxy voting is on, the holder is
+    /// another member of the meeting, neither passes a vote on twice (no chains), and the holder stays within the limit.
+    /// </summary>
+    private async Task<Voter> EnsureProxyHolderAsync(Voter voter, Guid holderId, ClubSettings settings, CancellationToken cancellationToken)
+    {
+        if (settings.ProxyMaxPerHolder <= 0)
+        {
+            throw new DomainValidationException(Texts.Get("Error.ProxyOff"));
+        }
+
+        var holder = await context.Voters.FirstOrDefaultAsync(v => v.Id == holderId && v.MeetingId == voter.MeetingId, cancellationToken)
+                     ?? throw new ObjectNotFoundException(nameof(Voter), holderId);
+        if (holder.Id == voter.Id)
+        {
+            throw new DomainValidationException(Texts.Get("Error.ProxySelf"));
+        }
+
+        if (holder.ProxyHolderId is not null)
+        {
+            throw new DomainValidationException(Texts.Format("Error.ProxyHolderGaveProxy", holder.Name));
+        }
+
+        if (await context.Voters.AnyAsync(v => v.ProxyHolderId == voter.Id, cancellationToken))
+        {
+            throw new DomainValidationException(Texts.Format("Error.ProxyVoterHolds", voter.Name));
+        }
+
+        var held = await context.Voters.CountAsync(v => v.ProxyHolderId == holder.Id && v.Id != voter.Id, cancellationToken);
+        if (held >= settings.ProxyMaxPerHolder)
+        {
+            throw new DomainValidationException(Texts.Format("Error.ProxyLimit", holder.Name, settings.ProxyMaxPerHolder));
+        }
+
+        return holder;
+    }
+
+    /// <summary>Where a member's code goes: the proxy holder's address when someone votes for them, else their own.</summary>
+    private static string? Recipient(Voter voter) => voter.ProxyHolder is { } holder ? holder.Email : voter.Email;
 
     /// <summary>One member is one voter: the same name with the same address (or both without one) is a duplicate.</summary>
     private static bool SameVoter(Voter a, Voter b) =>
@@ -413,6 +533,7 @@ public sealed class VoterLogic(
         MailDelivery = voter.MailDelivery,
         MailError = voter.MailError,
         VotedItemIds = votedItemIds,
+        ProxyHolderId = voter.ProxyHolderId,
     };
 
     private sealed record PreparedMail(MailedCode[] Codes, OutgoingMail Message, Guid Reference);

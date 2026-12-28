@@ -8,7 +8,8 @@ sender and statute rules are settings in the app, so the same code runs for ever
 
 1. **Switch it on** a few weeks before the meeting (deploy, or start the server again).
 2. **Settings** (`/admin/settings`): club name, language ([languages.md](languages.md)), colours, fonts, logo,
-   mail sender, advance-voting term, the article of the statutes, and how minors vote. Import a preset such as
+   mail sender, advance-voting term, the article of the statutes, how minors vote, and how many proxies one member
+   may hold. Import a preset such as
    [`clubs/sittard-condors.json`](../clubs/sittard-condors.json) with **Instellingen importeren**, save, and upload
    its logo ([`clubs/sittard-condors-logo.png`](../clubs/sittard-condors-logo.png)).
 3. **Meeting** (`/admin`): create it, or copy last year's (the date moves a year ahead and the year in the name goes
@@ -16,6 +17,8 @@ sender and statute rules are settings in the app, so the same code runs for ever
    (candidates and seats; a blank option is added). Per item choose whether advance voting is allowed.
 4. **Voters**: upload the member list as CSV. Suspended members drop out;
    minors are left out, vote themselves, or get their code through a parent, as the settings say.
+   Record written proxies here: a member who cannot come votes through another member
+   ([Voting by proxy](#voting-by-proxy)).
 5. **Codes**: send a test mail to yourself, then send the codes. Members without an email address get a printed code
    (**Papieren codes**). Voters who share an address, such as a parent of several youth members, get one mail with a
    code per member and one link that opens the voting page with all of those codes.
@@ -45,10 +48,10 @@ sender and statute rules are settings in the app, so the same code runs for ever
   ([Resetting a code](#resetting-a-code)). The database therefore knows which member holds which code and on which
   items that code voted (the "used" marks), but never what it voted: votes are counters only. The member list shows
   per member on which items they voted (like an attendance list), never the choice; the board never sees codes.
-- Every code is the vote of one member, also when one person holds several (a parent voting for their children). The
-  voting page can hold several codes: a vote goes out once per selected code, all selected by default, and the voter
-  can untick a code to vote differently for that member. The codes stay in the browser tab; the server gets each vote
-  as a separate request and does not learn which codes were used together.
+- Every code is the vote of one member, also when one person holds several (a parent voting for their children, or
+  a member who holds a proxy). The voting page can hold several codes: a vote goes out once per selected code, all
+  selected by default, and the voter can untick a code to vote differently for that member. The codes stay in the
+  browser tab; the server gets each vote as a separate request and does not learn which codes were used together.
 - A vote raises counters (ballots per item and channel, choices per option and channel) and marks the code as used
   for that item, in one transaction. There is no row per vote, no timestamp and no code next to a choice, so the
   board cannot tell who voted what. See [Remaining risk](#remaining-risk-timing) for someone who watches the live
@@ -195,6 +198,27 @@ present, while the whole member list is imported. Search a member by name and ta
   when the meeting is archived. The turnout's base is the number of codes issued, so with sign-in only that is the
   number of members present who got a code. Advance voting needs codes beforehand, so turn it off for such a meeting.
 - There is no sign-out: a member who leaves early keeps their code.
+
+## Voting by proxy
+
+A member who cannot come can authorise another member in writing to vote for them (volmacht). The board checks the
+written proxy and records it with the proxy button next to the member in the member list, choosing the member who
+votes for them (the holder).
+
+- The member's code goes to the holder: in the holder's code mail, as **Stemcode voor ... (volmacht)** next to their
+  own, or when the holder signs in at the door (by mail or on the same slip). The voting page holds both codes, like a
+  parent's codes for youth members, and the holder can untick one to vote differently.
+- The member cannot vote themselves while the proxy stands: they get no code of their own and cannot sign in at the
+  door. To let them vote again, take the proxy back.
+- A member who already has a code when the proxy is recorded (or taken back) gets it replaced, like a reset: the new
+  code goes to whoever votes now, by mail or on paper, the old one stops working, and items already voted on stay
+  voted. The reset is counted.
+- **Volmachten per lid** in the settings (Rules from the statutes) limits how many members one holder may vote for;
+  0 switches proxy voting off. A vote is passed on once only: a member who gave a proxy cannot hold one, and a holder
+  cannot give their own vote away.
+- Members without an address whose holder has no address either get a paper slip named "member (volmacht: holder)".
+- Proxies are deleted with the voter list when the meeting is archived. The turnout's base stays the number of codes
+  issued; a vote by proxy counts as one vote of the member who gave it.
 
 ## Trial mode
 

@@ -147,6 +147,9 @@ namespace Voxa.Migrations
                         .HasMaxLength(9)
                         .HasColumnType("character varying(9)");
 
+                    b.Property<int>("ProxyMaxPerHolder")
+                        .HasColumnType("integer");
+
                     b.Property<string>("SecondaryColor")
                         .IsRequired()
                         .HasMaxLength(9)
@@ -314,6 +317,9 @@ namespace Voxa.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("ProxyHolderId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("VotingCodeId")
                         .HasColumnType("uuid");
 
@@ -322,6 +328,8 @@ namespace Voxa.Migrations
                     b.HasIndex("MailReference");
 
                     b.HasIndex("MeetingId");
+
+                    b.HasIndex("ProxyHolderId");
 
                     b.HasIndex("VotingCodeId")
                         .IsUnique();
@@ -422,12 +430,19 @@ namespace Voxa.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Voxa.Persistence.Entity.Voter", "ProxyHolder")
+                        .WithMany("Proxies")
+                        .HasForeignKey("ProxyHolderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Voxa.Persistence.Entity.VotingCode", "VotingCode")
                         .WithMany()
                         .HasForeignKey("VotingCodeId")
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Meeting");
+
+                    b.Navigation("ProxyHolder");
 
                     b.Navigation("VotingCode");
                 });
@@ -460,6 +475,11 @@ namespace Voxa.Migrations
                     b.Navigation("Items");
 
                     b.Navigation("Voters");
+                });
+
+            modelBuilder.Entity("Voxa.Persistence.Entity.Voter", b =>
+                {
+                    b.Navigation("Proxies");
                 });
 
             modelBuilder.Entity("Voxa.Persistence.Entity.VotingCode", b =>

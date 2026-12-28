@@ -35,6 +35,17 @@ public class Voter
     public VotingCode? VotingCode { get; set; }
 
     /// <summary>
+    /// The member who votes for this one by proxy (volmacht), recorded by the board from the member's written proxy.
+    /// This member's code goes to that member, with their own, and this member cannot vote while the proxy stands.
+    /// </summary>
+    public Guid? ProxyHolderId { get; set; }
+
+    public Voter? ProxyHolder { get; set; }
+
+    /// <summary>The members this one votes for by proxy.</summary>
+    public ICollection<Voter> Proxies { get; set; } = [];
+
+    /// <summary>
     /// What the mail provider reported about this voter's code mail. It belongs to the address, so voters who share an
     /// address share it. Only the latest state is kept.
     /// </summary>

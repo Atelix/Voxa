@@ -42,8 +42,12 @@ public static class CodeMail
         var link = $"{app.PublicUrl.TrimEnd('/')}/#code={string.Join(',', codes.Select(static c => c.Code.Replace("-", string.Empty, StringComparison.Ordinal)))}";
         var voters = codes.Select(static c => c.Voter).ToList();
         var member = T("Mail.Member");
-        var greeting = voters.Select(static v => v?.GuardianName).FirstOrDefault(static g => g is not null) ?? voters[0]?.Name ?? member;
-        var onBehalf = !several && voters[0]?.GuardianName is not null ? voters[0]!.Name : null;
+        // A member with a proxy gets the other member's code: the mail is addressed to them.
+        var greeting = voters.Select(static v => v?.ProxyHolder?.Name).FirstOrDefault(static h => h is not null)
+                       ?? voters.Select(static v => v?.GuardianName).FirstOrDefault(static g => g is not null) ?? voters[0]?.Name ?? member;
+        var proxyFor = !several && voters[0]?.ProxyHolder is not null ? voters[0]!.Name : null;
+        var onBehalf = proxyFor is null && !several && voters[0]?.GuardianName is not null ? voters[0]!.Name : null;
+        string CodeFor(Voter? voter) => F(voter?.ProxyHolder is null ? "Mail.CodeFor" : "Mail.CodeForProxy", voter?.Name ?? member);
         var when = ClubTime.FormatDateTime(meeting.StartsAt, culture);
         var advanceOpens = meeting.AdvanceVoting ? meeting.AdvanceOpensAt : null;
         var advance = advanceOpens is { } opens ? F("Mail.Advance", ClubTime.FormatDate(opens, culture)) : T("Mail.DuringMeeting");
@@ -61,11 +65,12 @@ public static class CodeMail
         {
             lines.Add(severalText);
             lines.Add(string.Empty);
-            lines.AddRange(codes.Select(c => $"{F("Mail.CodeFor", c.Voter?.Name ?? member)}: {c.Code}"));
+            lines.AddRange(codes.Select(c => $"{CodeFor(c.Voter)}: {c.Code}"));
         }
         else
         {
             lines.Add(onBehalf is null ? null : F("Mail.OnBehalf", onBehalf));
+            lines.Add(proxyFor is null ? null : F("Mail.ProxyFor", proxyFor));
             lines.Add(string.Empty);
             lines.Add($"{T("Mail.YourCode")}: {codes[0].Code}");
         }
@@ -79,11 +84,12 @@ public static class CodeMail
         const string label = "margin:24px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#5A5784";
         var codeStyle = $"margin:0 0 20px;font-family:{E(club.HeadingFont)},Arial,sans-serif;font-size:34px;letter-spacing:4px";
         var codeBlocks = several
-            ? string.Concat(codes.Select(c => $"""<p style="{label}">{H("Mail.CodeFor", E(c.Voter?.Name ?? member))}</p><p style="{codeStyle}">{E(c.Code)}</p>"""))
+            ? string.Concat(codes.Select(c => $"""<p style="{label}">{H(c.Voter?.ProxyHolder is null ? "Mail.CodeFor" : "Mail.CodeForProxy", E(c.Voter?.Name ?? member))}</p><p style="{codeStyle}">{E(c.Code)}</p>"""))
             : $"""<p style="{label}">{E(T("Mail.YourCode"))}</p><p style="{codeStyle}">{E(codes[0].Code)}</p>""";
         var locationHtml = meeting.Location is null ? string.Empty : H("Mail.Location", E(meeting.Location));
         var introHtml = H("Mail.Intro", $"<strong>{E(when)}</strong>", locationHtml, E(club.ClubName), E(meeting.Name)) + " " + E(how)
-                        + (onBehalf is null ? string.Empty : " " + H("Mail.OnBehalf", $"<strong>{E(onBehalf)}</strong>"));
+                        + (onBehalf is null ? string.Empty : " " + H("Mail.OnBehalf", $"<strong>{E(onBehalf)}</strong>"))
+                        + (proxyFor is null ? string.Empty : " " + H("Mail.ProxyFor", $"<strong>{E(proxyFor)}</strong>"));
         var html = $"""
             <!doctype html>
             <html lang="{E(culture.TwoLetterISOLanguageName)}"><body style="margin:0;background:#F4F5F9;font-family:{E(club.BodyFont)},Arial,sans-serif;color:#1F1F2E">

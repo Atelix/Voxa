@@ -174,6 +174,17 @@
 								max="21"
 								:label="$t('board.settings.adultAge')" />
 						</div>
+						<div class="voxa-field-row">
+							<v-text-field
+								v-model.number="form.proxyMaxPerHolder"
+								type="number"
+								min="0"
+								max="10"
+								:label="$t('board.settings.proxyMax')"
+								:hint="$t('board.settings.proxyMaxHint')"
+								persistent-hint
+								class="mb-2" />
+						</div>
 						<p class="text-body-small text-medium-emphasis">{{ $t("board.settings.secretNote") }}</p>
 					</v-card>
 
@@ -299,6 +310,7 @@ const form = reactive<ClubSettingsRequest>({
 	advanceVotingArticle: null,
 	minorVoting: MinorVoting.Guardian,
 	adultAge: 18,
+	proxyMaxPerHolder: 1,
 })
 
 const languages = supportedLocales.map((locale) => ({ title: languageName(locale), value: locale }))

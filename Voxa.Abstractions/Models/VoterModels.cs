@@ -29,6 +29,9 @@ public sealed record VoterModel
     /// member voted, never what.
     /// </summary>
     public required IReadOnlyList<Guid> VotedItemIds { get; init; }
+
+    /// <summary>The member who votes for this one by proxy and holds their code, or null.</summary>
+    public required Guid? ProxyHolderId { get; init; }
 }
 
 public sealed record VoterListModel
@@ -55,6 +58,12 @@ public sealed record VoterListModel
 
     /// <summary>How many times a member's code was reset; each reset made the old code invalid.</summary>
     public required int CodesReset { get; init; }
+
+    /// <summary>Members who vote through another member by proxy.</summary>
+    public required int Proxies { get; init; }
+
+    /// <summary>How many other members one member may vote for by proxy (club setting); 0 when proxy voting is off.</summary>
+    public required int ProxyMaxPerHolder { get; init; }
 
     public required IReadOnlyList<VoterModel> Voters { get; init; }
 }
@@ -155,6 +164,48 @@ public sealed record CheckInResultModel
     public required bool CodeIssued { get; init; }
 
     /// <summary>With <see cref="CodeResetMethod.Paper"/>: the new code, shown once and stored only as a hash.</summary>
+    public required string? PaperCode { get; init; }
+
+    /// <summary>
+    /// The members this one votes for by proxy who got their code now, in the same mail or on paper with this
+    /// member's.
+    /// </summary>
+    public required IReadOnlyList<ProxyCodeModel> Proxies { get; init; }
+}
+
+/// <summary>A code issued for a member who votes by proxy; it went to the member who holds the proxy.</summary>
+public sealed record ProxyCodeModel
+{
+    public required VoterModel Voter { get; init; }
+
+    /// <summary>On paper: the code, shown once and stored only as a hash. By mail: null.</summary>
+    public required string? PaperCode { get; init; }
+}
+
+/// <summary>
+/// Records or takes back a proxy (volmacht): another member of the meeting votes for this one. When this member
+/// already has a code, it is replaced and the new one goes to whoever votes now (the holder, or the member again when
+/// the proxy is taken back), by mail or on paper; the old code stops working and the items it voted on stay voted.
+/// </summary>
+public sealed class ProxyRequest
+{
+    /// <summary>The member who will vote for this one. Empty: the member votes again themselves.</summary>
+    public Guid? HolderId { get; init; }
+
+    /// <summary>How a code that already exists reaches whoever votes now. Ignored while the member has no code.</summary>
+    public CodeResetMethod Method { get; init; }
+
+    /// <summary>With <see cref="CodeResetMethod.Mail"/>: another address. Empty: the address on the list.</summary>
+    [StringLength(320)]
+    [EmailAddress]
+    public string? Email { get; init; }
+}
+
+public sealed record ProxyResultModel
+{
+    public required VoterModel Voter { get; init; }
+
+    /// <summary>With <see cref="CodeResetMethod.Paper"/> and a code that moved: the new code, shown once.</summary>
     public required string? PaperCode { get; init; }
 }
 

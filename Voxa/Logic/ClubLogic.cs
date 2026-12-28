@@ -69,6 +69,7 @@ public sealed class ClubLogic(VoxaContext context, ClubSettingsStore store, ILog
         club.AdvanceVotingArticle = Mapping.Clean(request.AdvanceVotingArticle);
         club.MinorVoting = request.MinorVoting;
         club.AdultAge = request.AdultAge;
+        club.ProxyMaxPerHolder = request.ProxyMaxPerHolder;
         _ = await context.SaveChangesAsync(cancellationToken);
         return ToModel(club);
     }
@@ -115,6 +116,7 @@ public sealed class ClubLogic(VoxaContext context, ClubSettingsStore store, ILog
         AdvanceVotingArticle = club.AdvanceVotingArticle,
         MinorVoting = club.MinorVoting,
         AdultAge = club.AdultAge,
+        ProxyMaxPerHolder = club.ProxyMaxPerHolder,
         AvailableFonts = ClubSettingsStore.Fonts,
     };
 }
